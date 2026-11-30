@@ -140,8 +140,8 @@ final actor DeferredIssuanceWorkManagerImpl: DeferredIssuanceWorkManager {
   /// Syncs the entries with WalletKit's deferred documents, then requests the due ones, oldest first.
   /// Documents deferred before entries existed get one based on their last modification date.
   /// If the check is cancelled, or the document is deleted meanwhile, no failure is recorded for the request and its
-  /// entry isn't written back. A request that an issuance or a deletion under way holds back is asked again after
-  /// `failureWait` in this run of the app.
+  /// entry isn't written back. A request that a deletion under way holds back is asked again after `failureWait` in
+  /// this run of the app.
   /// The documents list is refreshed when a document is issued, deleted, or starts or stops showing as failed.
   /// A request that ends with a verdict (untrusted, expired) stops asking for that document; the document stays,
   /// listed as failed, until the user deletes it.
@@ -180,7 +180,7 @@ final actor DeferredIssuanceWorkManagerImpl: DeferredIssuanceWorkManager {
         if !(result is DeferrredDocument) {
           didIssue = true
         }
-      } catch is DeferredDocumentDeletedError, is DeferredRequestHeldError {
+      } catch is DeferredDocumentDeletedError {
         postponeInMemory(of: entry.identifier)
         continue
       } catch {
@@ -217,8 +217,8 @@ final actor DeferredIssuanceWorkManagerImpl: DeferredIssuanceWorkManager {
 
   /// Never less than `minimumWait` and never more than `maximumWait`. nil when no deferred document is pending, or
   /// the wallet is locked or in the background. After the last check couldn't read or sync the entries, or this read
-  /// fails, waits `failureWait`. A document the wallet itself failed on, or whose request was held back, waits its
-  /// `localRetryAt` too. An entry kept without its document (see `reconcile`) is never due, so it is left out.
+  /// fails, waits `failureWait`. A document the wallet itself failed on, or whose request a deletion held back, waits
+  /// its `localRetryAt` too. An entry kept without its document (see `reconcile`) is never due, so it is left out.
   func delayUntilNextCheck() async -> TimeInterval? {
     guard sessionStatusProvider.isActive else { return nil }
     guard !didLastCheckFailLocally else { return min(schedule.failureWait, Self.maximumWait) }
@@ -249,7 +249,7 @@ private extension DeferredIssuanceWorkManagerImpl {
   }
 
   /// Waits `failureWait` in this run of the app before the document is asked again: after a failure of the wallet
-  /// itself, or a request that an issuance or a deletion held back.
+  /// itself, or a request that a deletion held back.
   func postponeInMemory(of id: String) {
     localRetryAt[id] = now().addingTimeInterval(schedule.failureWait)
   }
