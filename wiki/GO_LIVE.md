@@ -736,23 +736,26 @@ Fields:
   type-safe constant (`SecureEnclaveSecureArea.name`, `SoftwareSecureArea.name`, or
   `SecureAreaRegistry.DeviceSecureArea.secureEnclave.rawValue`) over a string literal: an unknown
   name silently falls back to the registry's default secure area instead of erroring.
-* `accessProtection` — maps to `kSecAttrAccessible*`. For production, prefer
-  `.whenUnlockedThisDeviceOnly` or `.afterFirstUnlockThisDeviceOnly` unless backup/restore of these
-  keys is explicitly required and approved.
+* `accessProtection` — maps to `kSecAttrAccessible*`, for the Secure Enclave key and for the
+  Keychain item that holds it. Left unset, both are `.whenPasscodeSetThisDeviceOnly`: a key can be
+  created only while a device passcode is set, and it is never restored from a backup. For production,
+  prefer `.whenUnlockedThisDeviceOnly` or `.afterFirstUnlockThisDeviceOnly` unless backup/restore of
+  these keys is explicitly required and approved.
 * `accessControl` — a `KeyAccessControl` enum value, not an option set. The named cases
   (`.requireUserPresence`, `.requireBiometryAny`, `.requireBiometryCurrentSet`) are mutually
   exclusive, `.empty` applies no constraint, and `.custom(_:)` passes native keychain flags through
-  verbatim, for example `.custom([.biometryCurrentSet, .or, .devicePasscode])`. Enable
-  `.requireUserPresence` to gate signing on biometry/passcode for LoA High PID and high-assurance
-  EAA/QEAA credentials.
+  verbatim, for example `.custom([.biometryCurrentSet, .or, .devicePasscode])`. Left unset (`nil`),
+  the Secure Enclave key and its Keychain item both require user presence; `.empty` removes that
+  constraint. Enable `.requireUserPresence` to gate signing on biometry/passcode for LoA High PID and
+  high-assurance EAA/QEAA credentials.
 * `keyPurposes` — defaults to all purposes (`.signing`, `.keyAgreement`). Narrow when policy
   requires.
 
 The reference value
 (`KeyOptions(curve: .P256, secureAreaName: SecureEnclaveSecureArea.name, accessControl: .empty)`) is
-suitable for the reference/demo setup. It does not enable user-presence-bound signing and does not
-set an explicit accessibility class. Review all fields against the assurance level of each
-credential class before production.
+suitable for the reference/demo setup. It turns user-presence-bound signing off (`.empty`) and
+leaves `accessProtection` unset, so its keys are `.whenPasscodeSetThisDeviceOnly`. Review all fields
+against the assurance level of each credential class before production.
 
 If per-document-type key policy is required (for example, stronger access control for PID than for
 low-assurance EAAs), follow the existing per-type pattern used by `documentIssuanceConfig` — extend
