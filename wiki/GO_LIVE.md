@@ -736,23 +736,26 @@ Fields:
   type-safe constant (`SecureEnclaveSecureArea.name`, `SoftwareSecureArea.name`, or
   `SecureAreaRegistry.DeviceSecureArea.secureEnclave.rawValue`) over a string literal: an unknown
   name silently falls back to the registry's default secure area instead of erroring.
-* `accessProtection` — maps to `kSecAttrAccessible*`. For production, prefer
-  `.whenUnlockedThisDeviceOnly` or `.afterFirstUnlockThisDeviceOnly` unless backup/restore of these
-  keys is explicitly required and approved.
+* `accessProtection` — maps to `kSecAttrAccessible*`, for the Secure Enclave key and for the
+  Keychain item that holds it. Left unset, both are `.whenPasscodeSetThisDeviceOnly`: a key can be
+  created only while a device passcode is set, and it is never restored from a backup. For production,
+  prefer `.whenUnlockedThisDeviceOnly` or `.afterFirstUnlockThisDeviceOnly` unless backup/restore of
+  these keys is explicitly required and approved.
 * `accessControl` — a `KeyAccessControl` enum value, not an option set. The named cases
   (`.requireUserPresence`, `.requireBiometryAny`, `.requireBiometryCurrentSet`) are mutually
   exclusive, `.empty` applies no constraint, and `.custom(_:)` passes native keychain flags through
-  verbatim, for example `.custom([.biometryCurrentSet, .or, .devicePasscode])`. Enable
-  `.requireUserPresence` to gate signing on biometry/passcode for LoA High PID and high-assurance
-  EAA/QEAA credentials.
+  verbatim, for example `.custom([.biometryCurrentSet, .or, .devicePasscode])`. Left unset (`nil`),
+  the Secure Enclave key and its Keychain item both require user presence; `.empty` removes that
+  constraint. Enable `.requireUserPresence` to gate signing on biometry/passcode for LoA High PID and
+  high-assurance EAA/QEAA credentials.
 * `keyPurposes` — defaults to all purposes (`.signing`, `.keyAgreement`). Narrow when policy
   requires.
 
 The reference value
 (`KeyOptions(curve: .P256, secureAreaName: SecureEnclaveSecureArea.name, accessControl: .empty)`) is
-suitable for the reference/demo setup. It does not enable user-presence-bound signing and does not
-set an explicit accessibility class. Review all fields against the assurance level of each
-credential class before production.
+suitable for the reference/demo setup. It turns user-presence-bound signing off (`.empty`) and
+leaves `accessProtection` unset, so its keys are `.whenPasscodeSetThisDeviceOnly`. Review all fields
+against the assurance level of each credential class before production.
 
 If per-document-type key policy is required (for example, stronger access control for PID than for
 low-assurance EAAs), follow the existing per-type pattern used by `documentIssuanceConfig` — extend
@@ -1675,25 +1678,25 @@ How a failed request is handled (`DeferredRequestFailure`):
 * Issuer metadata that cannot be verified (unsigned or untrusted signed metadata) is asked again in the same way. It
   fails before the issuer is asked, and an unreachable trust list, a wrong device clock or stale signed metadata
   fail the same way as an untrusted issuer.
+* A credential whose trust WalletKit cannot evaluate (`trustEvaluationUnavailable`), for example while a trust list
+  cannot be loaded, is asked again too. The issuer has already delivered it, so an issuer that serves a credential only
+  once answers the next request with `invalid_transaction_id` (below).
 * An issuer, registration or credential the wallet cannot trust (an untrusted mdoc chain or SD-JWT `x5c`, a trust
   error WalletKit raises on the credential, an invalid or refused registration certificate) stops the requests. The
   wallet never deletes the document itself: it stays in the documents tab as "Issuance failed", also after a new
   launch, until the user deletes it.
 * A transaction the issuer no longer knows (`invalid_transaction_id`: never issued, or already used) is stored as
   failed and no longer asked for; the document stays as "Issuance failed" until the user deletes it. An access token
-  the issuer rejects (`invalid_token`) is asked again like any other failure: WalletKit renews the token once its own
-  clock says it has expired.
-* While an issuance runs (adding a document, an offer, a resumed or a re-issued document), no deferred request
-  starts, and the issuance waits for the one under way: WalletKit keeps one issuance request per issuer
-  (`DeferredRequestGate`). A held document is asked again after `failureRetryDelaySeconds`, a wait kept in memory
-  for this run of the app.
+  the issuer rejects (`invalid_token`) is asked again like any other failure. When there is a refresh token,
+  WalletKit first refreshes the access token and asks once more itself.
 * A failure of the wallet itself (missing document metadata, an entry that cannot be read or written around the
   request, an issued credential that cannot be read back) leaves the entry as it was, does not show the document as
   failed, and asks again after `failureRetryDelaySeconds` while the app runs.
 
 Deleting a deferred document waits for the request under way for it (`DeferredRequestGate`): a credential that
-arrives meanwhile is dropped and the document is removed. Deleting a document removes its entry. When a deferred
-re-issue delivers its credential, the revocation check runs at once (see
+arrives meanwhile is dropped and the document is removed. A request that a deletion holds back is asked again after
+`failureRetryDelaySeconds`, a wait kept in memory for this run of the app. Deleting a document removes its entry. When a
+deferred re-issue delivers its credential, the revocation check runs at once (see
 [Revocation And Status Checking](#revocation-and-status-checking)).
 
 The documents tab highlights a document whose deferred credential arrived, and announces it to VoiceOver ("Issued

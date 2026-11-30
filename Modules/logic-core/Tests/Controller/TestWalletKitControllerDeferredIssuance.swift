@@ -158,8 +158,12 @@ final class TestWalletKitControllerDeferredIssuance: EudiTest {
     await fulfillment(of: [cleared], timeout: 2)
   }
 
-  func testResumePendingIssuance_WhenTheIssuanceFails_ThenNoLongerHoldsTheDeferredRequests() async {
+  /// WalletKit keeps each issuance request to its own call, so an issuance needn't wait for a deferred request.
+  func testResumePendingIssuance_WhenADeferredRequestIsUnderWay_ThenDoesNotWaitForIt() async {
     // Given
+    let gate = await controller.deferredRequestGate
+    _ = await gate.beginRequest(for: "a")
+    let controller = controller!
     let pending = WalletStorage.Document(
       id: "pending",
       docType: "",
@@ -171,14 +175,19 @@ final class TestWalletKitControllerDeferredIssuance: EudiTest {
       displayName: "",
       status: .pending
     )
+    let finished = expectation(description: "finished")
 
     // When
-    let result = try? await controller.resumePendingIssuance(pendingDoc: pending, webUrl: nil)
+    Task {
+      _ = try? await controller.resumePendingIssuance(pendingDoc: pending, webUrl: nil)
+      finished.fulfill()
+    }
+    await fulfillment(of: [finished], timeout: 2)
 
     // Then
-    let isIssuing = await controller.deferredRequestGate.isIssuing
-    XCTAssertNil(result)
-    XCTAssertFalse(isIssuing)
+    let isRequesting = await gate.isRequesting("a")
+    await gate.endRequest(for: "a")
+    XCTAssertTrue(isRequesting)
   }
 
   func testMarkIssuedDeferredDocumentsSeen_WhenNoneWasIssued_ThenReturnsNone() async {

@@ -196,22 +196,6 @@ final class TestDeferredIssuanceWorkManager: EudiTest {
     verify(walletKitController, never()).deleteDocument(with: any(), status: any())
   }
 
-  func testCheck_WhenAnIssuanceHoldsTheRequestBack_ThenAsksAgainAfterTheFailureRetryDelayWithoutAFailure() async {
-    // Given
-    let original = entry("a", dueIn: -10)
-    await givenDeferred(["a"], entries: [original])
-    stubRequest { _ in throw DeferredRequestHeldError() }
-
-    // When
-    await workManager.checkDeferredDocuments()
-    let delay = await workManager.delayUntilNextCheck()
-
-    // Then
-    let stored = await storage.entries["a"]
-    XCTAssertEqual(stored, original)
-    XCTAssertEqual(delay, 30)
-  }
-
   func testCheck_WhenADeletionHoldsTheRequestBack_ThenWaitsTheFailureRetryDelayInsteadOfAskingAtOnce() async {
     // Given
     await givenDeferred(["a"], entries: [entry("a", dueIn: -10)])
