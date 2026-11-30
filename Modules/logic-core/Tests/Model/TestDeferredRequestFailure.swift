@@ -83,7 +83,8 @@ final class TestDeferredRequestFailure: EudiTest {
     }
   }
 
-  /// WalletKit renews the access token once its own clock says it has expired, so the next request can succeed.
+  /// WalletKit refreshes a rejected access token and asks once more itself; when that fails too, a later request can
+  /// still succeed.
   func testInit_WhenTheIssuerRejectsTheAccessToken_ThenItIsAskedAgain() {
     // Given
     let errors: [Error] = [
@@ -150,6 +151,25 @@ final class TestDeferredRequestFailure: EudiTest {
       CredentialIssuerMetadataError.invalidSignedMetadata("chain could not be checked"),
       WalletError(description: "", code: .issuerMetadataResolutionFailed, innerError: CredentialIssuerMetadataError.invalidIssuerTrust),
       WalletError(description: "", code: .trustError, innerError: CredentialIssuerMetadataError.invalidSignedMetadata("chain could not be checked"))
+    ]
+
+    // Then
+    for error in errors {
+      XCTAssertEqual(DeferredRequestFailure(error), .transient, "\(error)")
+    }
+  }
+
+  /// WalletKit reports an SD-JWT's with no inner error, and wraps an mdoc's trust failure.
+  func testInit_WhenTheCredentialTrustCannotBeEvaluated_ThenItIsAskedAgain() {
+    // Given
+    let reason = "Certificate chain validation could not be evaluated"
+    let errors: [Error] = [
+      WalletError(description: reason, code: .trustEvaluationUnavailable),
+      WalletError(
+        description: reason,
+        code: .trustEvaluationUnavailable,
+        innerError: MsoValidationError.issuerTrustFailed(reason)
+      )
     ]
 
     // Then

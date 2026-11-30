@@ -24,8 +24,10 @@ import enum OpenID4VCI.CredentialIssuanceError
 /// interval, whichever is longer, for as long as the document is deferred. `issuance_pending` never ends up here:
 /// OpenID4VCI maps it to a pending response.
 /// Issuer metadata that can't be verified is asked again: an unreachable trust list, a wrong device clock or stale
-/// signed metadata fail the same way as an untrusted issuer, before the issuer is asked. An access token the issuer
-/// rejects (`invalid_token`) is asked again too: WalletKit renews it once its own clock says it has expired.
+/// signed metadata fail the same way as an untrusted issuer, before the issuer is asked. So is a credential whose trust
+/// couldn't be evaluated (`trustEvaluationUnavailable`), for example while a trust list can't be loaded. An access
+/// token the issuer rejects (`invalid_token`) is asked again too: WalletKit refreshes it and asks once more when it has
+/// a refresh token, and a later request can still succeed when that fails.
 enum DeferredRequestFailure: Equatable {
 
   /// The issuer, its registration or the credential that arrived couldn't be trusted. Stop asking; the document stays,
@@ -71,7 +73,12 @@ private extension DeferredRequestFailure {
 
   /// WalletKit may wrap the underlying error; if so, that error is classified itself, so a trust error caused by a lost
   /// connection is asked again and a registration that fails the issuance policy stays a verdict.
+  /// `trustEvaluationUnavailable` is asked again whatever it wraps: for an mdoc it wraps the trust failure that the
+  /// evaluation couldn't decide.
   static func classify(_ error: WalletError) -> DeferredRequestFailure {
+    if error.code == .trustEvaluationUnavailable {
+      return .transient
+    }
     if let innerError = error.innerError {
       return classify(innerError)
     }

@@ -1674,15 +1674,16 @@ How a failed request is handled (`DeferredRequestFailure`):
   shows as pending until a request fails again.
 * Issuer metadata that cannot be verified (unsigned or untrusted signed metadata) is asked again in the same way. It
   fails before the issuer is asked, and an unreachable trust list, a wrong device clock or stale signed metadata
-  fail the same way as an untrusted issuer.
+  fail the same way as an untrusted issuer. So is a credential whose trust WalletKit cannot evaluate
+  (`trustEvaluationUnavailable`), for example while a trust list cannot be loaded.
 * An issuer, registration or credential the wallet cannot trust (an untrusted mdoc chain or SD-JWT `x5c`, a trust
   error WalletKit raises on the credential, an invalid or refused registration certificate) stops the requests. The
   wallet never deletes the document itself: it stays in the documents tab as "Issuance failed", also after a new
   launch, until the user deletes it.
 * A transaction the issuer no longer knows (`invalid_transaction_id`: never issued, or already used) is stored as
   failed and no longer asked for; the document stays as "Issuance failed" until the user deletes it. An access token
-  the issuer rejects (`invalid_token`) is asked again like any other failure: WalletKit renews the token once its own
-  clock says it has expired.
+  the issuer rejects (`invalid_token`) is asked again like any other failure. When there is a refresh token,
+  WalletKit first refreshes the access token and asks once more itself.
 * While an issuance runs (adding a document, an offer, a resumed or a re-issued document), no deferred request
   starts, and the issuance waits for the one under way: WalletKit keeps one issuance request per issuer
   (`DeferredRequestGate`). A held document is asked again after `failureRetryDelaySeconds`, a wait kept in memory
