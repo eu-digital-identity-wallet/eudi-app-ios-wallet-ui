@@ -1674,8 +1674,10 @@ How a failed request is handled (`DeferredRequestFailure`):
   shows as pending until a request fails again.
 * Issuer metadata that cannot be verified (unsigned or untrusted signed metadata) is asked again in the same way. It
   fails before the issuer is asked, and an unreachable trust list, a wrong device clock or stale signed metadata
-  fail the same way as an untrusted issuer. So is a credential whose trust WalletKit cannot evaluate
-  (`trustEvaluationUnavailable`), for example while a trust list cannot be loaded.
+  fail the same way as an untrusted issuer.
+* A credential whose trust WalletKit cannot evaluate (`trustEvaluationUnavailable`), for example while a trust list
+  cannot be loaded, is asked again too. The issuer has already delivered it, so an issuer that serves a credential only
+  once answers the next request with `invalid_transaction_id` (below).
 * An issuer, registration or credential the wallet cannot trust (an untrusted mdoc chain or SD-JWT `x5c`, a trust
   error WalletKit raises on the credential, an invalid or refused registration certificate) stops the requests. The
   wallet never deletes the document itself: it stays in the documents tab as "Issuance failed", also after a new
@@ -1689,8 +1691,9 @@ How a failed request is handled (`DeferredRequestFailure`):
   failed, and asks again after `failureRetryDelaySeconds` while the app runs.
 
 Deleting a deferred document waits for the request under way for it (`DeferredRequestGate`): a credential that
-arrives meanwhile is dropped and the document is removed. Deleting a document removes its entry. When a deferred
-re-issue delivers its credential, the revocation check runs at once (see
+arrives meanwhile is dropped and the document is removed. A request that a deletion holds back is asked again after
+`failureRetryDelaySeconds`, a wait kept in memory for this run of the app. Deleting a document removes its entry. When a
+deferred re-issue delivers its credential, the revocation check runs at once (see
 [Revocation And Status Checking](#revocation-and-status-checking)).
 
 The documents tab highlights a document whose deferred credential arrived, and announces it to VoiceOver ("Issued

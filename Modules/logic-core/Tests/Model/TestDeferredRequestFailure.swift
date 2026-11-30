@@ -159,7 +159,7 @@ final class TestDeferredRequestFailure: EudiTest {
     }
   }
 
-  /// WalletKit reports an SD-JWT's with no inner error, and wraps an mdoc's trust failure.
+  /// For an SD-JWT, WalletKit reports it with no inner error; for an mdoc, WalletKit wraps the trust failure.
   func testInit_WhenTheCredentialTrustCannotBeEvaluated_ThenItIsAskedAgain() {
     // Given
     let reason = "Certificate chain validation could not be evaluated"
