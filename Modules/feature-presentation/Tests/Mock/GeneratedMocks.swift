@@ -8690,21 +8690,6 @@ class WalletProviderAttestationConfigStub:WalletProviderAttestationConfig, @unch
 
 
 
-// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Controller/DeferredRequestGate.swift'
-
-import Cuckoo
-import Foundation
-@testable import logic_core
-@testable import logic_business
-@testable import logic_analytics
-@testable import logic_ui
-@testable import logic_api
-@testable import logic_authentication
-@testable import feature_common
-@testable import feature_presentation
-
-
-
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Controller/WalletKitController.swift'
 
 import Cuckoo
@@ -12482,6 +12467,36 @@ public class DocumentRegistrationManagerStub:DocumentRegistrationManager, @unche
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Error/DeferredDocumentDeletedError.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+
+
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Error/DeferredEntryStorageError.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Error/RegistrationRefusedError.swift'
 
 import Cuckoo
@@ -12641,6 +12656,21 @@ import MdocSecurity18013
 import enum OpenID4VP.ValidationError
 import enum OpenID4VCI.WRPRCError
 import enum OpenID4VCI.CredentialIssuerMetadataError
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+
+
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Extension/Notification+Name.swift'
+
+import Cuckoo
+import Foundation
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics
