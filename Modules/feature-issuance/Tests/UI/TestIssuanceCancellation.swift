@@ -81,6 +81,55 @@ final class TestIssuanceCancellation: EudiTest {
   }
 
   @MainActor
+  func testOfferDisappearance_WhenDynamicIssuanceReturnsLate_ThenClearsAndStopsSession() async {
+    // Given
+    let issuance = RecordingIssuance()
+    let presentation = RecordingDynamicIssuanceSession()
+    let viewModel = DocumentOfferViewModel(
+      router: PreviewRouter(),
+      interactor: StubDocumentOfferInteractor(issuance: issuance, issueResult: .dynamicIssuance(presentation.session)),
+      config: UIConfig.Generic(
+        arguments: ["uri": "offer"],
+        navigationSuccessType: .push(.featureDashboardModule(.dashboard)),
+        navigationCancelType: .pop
+      )
+    )
+
+    // When
+    viewModel.onIssueDocuments()
+    await fulfillment(of: [issuance.started], timeout: 5)
+    viewModel.onDisappear()
+    issuance.finish()
+
+    // Then
+    await fulfillment(of: [presentation.stopped], timeout: 2)
+    presentation.assertClearedAndStopped()
+  }
+
+  @MainActor
+  func testAddDocumentDisappearance_WhenDynamicIssuanceReturnsLate_ThenClearsAndStopsSession() async {
+    // Given
+    let issuance = RecordingIssuance()
+    let presentation = RecordingDynamicIssuanceSession()
+    let viewModel = AddDocumentViewModel(
+      router: PreviewRouter(),
+      interactor: StubAddDocumentInteractor(issuance: issuance, issueResult: .dynamicIssuance(presentation.session)),
+      deepLinkController: MockDeepLinkController(),
+      config: IssuanceFlowUiConfig(flow: .noDocument)
+    )
+
+    // When
+    viewModel.onClick(issuerId: "issuer", configIds: ["pid"], docTypeIdentifier: .mDocPid)
+    await fulfillment(of: [issuance.started], timeout: 5)
+    viewModel.onDisappear()
+    issuance.finish()
+
+    // Then
+    await fulfillment(of: [presentation.stopped], timeout: 2)
+    presentation.assertClearedAndStopped()
+  }
+
+  @MainActor
   func testAddDocumentDisappearance_WhenFetchingIssuedDocument_ThenIgnoresFetchResult() async {
     // Given
     let issuance = RecordingIssuance()
@@ -134,6 +183,7 @@ private struct RecordingIssuance: Sendable {
 
 private struct StubDocumentOfferInteractor: DocumentOfferInteractor {
   let issuance: RecordingIssuance
+  var issueResult: OfferResultPartialState = .success(.featureDashboardModule(.dashboard))
 
   func processOfferRequest(with uri: String) async -> OfferRequestPartialState {
     .failure(WalletCoreError.unableToIssueAndStore)
@@ -147,7 +197,7 @@ private struct StubDocumentOfferInteractor: DocumentOfferInteractor {
     txCodeValue: String?
   ) async -> OfferResultPartialState {
     await issuance.run()
-    return .success(.featureDashboardModule(.dashboard))
+    return issueResult
   }
 
   func resumeDynamicIssuance(
@@ -164,6 +214,7 @@ private struct StubDocumentOfferInteractor: DocumentOfferInteractor {
 
 private struct StubAddDocumentInteractor: AddDocumentInteractor {
   let issuance: RecordingIssuance
+  var issueResult: IssueResultPartialState = .success(["issued"], notIssuedDocumentNames: [])
   var fetchCalled: XCTestExpectation?
   var fetchIssuance: RecordingIssuance?
   var fetchResult: IssueDocumentsPartialState = .failure(WalletCoreError.unableFetchDocument)
@@ -178,7 +229,7 @@ private struct StubAddDocumentInteractor: AddDocumentInteractor {
     docTypeIdentifier: DocumentTypeIdentifier
   ) async -> IssueResultPartialState {
     await issuance.run()
-    return .success(["issued"], notIssuedDocumentNames: [])
+    return issueResult
   }
 
   func resumeDynamicIssuance() async -> IssueDynamicDocumentPartialState {

@@ -163,7 +163,7 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
         router.push(
           with: .featurePresentationModule(
             .presentationRequest(
-              presentationCoordinator: session,
+              presentationCoordinator: session.coordinator,
               originator: .featureIssuanceModule(
                 .issuanceCode(config: viewState.config)
               )

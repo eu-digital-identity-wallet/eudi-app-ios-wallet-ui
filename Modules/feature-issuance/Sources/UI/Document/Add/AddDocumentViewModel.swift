@@ -284,7 +284,7 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
 
       guard !Task.isCancelled else {
         if case .dynamicIssuance(let session) = state {
-          session.stopPresentation()
+          await session.stopPresentation()
         }
         return
       }
@@ -301,7 +301,7 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
         router.push(
           with: .featurePresentationModule(
             .presentationRequest(
-              presentationCoordinator: session,
+              presentationCoordinator: session.coordinator,
               originator: .featureIssuanceModule(.issuanceAddDocument(config: viewState.config))
             )
           )

@@ -354,6 +354,39 @@ final class TestDocumentOfferInteractor: EudiTest {
     }
   }
   
+  func testIssueDocuments_WhenCancelledDuringPresentationStart_ThenClearsAndStopsSession() async throws {
+    // Given
+    let interactor = try XCTUnwrap(interactor)
+    let presentation = RecordingDynamicIssuanceSession(walletController: walletKitController)
+    let pending = Constants.dynamicIssuancePendingDocument
+    XCTAssertNotNil(pending.authorizePresentationUrl)
+    stub(walletKitController) { mock in
+      when(mock.issueDocumentsByOfferUrl(offerUri: any(), docTypes: any(), txCodeValue: any()))
+        .thenReturn(IssuanceResult(documents: [pending], issuerRegistration: nil))
+      when(mock.startSameDevicePresentation(deepLink: any())).then { _ in
+        withUnsafeCurrentTask { $0?.cancel() }
+        return presentation.coordinator
+      }
+    }
+
+    // When
+    let result = await Task {
+      await interactor.issueDocuments(
+        with: "offer",
+        issuerName: "Issuer",
+        docOffers: [],
+        successNavigation: .push(.featureDashboardModule(.dashboard)),
+        txCodeValue: nil
+      )
+    }.value
+
+    // Then
+    guard case .cancelled = result else {
+      return XCTFail("Expected cancelled issuance")
+    }
+    presentation.assertClearedAndStopped()
+  }
+
   func testIssueDocuments_WhenTaskIsAlreadyCancelled_ThenSkipsWalletKit() async throws {
     // Given
     let interactor = try XCTUnwrap(interactor)

@@ -190,7 +190,7 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
 
       guard !Task.isCancelled else {
         if case .dynamicIssuance(let session) = state {
-          session.stopPresentation()
+          await session.stopPresentation()
         }
         return
       }
@@ -207,7 +207,7 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
         router.push(
           with: .featurePresentationModule(
             .presentationRequest(
-              presentationCoordinator: session,
+              presentationCoordinator: session.coordinator,
               originator: .featureIssuanceModule(.credentialOfferRequest(config: viewState.config))
             )
           )

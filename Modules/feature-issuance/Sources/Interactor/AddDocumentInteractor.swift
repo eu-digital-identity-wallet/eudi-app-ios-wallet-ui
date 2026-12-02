@@ -181,7 +181,7 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
 
       var deferredDocument: ScopedDocument?
       var successIds: [String] = []
-      var dynamicIssuanceCoordinator: RemoteSessionCoordinator?
+      var dynamicIssuanceSession: DynamicIssuanceSession?
       var error: Error?
 
       for doc in docs {
@@ -195,7 +195,7 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
           }
           deferredDocument = document
         } else if let authorizePresentationUrl = doc.authorizePresentationUrl {
-          guard dynamicIssuanceCoordinator == nil else { continue }
+          guard dynamicIssuanceSession == nil else { continue }
           guard
             let presentationUrl = authorizePresentationUrl.toCompatibleUrl(),
             let presentationComponents = URLComponents(url: presentationUrl, resolvingAgainstBaseURL: true)
@@ -204,21 +204,20 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
             continue
           }
           try Task.checkCancellation()
-          let session = await walletController.startSameDevicePresentation(deepLink: presentationComponents)
+          let coordinator = await walletController.startSameDevicePresentation(deepLink: presentationComponents)
+          let session = DynamicIssuanceSession(coordinator: coordinator, walletController: walletController)
           guard !Task.isCancelled else {
-            await walletController.stopRemotePresentation(session)
+            await session.stopPresentation()
             return .cancelled
           }
-          dynamicIssuanceCoordinator = session
+          dynamicIssuanceSession = session
         } else {
           successIds.append(doc.id)
         }
       }
 
       if Task.isCancelled {
-        if let dynamicIssuanceCoordinator {
-          await walletController.stopRemotePresentation(dynamicIssuanceCoordinator)
-        }
+        await dynamicIssuanceSession?.stopPresentation()
         return .cancelled
       }
 
@@ -234,7 +233,7 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
         )
       } else if let deferredDocument {
         return .deferredSuccess(deferredDocument)
-      } else if let session = dynamicIssuanceCoordinator {
+      } else if let session = dynamicIssuanceSession {
         return .dynamicIssuance(session)
       } else {
         return .failure(WalletCoreError.unableToIssueAndStore)
@@ -327,7 +326,7 @@ public enum IssueResultPartialState: Sendable {
   /// The documents issued, and the names of those the request asked for that the issuer did not issue.
   case success([String], notIssuedDocumentNames: [String])
   case deferredSuccess(ScopedDocument)
-  case dynamicIssuance(RemoteSessionCoordinator)
+  case dynamicIssuance(DynamicIssuanceSession)
   case issuerNotTrusted
   case registrationBlocked(IssuerRegistration.BlockedReason)
   case cancelled

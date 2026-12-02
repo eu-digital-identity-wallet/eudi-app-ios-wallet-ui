@@ -147,9 +147,10 @@ final actor DocumentOfferInteractorImpl: DocumentOfferInteractor {
           return .failure(WalletCoreError.unableToIssueAndStore)
         }
         try Task.checkCancellation()
-        let session = await walletController.startSameDevicePresentation(deepLink: presentationComponents)
+        let coordinator = await walletController.startSameDevicePresentation(deepLink: presentationComponents)
+        let session = DynamicIssuanceSession(coordinator: coordinator, walletController: walletController)
         guard !Task.isCancelled else {
-          await walletController.stopRemotePresentation(session)
+          await session.stopPresentation()
           return .cancelled
         }
         return .dynamicIssuance(session)
@@ -372,7 +373,7 @@ public enum OfferResultPartialState: Sendable {
   case success(AppRoute)
   case partialSuccess(AppRoute)
   case deferredSuccess(AppRoute)
-  case dynamicIssuance(RemoteSessionCoordinator)
+  case dynamicIssuance(DynamicIssuanceSession)
   case issuerNotTrusted
   case cancelled
   case failure(Error)
