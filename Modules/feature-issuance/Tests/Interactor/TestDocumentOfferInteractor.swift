@@ -354,6 +354,57 @@ final class TestDocumentOfferInteractor: EudiTest {
     }
   }
   
+  func testIssueDocuments_WhenTaskIsAlreadyCancelled_ThenSkipsWalletKit() async throws {
+    // Given
+    let interactor = try XCTUnwrap(interactor)
+    stub(walletKitController) { mock in
+      when(mock.issueDocumentsByOfferUrl(offerUri: any(), docTypes: any(), txCodeValue: any()))
+        .thenThrow(CancellationError())
+    }
+
+    // When
+    let result = await Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      return await interactor.issueDocuments(
+        with: "offer",
+        issuerName: "Issuer",
+        docOffers: [],
+        successNavigation: .push(.featureDashboardModule(.dashboard)),
+        txCodeValue: nil
+      )
+    }.value
+
+    // Then
+    guard case .cancelled = result else {
+      return XCTFail("Expected cancelled issuance")
+    }
+    verify(walletKitController, never()).issueDocumentsByOfferUrl(offerUri: any(), docTypes: any(), txCodeValue: any())
+    verify(sessionController).endExternalFlow(startedIn: any())
+  }
+
+  func testIssueDocuments_WhenWalletKitCancels_ThenReturnsCancelled() async {
+    // Given
+    stub(walletKitController) { mock in
+      when(mock.issueDocumentsByOfferUrl(offerUri: any(), docTypes: any(), txCodeValue: any()))
+        .thenThrow(CancellationError())
+    }
+
+    // When
+    let result = await interactor.issueDocuments(
+      with: "offer",
+      issuerName: "Issuer",
+      docOffers: [],
+      successNavigation: .push(.featureDashboardModule(.dashboard)),
+      txCodeValue: nil
+    )
+
+    // Then
+    guard case .cancelled = result else {
+      return XCTFail("Expected cancelled issuance")
+    }
+    verify(sessionController).endExternalFlow(startedIn: any())
+  }
+
   func testIssueDocuments_WhenWalletThrowsTrustError_ThenReturnsIssuerNotTrusted() async {
     // Given
     let config = UIConfig.TwoWayNavigationType.push(

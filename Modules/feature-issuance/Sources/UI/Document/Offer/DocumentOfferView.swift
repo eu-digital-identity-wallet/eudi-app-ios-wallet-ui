@@ -58,6 +58,9 @@ struct DocumentOfferView<Router: RouterHost>: View {
     .task {
       await viewModel.initialize()
     }
+    .onDisappear {
+      viewModel.onDisappear()
+    }
   }
 }
 

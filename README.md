@@ -153,7 +153,7 @@ You will also need to download the EUDI Verifier app. More information can be fo
 
 1. Navigate to the "Dashboard" screen, go to the "Documents" tab, and tap on the "+" icon (top-right of the screen). Select "Choose from list". A new wallet opens the Dashboard after you set up your PIN. With `forcePidActivation` returning `true` in `ConfigLogicImpl` (off by default), a wallet without documents opens this screen instead, after you set up or enter your PIN.
 2. Select "PID".
-3. In the web view that appears, choose "Country Selection", then "FormEU", and tap "Submit".
+3. In the issuer's sign-in, choose "Country Selection", then "FormEU", and tap "Submit".
 4. Fill in the form. Any data will suffice, but selecting a birth date older than 18 years is recommended, as it is required for certain app functionalities (e.g., RQES).
 5. After submission, a success screen will appear. Tap "Done".
 6. You will be returned to the "Documents" tab of the "Dashboard" screen. If the document list opened by itself after your PIN (see step 1), you will land on the "Home" tab instead. The flow is now complete.
@@ -167,13 +167,15 @@ You will also need to download the EUDI Verifier app. More information can be fo
    "By value" under "Credential Offer": its offers passed by address ("By reference") come from another host
    (backend.dev.issuer.eudiw.dev), which the wallet refuses.
 3. Review the documents included in the credential offer and tap "Issue".
-4. In the web view that appears, select "Country Selection", then "FormEU", and tap "Submit".
+4. In the issuer's sign-in, select "Country Selection", then "FormEU", and tap "Submit".
 5. Fill in the form. Any data will suffice, but selecting a birth date over 18 is recommended, as it is required for certain app functionalities (e.g., RQES).
 6. After submission, a success screen will appear. If the issuer issued only some of the offered documents, it
    names the ones that were not added to your wallet. Tap "Done".
 7. You will be redirected back to the "Documents" tab within the "Dashboard" screen. The flow is now complete.
    An offer from an issuer the wallet is not set up to use is refused before the wallet contacts that issuer; an
    offer passed by address is fetched only from a configured issuer's site.
+
+Opening another offer while the issuer's sign-in is open closes the first browser and shows the new offer.
 
 With "Check Registration Certificates" enabled in Settings, both issuance flows require the provider
 to be registered for what it offers. If its registration certificate is missing, cannot be

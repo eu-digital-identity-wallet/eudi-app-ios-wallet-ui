@@ -161,7 +161,8 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
       }
 
       let issuance = try await sessionController.duringExternalFlow {
-        try await walletController.issueDocuments(
+        try Task.checkCancellation()
+        return try await walletController.issueDocuments(
           issuerId: issuerId,
           identifiers: configIds,
           docTypeIdentifier: docTypeIdentifier
@@ -202,11 +203,23 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
             error = WalletCoreError.unableToIssueAndStore
             continue
           }
+          try Task.checkCancellation()
           let session = await walletController.startSameDevicePresentation(deepLink: presentationComponents)
+          guard !Task.isCancelled else {
+            await walletController.stopRemotePresentation(session)
+            return .cancelled
+          }
           dynamicIssuanceCoordinator = session
         } else {
           successIds.append(doc.id)
         }
+      }
+
+      if Task.isCancelled {
+        if let dynamicIssuanceCoordinator {
+          await walletController.stopRemotePresentation(dynamicIssuanceCoordinator)
+        }
+        return .cancelled
       }
 
       if let error {
@@ -227,6 +240,8 @@ final actor AddDocumentInteractorImpl: AddDocumentInteractor {
         return .failure(WalletCoreError.unableToIssueAndStore)
       }
 
+    } catch is CancellationError {
+      return .cancelled
     } catch {
       return error.isTrustBlocked ? .issuerNotTrusted : .failure(error)
     }
@@ -315,6 +330,7 @@ public enum IssueResultPartialState: Sendable {
   case dynamicIssuance(RemoteSessionCoordinator)
   case issuerNotTrusted
   case registrationBlocked(IssuerRegistration.BlockedReason)
+  case cancelled
   case failure(Error)
 }
 

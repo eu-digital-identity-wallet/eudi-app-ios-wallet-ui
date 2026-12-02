@@ -108,7 +108,8 @@ final actor DocumentOfferInteractorImpl: DocumentOfferInteractor {
     do {
 
       let issuance = try await sessionController.duringExternalFlow {
-        try await walletController.issueDocumentsByOfferUrl(
+        try Task.checkCancellation()
+        return try await walletController.issueDocumentsByOfferUrl(
           offerUri: uri,
           docTypes: docOffers,
           txCodeValue: txCodeValue
@@ -145,7 +146,12 @@ final actor DocumentOfferInteractorImpl: DocumentOfferInteractor {
           let presentationComponents = URLComponents(url: presentationUrl, resolvingAgainstBaseURL: true) else {
           return .failure(WalletCoreError.unableToIssueAndStore)
         }
+        try Task.checkCancellation()
         let session = await walletController.startSameDevicePresentation(deepLink: presentationComponents)
+        guard !Task.isCancelled else {
+          await walletController.stopRemotePresentation(session)
+          return .cancelled
+        }
         return .dynamicIssuance(session)
       } else if issuedDocuments.count == docOffers.count {
         let documentIdentifiers = issuedDocuments.compactMap { $0.id }
@@ -167,6 +173,8 @@ final actor DocumentOfferInteractorImpl: DocumentOfferInteractor {
         )
       }
 
+    } catch is CancellationError {
+      return .cancelled
     } catch {
       return error.isTrustBlocked ? .issuerNotTrusted : .failure(error)
     }
@@ -366,6 +374,7 @@ public enum OfferResultPartialState: Sendable {
   case deferredSuccess(AppRoute)
   case dynamicIssuance(RemoteSessionCoordinator)
   case issuerNotTrusted
+  case cancelled
   case failure(Error)
 }
 

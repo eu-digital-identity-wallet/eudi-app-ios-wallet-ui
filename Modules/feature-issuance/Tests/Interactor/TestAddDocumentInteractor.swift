@@ -393,6 +393,53 @@ final class TestAddDocumentInteractor: EudiTest {
     }
   }
   
+  func testIssueDocument_WhenTaskIsAlreadyCancelled_ThenSkipsWalletKit() async throws {
+    // Given
+    let interactor = try XCTUnwrap(interactor)
+    stub(walletKitController) { mock in
+      when(mock.issueDocuments(issuerId: any(), identifiers: any(), docTypeIdentifier: any()))
+        .thenThrow(CancellationError())
+    }
+
+    // When
+    let result = await Task {
+      withUnsafeCurrentTask { $0?.cancel() }
+      return await interactor.issueDocument(
+        issuerId: "issuer",
+        configIds: ["pid"],
+        docTypeIdentifier: .mDocPid
+      )
+    }.value
+
+    // Then
+    guard case .cancelled = result else {
+      return XCTFail("Expected cancelled issuance")
+    }
+    verify(walletKitController, never()).issueDocuments(issuerId: any(), identifiers: any(), docTypeIdentifier: any())
+    verify(sessionController).endExternalFlow(startedIn: any())
+  }
+
+  func testIssueDocument_WhenWalletKitCancels_ThenReturnsCancelled() async {
+    // Given
+    stub(walletKitController) { mock in
+      when(mock.issueDocuments(issuerId: any(), identifiers: any(), docTypeIdentifier: any()))
+        .thenThrow(CancellationError())
+    }
+
+    // When
+    let result = await interactor.issueDocument(
+      issuerId: "issuer",
+      configIds: ["pid"],
+      docTypeIdentifier: .mDocPid
+    )
+
+    // Then
+    guard case .cancelled = result else {
+      return XCTFail("Expected cancelled issuance")
+    }
+    verify(sessionController).endExternalFlow(startedIn: any())
+  }
+
   func testIssueDocument_WhenWalletThrowsTrustError_ThenReturnsIssuerNotTrusted() async {
     // Given
     let configIds = ["untrusted-doc"]
