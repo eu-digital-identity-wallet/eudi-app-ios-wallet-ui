@@ -15,11 +15,17 @@
  */
 import Foundation
 import OpenID4VCI
+import logic_business
 
 extension Array where Element == Display {
-  func getName(fallback: String) -> String {
-    return self.first(where: ( {$0.locale == Locale.current}))?.name
-    ?? self.first?.name
-    ?? fallback
+
+  /// The name the issuer published for `uiCulture`, its first name when it published none for that language, and
+  /// `fallback` when it published no name at all.
+  ///
+  /// These entries come from the issuer's live metadata, which the Add document screen fetches, so they are
+  /// OpenID4VCI's own `Display` and their language is read from `locale`. A document already in the wallet is named
+  /// by wallet-kit instead, from the metadata stored beside it.
+  func getName(uiCulture: String?, fallback: String) -> String {
+    localizedElement(uiCulture: uiCulture) { $0.locale?.identifier }?.name ?? fallback
   }
 }

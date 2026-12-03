@@ -14,22 +14,25 @@
  * governing permissions and limitations under the Licence.
  */
 import SwiftUI
+import MdocDataModel18013
+import logic_business
 import logic_resources
 
 public extension DocClaimsDecodable {
 
+  /// What the issuer published about itself in the language the wallet shows, or its first entry when it published
+  /// nothing for that language. The name and the logo are both read from this one entry, so an issuer that
+  /// publishes a different logo per language cannot be shown under one language's name with another's logo.
+  private var localizedIssuerDisplay: DisplayMetadata? {
+    issuerDisplay.localizedElement(uiCulture: Locale.current.systemLanguageCode) { $0.localeIdentifier }
+  }
+
   var issuerName: String {
-    issuerDisplay?.first(
-      where: {
-        $0.localeIdentifier == Locale.current.systemLanguageCode
-      }
-    )?.name
-    ?? issuerDisplay?.first?.name
-    ?? LocalizableStringKey.unknown.toString
+    localizedIssuerDisplay?.name ?? LocalizableStringKey.unknown.toString
   }
 
   var issuerLogo: URL? {
-    issuerDisplay?.first?.logo?.uri
+    localizedIssuerDisplay?.logo?.uri
   }
 
   var documentTypeIdentifier: DocumentTypeIdentifier {

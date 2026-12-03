@@ -909,6 +909,8 @@ final actor WalletKitControllerImpl: WalletKitController {
   func getScopedDocuments() async -> ScopedDocumentsResult {
 
     let issuersConfig = walletKitConfig.issuersConfig
+    // Read once, so that every issuer's documents are named in the same language.
+    let uiCulture = Locale.current.systemLanguageCode
 
     return await withTaskGroup(of: Result<[ScopedDocument], Error>.self) { group in
       for (issuerName, orderedVciConfig) in issuersConfig {
@@ -921,7 +923,7 @@ final actor WalletKitControllerImpl: WalletKitController {
                 case .msoMdoc(let config):
                   let id = DocumentTypeIdentifier(rawValue: config.docType)
                   return ScopedDocument(
-                    name: config.credentialMetadata?.display.getName(fallback: credential.key.value) ?? credential.key.value,
+                    name: config.credentialMetadata?.display.getName(uiCulture: uiCulture, fallback: credential.key.value) ?? credential.key.value,
                     issuer: metadata.credentialIssuerIdentifier.url.host.ifNilOrEmpty { issuerName },
                     order: orderedVciConfig.order,
                     configId: credential.key.value,
@@ -933,7 +935,7 @@ final actor WalletKitControllerImpl: WalletKitController {
                   guard let vct = config.vct else { return nil }
                   let id = DocumentTypeIdentifier(rawValue: vct)
                   return ScopedDocument(
-                    name: config.credentialMetadata?.display.getName(fallback: credential.key.value) ?? credential.key.value,
+                    name: config.credentialMetadata?.display.getName(uiCulture: uiCulture, fallback: credential.key.value) ?? credential.key.value,
                     issuer: metadata.credentialIssuerIdentifier.url.host.ifNilOrEmpty { issuerName },
                     order: orderedVciConfig.order,
                     configId: credential.key.value,

@@ -19,15 +19,9 @@ import logic_business
 
 public extension Array where Element == PolicyPurpose {
 
+  /// The purpose the relying party's registration certificate states in the language the wallet shows, or the first
+  /// one it states.
   var localizedValue: String? {
-    let language = Locale.current.systemLanguageCode?.lowercased()
-    return first { $0.lang.languageSubtag == language }?.value ?? first?.value
-  }
-}
-
-private extension String {
-
-  var languageSubtag: String {
-    components(separatedBy: "-").first?.lowercased() ?? lowercased()
+    localizedElement(uiCulture: Locale.current.systemLanguageCode) { $0.lang }?.value
   }
 }
