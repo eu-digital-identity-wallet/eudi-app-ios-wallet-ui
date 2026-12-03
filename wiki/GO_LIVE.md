@@ -3038,6 +3038,8 @@ Before release candidate approval, test:
   the code becomes ready. Control Center over the QR screen keeps the session and the screen (with
   `hideContentWhileCaptured` true, behind the cover). Leaving the app from the request screen keeps the session
   (10-minute limit).
+* Proximity: if the wallet reports a Bluetooth send failure, the error offers only Close. Close ends
+  the session and returns to the screen where proximity started. The user can then start a new presentation.
 * Proximity: the reader ends the Bluetooth session before the user answers: the request screen goes back and the
   presentation ends. A lock, or a wallet link that returns to the dashboard, ends the session and stops the
   advertising.

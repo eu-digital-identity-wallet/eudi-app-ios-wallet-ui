@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import logic_business
 @testable import logic_core
 @testable import logic_test
 
@@ -46,5 +47,55 @@ final class TestProximitySessionCoordinatorError: EudiTest {
 
     // Then
     XCTAssertEqual(state, .loading)
+  }
+
+  func testSendResponse_WhenTheSendThrowsBeforeSuccess_ThenClassifiesTheFailure() async {
+    // Given
+    let expectedError = RuntimeError.customError("Send failed")
+    let coordinator = ProximitySessionCoordinatorImpl(session: .answeringFixture { _ in throw expectedError })
+
+    // When
+    do {
+      try await coordinator.sendResponse(response: RequestItemsWrapper())
+      XCTFail("Expected a send failure")
+    } catch {
+      // Then
+      guard case PresentationSessionError.proximitySendFailed(let underlyingError) = error else {
+        return XCTFail("Expected the Bluetooth send failure")
+      }
+      XCTAssertEqual(underlyingError.localizedDescription, expectedError.localizedDescription)
+    }
+  }
+
+  func testSendResponse_WhenWalletKitReportsSuccessAndThenThrows_ThenKeepsTheLocalError() async {
+    // Given
+    let expectedError = RuntimeError.customError("Local storage failed")
+    let coordinator = ProximitySessionCoordinatorImpl(
+      session: .answeringFixture(reportsResponseSent: true) { _ in throw expectedError }
+    )
+
+    // When
+    do {
+      try await coordinator.sendResponse(response: RequestItemsWrapper())
+      XCTFail("Expected the original error")
+    } catch {
+      // Then
+      XCTAssertTrue(error is RuntimeError)
+      XCTAssertEqual(error.localizedDescription, expectedError.localizedDescription)
+    }
+  }
+
+  func testSendResponse_WhenTheAttemptIsCancelled_ThenKeepsTheCancellationError() async {
+    // Given
+    let coordinator = ProximitySessionCoordinatorImpl(session: .answeringFixture { _ in throw CancellationError() })
+
+    // When
+    do {
+      try await coordinator.sendResponse(response: RequestItemsWrapper())
+      XCTFail("Expected cancellation")
+    } catch {
+      // Then
+      XCTAssertTrue(error is CancellationError)
+    }
   }
 }

@@ -24,6 +24,7 @@ public enum ProximityDeviceEngagementPartialState: Sendable {
 
 public enum ProximityResponsePartialState: Sendable {
   case sent
+  case sendFailed(Error)
   case failure(Error)
 }
 
@@ -190,6 +191,8 @@ final actor ProximityInteractorImpl: ProximityInteractor {
     do {
       try await proximitySessionCoordinator.sendResponse(response: responseItem)
       return .sent
+    } catch PresentationSessionError.proximitySendFailed(let error) {
+      return .sendFailed(error)
     } catch {
       return .failure(error)
     }
