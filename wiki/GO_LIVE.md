@@ -1032,9 +1032,12 @@ web presentment through Apple's Identity Document Services APIs.
 Production tasks:
 
 * Confirm entitlement approval for Digital Credentials API / Mobile Document Provider.
-* Confirm the main app and extension provisioning profiles contain the required entitlements.
+* Provision the main app and the Identity Document Provider extension for Digital Credentials API / Mobile
+  Document Provider. Keep their approved mobile document types in sync. The extension uses this entitlement
+  to restore registrations after the user re-enables the wallet in iOS Settings.
 * Confirm App Group and Keychain Sharing values match for the main app and extension.
-* Confirm only production-supported document types are listed in `EudiWallet.entitlements`.
+* Confirm only production-supported document types are listed in `EudiWallet.entitlements` and
+  `EudiReferenceWalletIDProvider.entitlements`.
 * Confirm registration and deregistration behavior for active, expired, revoked, and deleted
   documents.
 * Confirm the extension authorization UI clearly shows requester identity, requested attributes,
@@ -1051,10 +1054,19 @@ Current registration behavior:
   registered, and websites reported "no eligible IDs". While `notDetermined` the store is touched only to register a
   document: reading its registrations in that state did not return on the simulator.
 * Only CBOR documents are registered (`document.docDataFormat == .cbor`).
-* Registrations are reconciled against storage rather than tracked incrementally, so a document deleted in the app is deregistered, and a registration left behind by an earlier build is removed after login by a pass that runs in a task of its own once the dashboard has loaded the documents, so a slow registration store holds up neither the tabs nor the background checks. Passes run one at a time (`SerialCheckRunner`).
+* When the user re-enables the wallet as a document provider in iOS Settings, the extension loads shared wallet
+  documents and reconciles registrations through `performRegistrationUpdates()`. The same offering and
+  eligibility checks apply while the main app is closed.
+* Registrations are reconciled against shared storage. A document deleted in the app is deregistered, and a
+  registration left behind by an earlier build is removed after login. The dashboard starts the registration pass
+  in its own task, so a slow registration store holds up neither the tabs nor the background checks. Each
+  process serializes its passes (`SerialCheckRunner`). After applying a pass, it repeats if it can read a different
+  set of eligible registrations.
 * A document with a revocation record (revoked, suspended or unrecognised) is not registered, and the registrations are
-  updated whenever a revocation check stores or clears a record; when the records cannot be read nothing is
-  registered, as on Android. The extension does not offer an option that would include such a document, and declines
+  updated whenever a revocation check stores or clears a record. If the documents cannot be read, current
+  registrations stay in place when the revocation records are readable and have no blocked document IDs.
+  Unreadable revocation records, or unreadable documents with known blocked IDs, cause withdrawal.
+  The extension does not offer an option that would include a blocked document, and declines
   the request when no option is left (`DocumentProviderPolicy.options`,
   `RequestAuthorizationInteractor.loadRequestData`). See [Revocation And Status Checking](#revocation-and-status-checking).
 * Settings has a switch, "Allow document requests from apps and websites (DC API)", which is on by default and shown
@@ -1096,6 +1108,9 @@ Production validation:
 * Confirm the document is registered with the system.
 * Trigger a web presentment request.
 * Confirm the extension appears and can authorize or deny the request.
+* Close the wallet, turn "Allow on Websites" off and back on in iOS Settings, and repeat the request.
+  Verify the document appears without reopening the wallet. With the wallet's own DC API switch off, repeat
+  the iOS toggle and verify the document stays unavailable.
 * Delete the document and confirm its registration is removed; revoke or suspend it and confirm that its registration is withdrawn and that the extension declines a request for it, or, while other documents of its type are held, offers only those.
 
 ## Trust Store

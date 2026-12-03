@@ -1123,6 +1123,11 @@ In `EudiReferenceWalletIDProvider/EudiReferenceWalletIDProvider.entitlements`, k
 <string>$(AppIdentifierPrefix)$(SHARED_APP_GROUP_IDENTIFIER)</string>
 ```
 
+Enable Digital Credentials API – Mobile Document Provider for both the main app and extension App IDs.
+Make sure their provisioning profiles grant the document types declared under
+`com.apple.developer.identity-document-services.document-provider.mobile-document-types` in the corresponding entitlements files.
+Regenerate both development and distribution profiles after changing the capability.
+
 3. **Ensure the main app has matching keychain sharing**
 
 In `EudiWallet.entitlements`, the main app uses:
@@ -1157,13 +1162,25 @@ The wallet registers while iOS reports its authorisation as `authorized` or `not
 
 Registrations are reconciled against wallet storage after every operation that adds or removes a document, when a revocation check stores or clears a record, when that setting changes, and, in a task of its own, once the dashboard has first loaded the documents after login or PIN creation (start-up loads none): a registration whose document is no longer held is removed.
 
+iOS also calls the extension to refresh registrations when the user re-enables the wallet as a document provider in
+iOS Settings. The extension loads the shared wallet documents and applies the same offering and eligibility checks
+while the main app is closed.
+
+If the documents cannot be read, the wallet keeps existing registrations when it can read the revocation records
+and finds no blocked document IDs. It withdraws the registrations if any document is known to be blocked or the
+revocation records cannot be read.
+
 ### Validation checklist
 
 - Wallet app and extension both sign correctly with your Team ID.
 - Extension target has `EudiReferenceWalletIDProvider.entitlements` assigned.
+- The main app and extension have matching Mobile Document Provider document types in their entitlements and
+  provisioning profiles.
 - `SHARED_APP_GROUP_IDENTIFIER` is present for all extension configurations.
 - Main app and extension resolve to the same runtime keychain access group.
 - On iOS 26.0 and later, registered CBOR documents appear in the extension request flow.
+- With the wallet closed, turn "Allow on Websites" off and back on in iOS Settings and verify a web request
+  offers the document. Repeat with the wallet's own DC API switch off and check that no document is offered.
 - The extension asks for the PIN or biometrics before it shows a request, and again on Accept.
 - The requester is shown without the verified badge and with the warning that its identity could not be
   verified; Accept waits for its acknowledgement. `DcApiHandler` returns no reader trust verdict (see GO_LIVE
