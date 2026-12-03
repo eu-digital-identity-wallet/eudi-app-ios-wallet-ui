@@ -15,6 +15,7 @@
  */
 import XCTest
 import UIKit
+import os
 import logic_business
 import feature_common
 import EudiWalletKit
@@ -86,7 +87,7 @@ final class TestPresentationInteractor: EudiTest {
 
   func testGetSessionStatePublisher_WhenActiveCoordinatorReturnsStream_ThenResultIsSuccessWithThatStream() async {
     // Given
-    let expectedStream: AsyncStream<PresentationState> = AsyncStream { completion in }
+    let expectedStream: AsyncStream<PresentationState> = AsyncStream { _ in }
 
     stub(presentationCoordinator) { mock in
       when(mock.getStream()).thenReturn(expectedStream)
@@ -106,7 +107,7 @@ final class TestPresentationInteractor: EudiTest {
 
   func testGetCoordinator_WhenActiveCoordinatorExists_ThenReturnsSuccessWithCoordinator() async {
     // Given
-    let expectedStream: AsyncStream<PresentationState> = AsyncStream { completion in }
+    let expectedStream: AsyncStream<PresentationState> = AsyncStream { _ in }
 
     stub(presentationCoordinator) { mock in
       when(mock.getStream()).thenReturn(expectedStream)
@@ -216,7 +217,7 @@ final class TestPresentationInteractor: EudiTest {
   func testOnDeviceEngagement_WhenRequestReceivedAndClaimsParsed_ThenReturnsSuccessWithModel() async {
     // Given
     let request = Self.mockPresentationRequest
-    let expectedStream: AsyncStream<PresentationState> = AsyncStream { completion in }
+    let expectedStream: AsyncStream<PresentationState> = AsyncStream { _ in }
 
     stub(presentationCoordinator) { mock in
       when(mock.getStream()).thenReturn(expectedStream)
@@ -617,6 +618,218 @@ final class TestPresentationInteractor: EudiTest {
     }
 
     verify(presentationCoordinator).getState()
+  }
+
+  func testOnSendResponse_WhenRetriedAfterFailure_ThenResendsTheSamePreparedResponse() async {
+    // Given
+    let response = RequestItemsWrapper(dictionary: Self.mockRequestItems, requestName: "selected-option")
+    let error = RuntimeError.customError("First send failed")
+    stub(presentationCoordinator) { mock in
+      when(mock.getState()).thenReturn(.responseToSend(response), .error(error))
+      when(mock.sendResponse(response: any())).thenThrow(error).thenDoNothing()
+    }
+
+    // When
+    let first = await interactor.onSendResponse()
+    let retry = await interactor.onSendResponse()
+
+    // Then
+    guard case .failure = first, case .sent = retry else {
+      return XCTFail("Expected failure followed by a successful retry")
+    }
+    let responses = ArgumentCaptor<RequestItemConvertible>()
+    verify(presentationCoordinator, times(2)).sendResponse(response: responses.capture())
+    XCTAssertEqual(responses.allValues.map(\.items), [response.items, response.items])
+    XCTAssertEqual(responses.allValues.map(\.requestName), [response.requestName, response.requestName])
+  }
+
+  func testOnSendResponse_WhenRetryFails_ThenReturnsTheRetryError() async {
+    // Given
+    let firstError = RuntimeError.customError("First send failed")
+    let retryError = RuntimeError.customError("Retry failed")
+    stub(presentationCoordinator) { mock in
+      when(mock.getState()).thenReturn(.responseToSend(Self.mockRequestItems), .error(firstError))
+      when(mock.sendResponse(response: any())).thenThrow(firstError, retryError)
+    }
+
+    // When
+    _ = await interactor.onSendResponse()
+    let retry = await interactor.onSendResponse()
+
+    // Then
+    guard case .failure(let error) = retry else {
+      return XCTFail("Expected the retry to fail")
+    }
+    XCTAssertEqual(error.localizedDescription, retryError.localizedDescription)
+    verify(presentationCoordinator, times(2)).sendResponse(response: any())
+  }
+
+  func testOnSendResponse_WhenErrorHasNoPreparedResponse_ThenSendsNothing() async {
+    // Given
+    stub(presentationCoordinator) { mock in
+      when(mock.getState()).thenReturn(.error(RuntimeError.genericError))
+      when(mock.sendResponse(response: any())).thenDoNothing()
+    }
+
+    // When
+    let first = await interactor.onSendResponse()
+    let retry = await interactor.onSendResponse()
+
+    // Then
+    guard case .failure = first, case .failure(let error) = retry else {
+      return XCTFail("Expected both attempts to be refused")
+    }
+    XCTAssertEqual(error.localizedDescription, PresentationSessionError.invalidState.localizedDescription)
+    verify(presentationCoordinator, never()).sendResponse(response: any())
+  }
+
+  func testOnSendResponse_WhenTheResponseWasSent_ThenSendsNothingAgain() async {
+    // Given
+    stub(presentationCoordinator) { mock in
+      when(mock.getState()).thenReturn(.responseToSend(Self.mockRequestItems))
+      when(mock.sendResponse(response: any())).thenDoNothing()
+    }
+
+    // When
+    let first = await interactor.onSendResponse()
+    let repeated = await interactor.onSendResponse()
+
+    // Then
+    guard case .sent = first, case .failure = repeated else {
+      return XCTFail("Expected one successful send")
+    }
+    verify(presentationCoordinator).sendResponse(response: any())
+  }
+
+  func testOnSendResponse_WhenPresentationStoppedAfterFailure_ThenSendsNothingAgain() async {
+    // Given
+    let error = RuntimeError.genericError
+    stub(presentationCoordinator) { mock in
+      when(mock.getState()).thenReturn(.responseToSend(Self.mockRequestItems), .error(error))
+      when(mock.sendResponse(response: any())).thenThrow(error)
+    }
+    stub(walletKitController) { mock in
+      when(mock.stopRemotePresentation(any())).thenDoNothing()
+    }
+
+    // When
+    _ = await interactor.onSendResponse()
+    await interactor.stopPresentation()
+    let retry = await interactor.onSendResponse()
+
+    // Then
+    guard case .failure(let failure) = retry else {
+      return XCTFail("Expected the stopped presentation to refuse the retry")
+    }
+    XCTAssertEqual(failure.localizedDescription, PresentationSessionError.invalidState.localizedDescription)
+    verify(presentationCoordinator).sendResponse(response: any())
+  }
+
+  func testOnSendResponse_WhenCallsOverlap_ThenSendsOneResponse() async {
+    // Given
+    let readStarted = expectation(description: "First state read started")
+    let sendStarted = expectation(description: "Response send started")
+    let readGate = AsyncGate()
+    let sendGate = AsyncGate()
+    let reads = OSAllocatedUnfairLock(initialState: 0)
+    let sends = OSAllocatedUnfairLock(initialState: 0)
+    let coordinator = StubRemoteSessionCoordinator(
+      state: .responseToSend(Self.mockRequestItems),
+      onReadState: {
+        let isFirstRead = reads.withLock {
+          $0 += 1
+          return $0 == 1
+        }
+        if isFirstRead {
+          readStarted.fulfill()
+          await readGate.wait()
+        }
+        return .responseToSend(Self.mockRequestItems)
+      },
+      onSend: { _ in
+        let isFirstSend = sends.withLock {
+          $0 += 1
+          return $0 == 1
+        }
+        if isFirstSend {
+          sendStarted.fulfill()
+          await sendGate.wait()
+        }
+      }
+    )
+    let interactor = PresentationInteractorImpl(
+      with: coordinator,
+      and: walletKitController,
+      configUiLogic: configUiLogic
+    )
+    let first = Task { await interactor.onSendResponse() }
+    guard await XCTWaiter.fulfillment(of: [readStarted], timeout: 3) == .completed else {
+      await readGate.open()
+      await sendGate.open()
+      _ = await first.value
+      return XCTFail("The first state read did not start")
+    }
+
+    // When
+    let second = Task { await interactor.onSendResponse() }
+    guard await XCTWaiter.fulfillment(of: [sendStarted], timeout: 3) == .completed else {
+      await readGate.open()
+      await sendGate.open()
+      _ = await (first.value, second.value)
+      return XCTFail("The send did not start")
+    }
+    await readGate.open()
+    let firstResult = await first.value
+    let thirdResult = await interactor.onSendResponse()
+    await sendGate.open()
+    let secondResult = await second.value
+
+    // Then
+    guard case .failure = firstResult, case .sent = secondResult, case .failure = thirdResult else {
+      return XCTFail("Expected only the first call to reach the sender to succeed")
+    }
+    XCTAssertEqual(sends.withLock { $0 }, 1)
+  }
+
+  func testOnSendResponse_WhenTheSendFailsAfterStop_ThenCannotRetry() async {
+    // Given
+    let sendStarted = expectation(description: "Response send started")
+    let gate = AsyncGate()
+    let sends = OSAllocatedUnfairLock(initialState: 0)
+    let coordinator = StubRemoteSessionCoordinator(state: .responseToSend(Self.mockRequestItems)) { _ in
+      let isFirstSend = sends.withLock {
+        $0 += 1
+        return $0 == 1
+      }
+      if isFirstSend {
+        sendStarted.fulfill()
+        await gate.wait()
+      }
+      throw RuntimeError.genericError
+    }
+    let interactor = PresentationInteractorImpl(
+      with: coordinator,
+      and: walletKitController,
+      configUiLogic: configUiLogic
+    )
+    stub(walletKitController) { mock in
+      when(mock.stopRemotePresentation(any())).thenDoNothing()
+    }
+    let sending = Task { await interactor.onSendResponse() }
+    await fulfillment(of: [sendStarted], timeout: 1)
+
+    // When
+    await interactor.stopPresentation()
+    await gate.open()
+    _ = await sending.value
+    let retry = await interactor.onSendResponse()
+
+    // Then
+    guard case .failure(let error) = retry else {
+      return XCTFail("Expected the stopped presentation to refuse the retry")
+    }
+    XCTAssertEqual(error.localizedDescription, PresentationSessionError.invalidState.localizedDescription)
+    XCTAssertEqual(sends.withLock { $0 }, 1)
   }
 
   func testOnRequestReceived_WhenAllDocumentsRevoked_ThenReturnsSuccessWithNoCombinations() async {
@@ -1167,7 +1380,7 @@ private extension TestPresentationInteractor {
   }
 
   static let mockRequestItems = [
-    Constants.isoMdlModelId : [
+    Constants.isoMdlModelId: [
       "nameSpace": [
         RequestItem(elementPath: ["elementIdentifier"])
       ]

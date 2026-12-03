@@ -80,11 +80,20 @@ private struct RequestCombination {
 /// Works on the session its route carries, never on another one started later.
 final actor PresentationInteractorImpl: PresentationInteractor {
 
+  /// Tracks the response attempted by this loading interactor.
+  private enum ResponseState {
+    case notSent
+    case sending
+    case failed(RequestItemConvertible)
+    case finished
+  }
+
   private let presentationCoordinator: RemoteSessionCoordinator
   private let walletKitController: WalletKitController
   private let configUiLogic: ConfigUiLogic
 
   private var requestedCombinations: [RequestCombination] = []
+  private var responseState: ResponseState = .notSent
 
   init(
     with presentationCoordinator: RemoteSessionCoordinator,
@@ -264,18 +273,31 @@ final actor PresentationInteractorImpl: PresentationInteractor {
     return .success(requestConvertible)
   }
 
+  /// Sends the prepared response and retains it for retry if the send fails.
   public func onSendResponse() async -> RemoteSentResponsePartialState {
-
-    guard
-      case PresentationState.responseToSend(let responseItem) = await presentationCoordinator.getState()
-    else {
+    let response: RequestItemConvertible
+    switch responseState {
+    case .notSent:
+      let state = await presentationCoordinator.getState()
+      guard case .notSent = responseState, case .responseToSend(let preparedResponse) = state else {
+        return .failure(PresentationSessionError.invalidState)
+      }
+      response = preparedResponse
+    case .failed(let preparedResponse):
+      response = preparedResponse
+    case .sending, .finished:
       return .failure(PresentationSessionError.invalidState)
     }
 
+    responseState = .sending
     do {
-      try await presentationCoordinator.sendResponse(response: responseItem)
+      try await presentationCoordinator.sendResponse(response: response)
+      responseState = .finished
       return .sent
     } catch {
+      if case .sending = responseState {
+        responseState = .failed(response)
+      }
       return .failure(error)
     }
   }
@@ -294,6 +316,7 @@ final actor PresentationInteractorImpl: PresentationInteractor {
   }
 
   public func stopPresentation() async {
+    responseState = .finished
     await walletKitController.stopRemotePresentation(presentationCoordinator)
     presentationCoordinator.stopPresentation()
   }

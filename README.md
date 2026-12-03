@@ -212,9 +212,10 @@ To delete a document, navigate to the 'Documents' tab within the 'Dashboard' scr
 8. Tap "Share". If a document you share includes your portrait, confirm that you want to share it.
 9. Enter the PIN you set up during the initial steps, or use Face ID or Touch ID if you turned it on
    in Settings. If the biometric check fails, enter the PIN.
+   If sending fails, tap "Try again" to resend the same response, or go back to the request.
 10. Upon successful submission, tap "Done".
-11. A browser will open, confirming that the Verifier has accepted your request.
-12. Return to the app. The flow is now complete.
+11. If the Verifier supplied an HTTPS redirect, the wallet opens it in your browser. Check the
+    result there, then return to the wallet.
 
 ### Proximity flow
 

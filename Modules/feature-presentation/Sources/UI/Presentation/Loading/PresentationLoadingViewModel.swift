@@ -21,6 +21,7 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
   private let interactor: PresentationInteractor
   private var publisherTask: Task<Void, Error>?
   private var coordinator: RemoteSessionCoordinator?
+  private var isSendingResponse = false
 
   init(
     router: Router,
@@ -46,16 +47,10 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
   func subscribeToCoordinatorPublisher() async {
     switch await self.interactor.getSessionStatePublisher() {
     case .success(let publisher):
-      for try await state in publisher {
-        switch state {
-        case .error(let error):
-          self.onError(with: error)
-        case .responseSent(let url):
-          await self.interactor.stopPresentation()
-          self.onNavigate(type: .push(await getOnSuccessRoute(with: url)))
-        default:
-          ()
-        }
+      for await state in publisher {
+        guard case .responseSent(let url) = state else { continue }
+        await self.interactor.stopPresentation()
+        self.onNavigate(type: .push(await getOnSuccessRoute(with: url)))
       }
     case .failure(let error):
       self.onError(with: error)
@@ -123,7 +118,11 @@ final class PresentationLoadingViewModel<Router: RouterHost, RequestItem: Sendab
     )
   }
 
+  /// Shows the send error after the attempt settles and the interactor can retry it.
   override func doWork() async {
+    guard !isSendingResponse else { return }
+    isSendingResponse = true
+    defer { isSendingResponse = false }
 
     startPublisherTask()
 

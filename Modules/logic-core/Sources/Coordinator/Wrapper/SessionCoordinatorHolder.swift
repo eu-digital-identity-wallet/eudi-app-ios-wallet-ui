@@ -38,9 +38,9 @@ final actor SessionCoordinatorHolderImpl: SessionCoordinatorHolder {
 
   init() {}
 
-  /// Stops a running proximity session before letting it go, rather than leaving that to the coordinator's
-  /// `deinit`, which runs only once every screen that holds the coordinator is gone.
+  /// Stops the active coordinators before letting them go, even if a screen still holds one.
   public func clear() {
+    activeRemoteCoordinator?.stopPresentation()
     if let activeProximityCoordinator {
       activeProximityCoordinator.stopPresentation()
       stoppedProximityCoordinator = activeProximityCoordinator

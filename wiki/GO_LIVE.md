@@ -877,9 +877,10 @@ is more than one, as on Android:
   has already tried to send its response: after a failed send, whether WalletKit reported the failure, the verifier
   rejected the response or the network failed, Back closes the request without a second answer, so the history keeps
   the first result. A failure before anything left the device, or a WalletKit authentication prompt cancelled with
-  `userAuthenticationRequired` on (it is off), then leaves the verifier to its own timeout. After a failed send, Retry
-  on the error screen sends nothing (WalletKit has put the session in its error state); Share on the request screen
-  sends the response again, as in the upstream app.
+  `userAuthenticationRequired` on (it is off), then leaves the verifier to its own timeout. After a failed send,
+  "Try again" on the loading screen resends the response prepared from the user's selection. After a successful
+  retry, tapping "Done" on the success screen opens the verifier's HTTPS redirect when supplied. For a presentation
+  inside issuance, the issuance flow receives the redirect and continues.
 
 Where a document location is an HTTP(S) link, "Open document" opens it in the browser. These
 details are informational: sharing still uses the existing share flow, and WalletKit binds each
@@ -1873,8 +1874,8 @@ How the reference app handles a wallet link (`DeepLinkController.handleDeepLinkA
   with the transaction-code error (`DocumentOfferInteractor.processOfferRequest`).
 * Each presentation screen works on the session its route carries (`PresentationInteractorImpl`,
   `ProximityInteractorImpl`); a session started later cannot take its place.
-* Back on a request screen ends that presentation only: a remote request sends the decline, and a proximity
-  request stops its Bluetooth session, so the reader can no longer read from the wallet
+* Back on a request screen ends that presentation only. It declines a remote request if the wallet has
+  yet to attempt an answer. For proximity, it stops the Bluetooth session, so the reader can no longer read from the wallet
   (`BaseRequestViewModel.declineRequest()`).
 * The verifier's `redirect_uri` after a presentation is never treated as a wallet link: the success screen
   opens it in the browser only if it is an `https` link with a host (`URL.openInBrowser(using:)`,
@@ -2392,7 +2393,7 @@ Production decisions:
 | --- | --- |
 | PIN length | Define minimum length and whether numeric-only is acceptable. |
 | PIN lockout policy | Defaults to 3 attempts then escalating lockouts of 30s, 90s, 5m (then 5m repeats). Tune via `AuthenticationConfig.maxFailedPinAttempts` and `pinLockoutDurations`. Decide whether the final tier should escalate further (wipe, support flow, device-credential step-up). See [PIN Throttle And Lockout](#pin-throttle-and-lockout). |
-| Session lock | The wallet locks after 60 seconds in the background or 5 minutes without interaction, on every screen; during an issuance, presentation or signing the background limit is 10 minutes, and while another screen (the RQES SDK's, the issuer's sign-in) covers the wallet the idle timeout pauses and 10 minutes covered requires login when the wallet's screen returns. An issuer's sign-in still open after 10 minutes locks the wallet. A lock dismisses what is presented, ends the covered state of the RQES SDK's or the sign-in screens and returns to login; after login the user starts again from the dashboard. A lock also ends a running presentation: a proximity session stops its Bluetooth transfer and advertising (`WalletKitController.stopPresentation()`), and so does a wallet link that returns the user to the dashboard. The proximity QR screen is the exception to the 10-minute limit: leaving the app there once its code is shown stops the session and closes the screen. Tune the timeouts in `AuthenticationConfig` and the screens in `ConfigUiLogic.protectedFlowRouteKeys`; see CONFIGURATION [Session lock configuration](CONFIGURATION.md#session-lock-configuration). The rules are the Android wallet's, except that on iOS the issuer's sign-in pauses the idle timeout: it shows inside the wallet's own scene. |
+| Session lock | The wallet locks after 60 seconds in the background or 5 minutes without interaction, on every screen; during an issuance, presentation or signing the background limit is 10 minutes, and while another screen (the RQES SDK's, the issuer's sign-in) covers the wallet the idle timeout pauses and 10 minutes covered requires login when the wallet's screen returns. An issuer's sign-in still open after 10 minutes locks the wallet. A lock dismisses what is presented, ends the covered state of the RQES SDK's or the sign-in screens and returns to login; after login the user starts again from the dashboard. A lock or a wallet link that returns the user to the dashboard ends an active presentation (`WalletKitController.stopPresentation()`). For remote presentation, the cleared coordinator refuses further sends. For proximity, Bluetooth transfer and advertising stop. The proximity QR screen is the exception to the 10-minute limit: leaving the app there once its code is shown stops the session and closes the screen. Tune the timeouts in `AuthenticationConfig` and the screens in `ConfigUiLogic.protectedFlowRouteKeys`; see CONFIGURATION [Session lock configuration](CONFIGURATION.md#session-lock-configuration). The rules are the Android wallet's, except that on iOS the issuer's sign-in pauses the idle timeout: it shows inside the wallet's own scene. |
 | Biometric opt-in | Decide whether biometrics are optional or required for specific operations. |
 | Biometric unlock switch | Turning biometric unlock on in Settings first asks for the wallet PIN (the PIN-or-biometric screen, as the factory reset does), then for Face ID or Touch ID; turning it off accepts the PIN or a biometric. Someone holding the unlocked phone who has enrolled a new biometric therefore cannot turn it on, as on Android. Keep the PIN step if you change the Settings screen. |
 | Device credential fallback | Decide whether passcode fallback is allowed. |
@@ -2995,6 +2996,8 @@ Before release candidate approval, test:
 * A request with transaction data: every entry is shown before Share; one that cannot be shown in full is declined.
 * A `multiple: true` request with two or more matches: none ticked, Share disabled until one is; only the ticked
   documents reach the verifier and the success screen; a blocked match is left out.
+* A remote send that fails before reaching the verifier: restore connectivity and tap "Try again". The
+  verifier receives the response prepared at consent once, and "Done" opens its HTTPS redirect if supplied.
 * A response that fails to send, then Back on the request screen: the verifier gets no second answer, and the history
   keeps the first result.
 * Biometric enablement (asks for the PIN first) and disablement (PIN or biometric); Back from the check changes
@@ -3040,8 +3043,8 @@ Before release candidate approval, test:
   advertising.
 * Proximity: Back on the request screen stops the Bluetooth session; the reader sees the session end, and a new
   presentation needs a new QR code.
-* Proximity reader without, or with a failing, reader certificate: the warning, no badge, Share
-  disabled until acknowledged.
+* Proximity reader with no reader authentication: the warning, no badge, Share disabled until
+  acknowledged. Failed reader authentication blocks the presentation under the reference configuration.
 * Relayed proximity engagement where feasible.
 * Identity Document Provider extension presentment on supported iOS versions, with the PIN or
   biometric check before the request is shown and again on Accept; the response carries only the documents and
