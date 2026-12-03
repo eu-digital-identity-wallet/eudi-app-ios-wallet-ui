@@ -18,5 +18,6 @@ public enum PresentationSessionError: Error {
   case noDocumentFoundForRequest
   case conversionToRequestItemModel
   case invalidState
+  case proximitySendFailed(Error)
   case failedToParseRemoteURL
 }

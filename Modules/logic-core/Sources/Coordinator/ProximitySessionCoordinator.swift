@@ -13,8 +13,9 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import logic_resources
 import UIKit
+import os
+import logic_resources
 import logic_business
 
 /// A presentation service whose Bluetooth transfer the app can stop and watch. Wallet-kit's
@@ -135,8 +136,23 @@ final class ProximitySessionCoordinatorImpl: ProximitySessionCoordinator {
     return createRequest()
   }
 
+  /// Classifies errors from the send separately from cancellation and errors after WalletKit reports success.
   public func sendResponse(response: RequestItemConvertible) async throws {
-    try await session.sendResponse(userAccepted: true, itemsToSend: response.items)
+    let hasSentResponse = OSAllocatedUnfairLock(initialState: false)
+    do {
+      try await session.sendResponse(
+        userAccepted: true,
+        itemsToSend: response.items,
+        onCancel: nil
+      ) { _ in
+        hasSentResponse.withLock { $0 = true }
+      }
+    } catch {
+      if error is CancellationError || hasSentResponse.withLock({ $0 }) {
+        throw error
+      }
+      throw PresentationSessionError.proximitySendFailed(error)
+    }
     await session.waitForDisconnect()
   }
 

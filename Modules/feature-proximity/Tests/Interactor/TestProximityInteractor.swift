@@ -648,14 +648,14 @@ final class TestProximityInteractor: EudiTest {
     verify(presentationSessionCoordinator).getState()
   }
   
-  func testOnSendResponse_WhenCoordinatorPresentationStateIsResponseToSendAndSendResponseThrowsError_ThenVerifyFailureState() async {
+  func testOnSendResponse_WhenTheBluetoothSendThrows_ThenReturnsSendFailed() async {
     // Given
     let presetationState: PresentationState = .responseToSend(Self.mockRequestItems)
     let expectedError = RuntimeError.genericError
     
     stub(presentationSessionCoordinator) { mock in
       when(mock.getState()).thenReturn(presetationState)
-      when(mock.sendResponse(response: any())).thenThrow(expectedError)
+      when(mock.sendResponse(response: any())).thenThrow(PresentationSessionError.proximitySendFailed(expectedError))
     }
     
     // When
@@ -663,13 +663,29 @@ final class TestProximityInteractor: EudiTest {
     
     // Then
     switch state {
-    case .failure(let error):
+    case .sendFailed(let error):
       XCTAssertEqual(error.localizedDescription, expectedError.localizedDescription)
     default:
       XCTFail("Wrong state \(state)")
     }
     
     verify(presentationSessionCoordinator).sendResponse(response: any())
+  }
+
+  func testOnSendResponse_WhenTheCoordinatorThrowsAnOrdinaryError_ThenReturnsFailure() async {
+    // Given
+    let error = RuntimeError.genericError
+    stub(presentationSessionCoordinator) { mock in
+      when(mock.getState()).thenReturn(.responseToSend(Self.mockRequestItems))
+      when(mock.sendResponse(response: any())).thenThrow(error)
+    }
+
+    // When
+    let state = await interactor.onSendResponse()
+
+    // Then
+    guard case .failure(let failure) = state else { return XCTFail("Expected an ordinary failure") }
+    XCTAssertEqual(failure.localizedDescription, error.localizedDescription)
   }
 
   func testOnRequestReceived_WhenAllDocumentsAreRevoked_ThenVerifySuccessWithNoItems() async {

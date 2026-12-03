@@ -21,6 +21,8 @@ final class ProximityLoadingViewModel<Router: RouterHost, RequestItem: Sendable>
   private let interactor: ProximityInteractor
   private var publisherTask: Task<Void, Error>?
   private var coordinator: ProximitySessionCoordinator?
+  private var isSendingResponse = false
+  private var isClosingFailedSend = false
 
   init(
     router: Router,
@@ -76,18 +78,46 @@ final class ProximityLoadingViewModel<Router: RouterHost, RequestItem: Sendable>
     )
   }
 
+  /// WalletKit can publish the send error before returning it to the caller.
   override func doWork() async {
+    guard !isSendingResponse else { return }
+    isSendingResponse = true
+    defer { isSendingResponse = false }
 
     startPublisherTask()
-
     await getCoordinator()
 
     let state = await interactor.onSendResponse()
 
     switch state {
     case .sent: break
+    case .sendFailed(let error):
+      publisherTask?.cancel()
+      setState {
+        $0.copy(
+          error: .init(
+            description: .custom(error.errorMessage),
+            cancelAction: self.closeFailedSend()
+          )
+        )
+      }
     case .failure(let error):
       self.onError(with: error)
+    }
+  }
+
+  /// Stops the failed session before returning to the route that started proximity.
+  private func closeFailedSend() {
+    guard !isClosingFailedSend else { return }
+    isClosingFailedSend = true
+    Task { [weak self, interactor] in
+      await interactor.stopPresentation()
+      guard
+        let self,
+        case .featureProximityModule(.proximityLoader(_, _, let activeCoordinator, _, _)) = router.getCurrentScreen(),
+        activeCoordinator === coordinator
+      else { return }
+      onNavigate(type: .popTo(getOriginator()))
     }
   }
 
@@ -104,9 +134,12 @@ final class ProximityLoadingViewModel<Router: RouterHost, RequestItem: Sendable>
     switch await self.interactor.getSessionStatePublisher() {
     case .success(let publisher):
       for try await state in publisher {
+        guard !Task.isCancelled else { return }
         switch state {
         case .error(let error):
-          self.onError(with: error)
+          if !isSendingResponse {
+            self.onError(with: error)
+          }
         case .responseSent:
           Task { [interactor] in await interactor.stopPresentationOnceTheReaderLeaves() }
           self.onNavigate(
