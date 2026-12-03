@@ -49,9 +49,8 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
 
   private let sendableAnyCancellable: SendableAnyCancellable = .init()
   private let session: PresentationSession
-  /// Set once the wallet has tried to answer the request. A failed response may already have reached the verifier,
-  /// or WalletKit may have reported the failure to it.
-  private let hasAnswered = OSAllocatedUnfairLock(initialState: false)
+  /// Remembers an attempted answer for Back and prevents new sends after the session is stopped.
+  private let sessionState = OSAllocatedUnfairLock(initialState: (hasAnswered: false, isStopped: false))
 
   var relyingPartyRegistration: WrpRegistrationPolicy? { session.wrpVerifierPolicy }
   var relyingPartyWarningViolations: [String] { (session.wrpVerifierWarnings?[""] ?? []).map(\.message) }
@@ -71,6 +70,7 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
         guard let self else { return }
         switch status {
         case .error:
+          if case .responseSent = self.sendableCurrentValueSubject.getValue() { return }
           if let error = session.uiError?.errorDescription {
             self.sendableCurrentValueSubject.setValue(.error(RuntimeError.customError(error)))
           } else {
@@ -100,22 +100,38 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
     return createRequest()
   }
 
+  /// Preserves the response result if WalletKit reports a local error after delivering it.
   public func sendResponse(response: RequestItemConvertible) async throws {
-    hasAnswered.withLock { $0 = true }
-    try await session.sendResponse(
-      userAccepted: true,
-      itemsToSend: response.items,
-      requestName: response.requestName,
-      onCancel: nil
-    ) { url in
-      self.sendableCurrentValueSubject.setValue(.responseSent(url))
+    let canSend = sessionState.withLock {
+      guard !$0.isStopped else { return false }
+      $0.hasAnswered = true
+      return true
+    }
+    guard canSend else { throw PresentationSessionError.invalidState }
+
+    let didDeliverResult = OSAllocatedUnfairLock(initialState: false)
+    do {
+      try await session.sendResponse(
+        userAccepted: true,
+        itemsToSend: response.items,
+        requestName: response.requestName,
+        onCancel: nil
+      ) { url in
+        didDeliverResult.withLock { $0 = true }
+        self.sendableCurrentValueSubject.setValue(.responseSent(url))
+      }
+    } catch {
+      if !didDeliverResult.withLock({ $0 }) {
+        throw error
+      }
     }
   }
 
   public func declineResponse() async throws {
-    let isFirstAnswer = hasAnswered.withLock { hasAnswered in
-      defer { hasAnswered = true }
-      return !hasAnswered
+    let isFirstAnswer = sessionState.withLock {
+      guard !$0.isStopped, !$0.hasAnswered else { return false }
+      $0.hasAnswered = true
+      return true
     }
     guard isFirstAnswer else { return }
     try await session.sendResponse(userAccepted: false, itemsToSend: [:], onCancel: nil)
@@ -134,6 +150,7 @@ final class RemoteSessionCoordinatorImpl: RemoteSessionCoordinator {
   }
 
   public func stopPresentation() {
+    sessionState.withLock { $0.isStopped = true }
     self.sendableCurrentValueSubject.complete()
     self.sendableAnyCancellable.cancel()
   }

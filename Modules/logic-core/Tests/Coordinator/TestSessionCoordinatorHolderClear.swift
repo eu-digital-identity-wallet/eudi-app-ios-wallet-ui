@@ -85,6 +85,9 @@ final class TestSessionCoordinatorHolderClear: EudiTest {
     let holder = SessionCoordinatorHolderImpl()
     let remote = MockRemoteSessionCoordinator(session: PresentationSession.fixture)
     let proximity = MockProximitySessionCoordinator(session: PresentationSession.fixture)
+    stub(remote) { mock in
+      when(mock.stopPresentation()).thenDoNothing()
+    }
     stub(proximity) { mock in
       when(mock.stopPresentation()).thenDoNothing()
     }

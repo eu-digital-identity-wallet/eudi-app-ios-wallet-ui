@@ -93,6 +93,81 @@ final class TestRemoteSessionCoordinator: EudiTest {
     XCTAssertEqual(answers.sent, [true, true])
   }
 
+  func testSendResponse_WhenAnErrorFollowsTheCallback_ThenKeepsTheResponseRedirect() async throws {
+    // Given
+    let answers = RecordingAnswers()
+    let redirect = URL(string: "https://example.com/result")!
+    let session = PresentationSession.answeringFixture(
+      responseRedirect: { redirect },
+      onSend: {
+        answers.record($0)
+        throw SendFailure()
+      }
+    )
+    let coordinator = RemoteSessionCoordinatorImpl(session: session)
+
+    // When
+    try await coordinator.sendResponse(response: StubResponse())
+    let result = await coordinator.getState()
+
+    // Then
+    guard case .responseSent(let url) = result else {
+      return XCTFail("Expected the response callback to keep its redirect")
+    }
+    XCTAssertEqual(url, redirect)
+    XCTAssertEqual(answers.sent, [true])
+  }
+
+  func testSendResponse_WhenALaterSendHasNoCallback_ThenReturnsItsError() async throws {
+    // Given
+    let answers = RecordingAnswers()
+    let redirect = URL(string: "https://example.com/result")!
+    let session = PresentationSession.answeringFixture(
+      responseRedirect: { answers.sent.isEmpty ? redirect : nil },
+      onSend: {
+        answers.record($0)
+        if answers.sent.count > 1 {
+          throw SendFailure()
+        }
+      }
+    )
+    let coordinator = RemoteSessionCoordinatorImpl(session: session)
+    try await coordinator.sendResponse(response: StubResponse())
+    coordinator.setState(presentationState: .responseToSend(StubResponse()))
+
+    // When
+    do {
+      try await coordinator.sendResponse(response: StubResponse())
+      XCTFail("Expected the later send to fail")
+    } catch {
+      XCTAssertTrue(error is SendFailure)
+    }
+
+    // Then
+    XCTAssertEqual(answers.sent, [true, true])
+  }
+
+  func testSendResponse_WhenTheHolderClearsTheSession_ThenSendsNothing() async throws {
+    // Given
+    let answers = RecordingAnswers()
+    let holder = SessionCoordinatorHolderImpl()
+    let coordinator = RemoteSessionCoordinatorImpl(session: .answeringFixture { answers.record($0) })
+    await holder.setActiveRemoteCoordinator(coordinator)
+
+    // When
+    await holder.clear()
+    do {
+      try await coordinator.sendResponse(response: StubResponse())
+      XCTFail("Expected the stopped coordinator to refuse the send")
+    } catch {
+      XCTAssertEqual(error.localizedDescription, PresentationSessionError.invalidState.localizedDescription)
+    }
+    try await coordinator.declineResponse()
+
+    // Then
+    XCTAssertTrue(answers.sent.isEmpty)
+  }
+
   func testDeclineResponse_WhenTwoDeclinesOverlap_ThenDeclinesOnce() async throws {
     // Given
     let answers = RecordingAnswers()
