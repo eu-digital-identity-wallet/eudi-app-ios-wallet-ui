@@ -105,6 +105,8 @@ names, so set both in the production configuration: the archive is signed with t
 profile to the export mapping. An explicit entry, as in the mapping below (which reads two more variables,
 `APP_EXTENSION_BUNDLE_ID` and `APP_EXTENSION_PROVISION_PROFILE`), replaces the project's profile only when its name
 contains the export method (for `app-store`, a name such as "Wallet App Store").
+The selected extension profile must grant the Mobile Document Provider document types specified in the extension's
+entitlements. See [the extension setup](../wiki/CONFIGURATION.md#step-by-step-setup).
 
 ## Example Commands
 

@@ -194,6 +194,7 @@ final actor WalletKitControllerImpl: WalletKitController {
   private let deferredIssuanceStorageController: any DeferredIssuanceStorageController
   private let storageEraseController: StorageEraseController
   private let documentRegistrationManager: DocumentRegistrationManager
+  private let documentStorageService: any DataStorageService
   private let prefsController: PrefsController
   /// Internal so tests can hold a deferred request open.
   let deferredRequestGate = DeferredRequestGate()
@@ -254,6 +255,12 @@ final actor WalletKitControllerImpl: WalletKitController {
     self.openID4VpConfig = openID4VpConfig
     self.urlSession = networkSessionProvider.urlSession
 
+    let documentStorageService = KeyChainStorageService(
+      serviceName: configLogic.keyChainConfig.documentStorageServiceName,
+      accessGroup: configLogic.keyChainConfig.keychainAccessGroup
+    )
+    self.documentStorageService = documentStorageService
+
     guard let walletKit = try? EudiWallet(
       eudiWalletConfig: EudiWalletConfiguration(
         serviceName: configLogic.keyChainConfig.documentStorageServiceName,
@@ -264,6 +271,7 @@ final actor WalletKitControllerImpl: WalletKitController {
         logFileName: walletKitConfig.logFileName
       ),
       trustConfig: walletKitConfig.trustConfiguration,
+      storageService: documentStorageService,
       openID4VpConfig: openID4VpConfig,
       openID4VciConfigurations: walletKitConfig.issuersConfig.mapValues { $0.config },
       networking: networkSessionProvider.urlSession,
@@ -1302,42 +1310,41 @@ extension WalletKitControllerImpl {
   /// Registers the issued CBOR documents for the Digital Credential API, leaving out every document with a
   /// revocation record (revoked, suspended or unrecognised), as the Android wallet does. When the records cannot be
   /// read, or the user has turned the offering off, nothing is registered.
-  /// Passes run one at a time (`SerialCheckRunner`): a call during a pass makes it run once more, and the call
-  /// returns when no pass is left, so an earlier pass cannot register documents after the one that withdrew them.
+  /// Each process serializes its passes. After applying a snapshot, it rereads the shared state so a concurrent
+  /// update from the app or extension can be applied before the pass finishes.
   func reconcileRegistrations() async {
+    guard #available(iOS 26.0, *) else { return }
     await registrationRunner.run { await self.reconcileRegistrationsOnce() }
     await registrationRunner.waitUntilIdle()
   }
 
   private func reconcileRegistrationsOnce() async {
-    let blocked = try? await fetchRevokedDocumentStatuses()
-    let candidates = fetchIssuedDocuments()
-      .filter { $0.docDataFormat == .cbor }
-      .map {
-        RegistrationDescriptor(
-          documentIdentifier: $0.id,
-          mobileDocumentType: $0.docType,
-          invalidationDate: $0.validUntil
+    await DocumentRegistrationUpdate.reconcile(
+      snapshot: {
+        await DocumentRegistrationUpdate.snapshot(
+          isOffering: self.prefsController.getBool(forKey: .offerDocumentsToApps),
+          blockedDocumentIds: { Set(try await self.fetchRevokedDocumentStatuses().keys) },
+          candidates: { try await self.registrationCandidates() }
         )
-      }
-    await documentRegistrationManager.reconcile(
-      desired: Self.registrationDescriptors(
-        candidates: candidates,
-        blockedDocumentIds: blocked.map { Set($0.keys) },
-        isOffering: prefsController.getBool(forKey: .offerDocumentsToApps)
-      )
+      },
+      apply: { await self.documentRegistrationManager.reconcile(desired: $0) }
     )
   }
 
-  /// The candidates without a revocation record; none while the offering is off or when the records could not be
-  /// read (`blockedDocumentIds` is nil).
-  static func registrationDescriptors(
-    candidates: [RegistrationDescriptor],
-    blockedDocumentIds: Set<String>?,
-    isOffering: Bool
-  ) -> [RegistrationDescriptor] {
-    guard isOffering, let blockedDocumentIds else { return [] }
-    return candidates.filter { !blockedDocumentIds.contains($0.documentIdentifier) }
+  /// Reads the shared store so a long-lived extension never registers a document from a stale WalletKit cache.
+  private func registrationCandidates() async throws -> [RegistrationDescriptor] {
+    let documents = try await documentStorageService.loadDocuments(status: .issued) ?? []
+    return documents.compactMap { document -> RegistrationDescriptor? in
+      guard document.docDataFormat == .cbor,
+            let model = StorageManager.toCborMdocModel(doc: document, uiCulture: wallet.eudiWalletConfig.uiCulture) else {
+        return nil
+      }
+      return RegistrationDescriptor(
+        documentIdentifier: model.id,
+        mobileDocumentType: model.docType,
+        invalidationDate: model.validUntil
+      )
+    }
   }
 }
 

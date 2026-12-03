@@ -66,14 +66,12 @@ public extension Bundle {
   /// `keychain-access-groups` entitlement — already fully resolved by Xcode (e.g.
   /// `AZXQE7588Y.eu.europa.ec.euidi.dev`). This works correctly on both simulator and device.
   static func getKeychainAccessGroup() -> String {
-    let probeAccount = "eu.europa.ec.euidi.access.group.probe"
+    let probeAccount = "eu.europa.ec.euidi.access.group.probe.\(UUID().uuidString)"
 
     let deleteQuery: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrAccount as String: probeAccount
     ]
-    SecItemDelete(deleteQuery as CFDictionary)
-
     let addQuery: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrAccount as String: probeAccount,
@@ -83,6 +81,7 @@ public extension Bundle {
     guard SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess else {
       return getMainAppBundleID()
     }
+    defer { SecItemDelete(deleteQuery as CFDictionary) }
 
     let readQuery: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
@@ -102,7 +101,6 @@ public extension Bundle {
       accessGroup = getMainAppBundleID()
     }
 
-    SecItemDelete(deleteQuery as CFDictionary)
     return accessGroup
   }
 }

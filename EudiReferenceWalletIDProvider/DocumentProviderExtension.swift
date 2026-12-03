@@ -42,7 +42,11 @@ struct DocumentProviderExtension: IdentityDocumentProvider {
     }
   }
 
-  func performRegistrationUpdates() async {  }
+  /// Refreshes the system registrations when iOS asks this provider for an update.
+  func performRegistrationUpdates() async {
+    let walletController = DIGraph.shared.resolver.force(WalletKitController.self)
+    await walletController.reconcileRegistrations()
+  }
 
   /// After a factory reset in the app, clears this extension's own caches and temporary files, its WalletKit log
   /// among them, which the app cannot reach. The reset advances `Prefs.Key.walletResetGeneration`; the extension

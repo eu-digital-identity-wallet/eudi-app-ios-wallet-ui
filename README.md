@@ -124,7 +124,8 @@ replace before launch.
 - Any device that supports iOS 17.0
 - Presentation to apps and websites through the Digital Credentials API needs iOS 26.0 or later. To stop apps and
   websites from requesting the wallet's documents, turn off "Allow document requests from apps and websites
-  (DC API)" in Settings.
+  (DC API)" in the wallet's Settings. Re-enabling the wallet as a document provider in iOS Settings refreshes its
+  registrations while the wallet is closed. The in-wallet setting still controls whether documents are offered.
 
 ### Prerequisites
 
