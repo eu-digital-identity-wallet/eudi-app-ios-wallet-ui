@@ -1,5 +1,5 @@
 {
-  "originHash" : "35b41de45b33bcb2fa887c724f3cbf55a8325ebb8ca71f8f1d3881d6420ca04f",
+  "originHash" : "a726a1a1ab4a27807e68bdae739ec89ea91ad5aa22a3d2a5fbaf5ca380939804",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-kit.git",
       "state" : {
-        "revision" : "dde04892a7f1e4a6a74a7c7de4c171e45e08661e",
-        "version" : "0.66.6"
+        "revision" : "6771ce0256d1d97d718a6b822e38c11b0171b0f3",
+        "version" : "0.67.0"
       }
     },
     {
@@ -403,6 +403,15 @@
       "state" : {
         "revision" : "c7413d967b97aae67c46452bf7645bdb7b200e8e",
         "version" : "1.17.2"
+      }
+    },
+    {
+      "identity" : "swift-log-oslog",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-log-oslog.git",
+      "state" : {
+        "revision" : "7fc713d7cdc6987cfe78945f8fd1f1f0c44c3889",
+        "version" : "0.1.0"
       }
     },
     {
