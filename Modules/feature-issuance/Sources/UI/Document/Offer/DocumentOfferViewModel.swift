@@ -51,6 +51,7 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
   var isRegistrationBlockedAlertShowing: Bool = false
 
   private let interactor: DocumentOfferInteractor
+  @ObservationIgnored private var issuanceTask: Task<Void, Never>?
 
   init(
     router: Router,
@@ -144,6 +145,8 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
 
   func onIssueDocuments() {
 
+    guard issuanceTask == nil else { return }
+
     if let code = viewState.documentOfferUiModel.txCode {
       router.push(
         with: .featureIssuanceModule(
@@ -162,7 +165,14 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
       return
     }
 
-    Task {
+    issuanceTask = Task { [weak self] in
+      guard let self, !Task.isCancelled else { return }
+      defer {
+        if !Task.isCancelled {
+          issuanceTask = nil
+        }
+      }
+
       setState { $0.copy(isLoading: true).copy(error: nil) }
 
       let offerUri = viewState.offerUri
@@ -178,6 +188,13 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
         txCodeValue: nil
       )
 
+      guard !Task.isCancelled else {
+        if case .dynamicIssuance(let session) = state {
+          await session.stopPresentation()
+        }
+        return
+      }
+
       switch state {
       case .success(let route):
         router.push(with: route)
@@ -190,7 +207,7 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
         router.push(
           with: .featurePresentationModule(
             .presentationRequest(
-              presentationCoordinator: session,
+              presentationCoordinator: session.coordinator,
               originator: .featureIssuanceModule(.credentialOfferRequest(config: viewState.config))
             )
           )
@@ -198,6 +215,8 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
       case .issuerNotTrusted:
         setState { $0.copy(isLoading: false).copy(error: nil) }
         isTrustBlockedAlertShowing = true
+      case .cancelled:
+        setState { $0.copy(isLoading: false).copy(error: nil) }
       case .failure(let error):
         setState {
           $0.copy(
@@ -214,6 +233,13 @@ final class DocumentOfferViewModel<Router: RouterHost>: ViewModel<Router, Docume
         router.push(with: route)
       }
     }
+  }
+
+  func onDisappear() {
+    guard let issuanceTask else { return }
+    issuanceTask.cancel()
+    self.issuanceTask = nil
+    setState { $0.copy(isLoading: false).copy(error: nil) }
   }
 
   func onRegistrationBlockedClose() {

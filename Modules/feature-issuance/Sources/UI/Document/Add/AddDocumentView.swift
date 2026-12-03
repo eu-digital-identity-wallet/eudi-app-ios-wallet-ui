@@ -65,6 +65,9 @@ struct AddDocumentView<Router: RouterHost>: View {
     .task {
       await self.viewModel.initialize()
     }
+    .onDisappear {
+      viewModel.onDisappear()
+    }
   }
 }
 

@@ -46,6 +46,7 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
 
   private let interactor: AddDocumentInteractor
   private let deepLinkController: DeepLinkController
+  @ObservationIgnored private var issuanceTask: Task<Void, Never>?
 
   init(
     router: Router,
@@ -165,6 +166,15 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
     router.pop()
   }
 
+  func onDisappear() {
+    guard let issuanceTask else { return }
+    issuanceTask.cancel()
+    self.issuanceTask = nil
+    setState {
+      $0.copy(addDocumentCellModels: transformCellLoadingState(with: false)).copy(error: nil)
+    }
+  }
+
   func onTrustBlockedClose() {
     isTrustBlockedAlertShowing = false
     if case .extraDocument = viewState.config.flow {
@@ -250,7 +260,15 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
     configIds: [String],
     docTypeIdentifier: DocumentTypeIdentifier
   ) {
-    Task {
+    guard issuanceTask == nil else { return }
+    issuanceTask = Task { [weak self] in
+      guard let self, !Task.isCancelled else { return }
+      defer {
+        if !Task.isCancelled {
+          issuanceTask = nil
+        }
+      }
+
       setState {
         $0.copy(
           addDocumentCellModels: transformCellLoadingState(with: true)
@@ -264,6 +282,13 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
         docTypeIdentifier: docTypeIdentifier
       )
 
+      guard !Task.isCancelled else {
+        if case .dynamicIssuance(let session) = state {
+          await session.stopPresentation()
+        }
+        return
+      }
+
       switch state {
       case .success(let docIds, let notIssuedDocumentNames):
         await fetchStoredDocuments(docIds: docIds, notIssuedDocumentNames: notIssuedDocumentNames)
@@ -276,7 +301,7 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
         router.push(
           with: .featurePresentationModule(
             .presentationRequest(
-              presentationCoordinator: session,
+              presentationCoordinator: session.coordinator,
               originator: .featureIssuanceModule(.issuanceAddDocument(config: viewState.config))
             )
           )
@@ -297,6 +322,10 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
           .copy(error: nil)
         }
         isRegistrationBlockedAlertShowing = true
+      case .cancelled:
+        setState {
+          $0.copy(addDocumentCellModels: transformCellLoadingState(with: false)).copy(error: nil)
+        }
       case .failure(let error):
         setState {
           $0.copy(
@@ -400,6 +429,7 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
   private func fetchStoredDocuments(docIds: [String], notIssuedDocumentNames: [String] = []) async {
 
     let state = await interactor.fetchStoredDocuments(documentIds: docIds)
+    guard !Task.isCancelled else { return }
 
     let onSuccesNavigation = switch viewState.config.flow {
     case .noDocument:

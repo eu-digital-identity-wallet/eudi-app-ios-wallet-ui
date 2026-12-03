@@ -167,6 +167,48 @@ extension Constants {
     docTypeIdentifier: DocumentTypeIdentifier.mDocPid
   )
   
+  /// WalletKit's stored pending document with a presentation request.
+  static let dynamicIssuancePendingDocument: WalletStorage.Document = {
+    let json = """
+    {
+      "pendingReason": {
+        "presentation_request_url": { "_0": "openid4vp://wallet" }
+      },
+      "configuration": {
+        "configurationIdentifier": { "value": "pid" },
+        "credentialIssuerIdentifier": "https://issuer.example",
+        "supportsAttestationProofType": false,
+        "supportsJwtProofTypeWithAttestation": false,
+        "supportsPlainJwtProof": false,
+        "credentialSigningAlgValuesSupported": [],
+        "issuerDisplay": [],
+        "display": [],
+        "claims": [],
+        "format": "sjwt",
+        "defaultCredentialOptions": {
+          "credentialPolicy": { "oneTimeUse": {} },
+          "batchSize": 1
+        }
+      },
+      "metadataKey": "issuer",
+      "pckeCodeVerifier": "",
+      "pckeCodeVerifierMethod": "",
+      "state": ""
+    }
+    """
+    return WalletStorage.Document(
+      id: "pending",
+      docType: "pid",
+      docDataFormat: .sdjwt,
+      data: Data(json.utf8),
+      docKeyInfo: nil,
+      createdAt: Date(),
+      metadata: nil,
+      displayName: "PID",
+      status: .pending
+    )
+  }()
+
   static let defferedPendingDocument = Document(
     id: "doc-id",
     docType: "type",

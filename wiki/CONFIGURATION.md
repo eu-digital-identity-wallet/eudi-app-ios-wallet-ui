@@ -136,8 +136,11 @@ software key in the Keychain.
 `authorizationFlowHandler` presents the issuer's sign-in during the authorization code flow and returns the
 redirect. It is optional: left unset, as in the reference app, WalletKit shows the sign-in in an
 `ASWebAuthenticationSession` sheet. A custom `AuthorizationFlowHandler` must return the full URL the issuer
-redirected to, and any error it throws fails the issuance unchanged.
-The session lock treats the issuer's sign-in the same way whichever handler shows it; see
+redirected to. When the wallet cancels an issuance task, such as when a new offer replaces it,
+the handler must cancel the pending authorization, dismiss any browser UI it owns, and throw
+`CancellationError`.
+The protected-flow timeout applies to every handler during issuer sign-in. If the handler opens
+a browser outside the wallet, the app checks the timeout when it returns. See
 [Session lock configuration](#session-lock-configuration).
 
 `authResponseIssChecking` decides whether the `iss` parameter of the issuer's authorization response is checked

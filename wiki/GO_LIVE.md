@@ -866,13 +866,13 @@ is more than one, as on Android:
   [Choosing Credentials For `multiple: true` Queries](#choosing-credentials-for-multiple-true-queries) leaves out)
   is not checked.
   WalletKit binds transaction data to SD-JWT and mdoc documents alike.
-* When WalletKit itself cannot take a remote request (transaction data it cannot process, no document that satisfies
-  the query, a reader certificate whose authentication was required and not established), it sends the error to the
-  verifier's response endpoint, and the wallet then shows its error screen, or for the certificate the trust alert
-  (the app has no setting for these, and `errorDispatchPolicy` does not apply to them).
-  A request whose reader certificate is not trusted is reported too, because WalletKit's `OpenId4VpConfiguration.errorDispatchPolicy` defaults to `.allClients`. The
-  reference app keeps the default; set `errorDispatchPolicy: .onlyAuthenticatedClients` in
-  `WalletKitConfigImpl.vpConfig` to withhold that report from a verifier that did not authenticate.
+* After OpenID4VP accepts a remote request, WalletKit reports query and transaction-data errors to the
+  verifier's response endpoint. When the wallet cannot build a disclosure for the accepted request, the
+  wallet attempts to send `access_denied`. The wallet shows its error screen.
+* If WalletKit's X.509 reader-certificate check rejects the reader after OpenID4VP accepts the request, the
+  wallet shows the trust alert. WalletKit sends `invalid_client` only when `errorDispatchPolicy`
+  is `.allClients`. The reference app keeps that default. Set `errorDispatchPolicy: .onlyAuthenticatedClients` in
+  `WalletKitConfigImpl.vpConfig` to withhold that trust error from a verifier that did not authenticate.
 * Back on the request screen declines a remote request (`RemoteSessionCoordinator.declineResponse`), unless the wallet
   has already tried to send its response: after a failed send, whether WalletKit reported the failure, the verifier
   rejected the response or the network failed, Back closes the request without a second answer, so the history keeps
@@ -1396,7 +1396,7 @@ case .PROD:
 | `clientId` | Wallet client identifier known to the issuer or authorization server. | Use the registered production wallet client ID. |
 | `keyAttestationsConfig` | Wallet/key attestation provider used during issuance. `popKeyOptions` keeps the client-attestation proof-of-possession key in the Secure Enclave; without it WalletKit creates a software key. | Use the production wallet attestation provider, and keep `popKeyOptions`. |
 | `authFlowRedirectionURI` | Redirect URI used after authorization. | Must match the issuer's client registration exactly. With the default sign-in sheet it is not registered in `Wallet.plist`, because the sheet captures the redirect itself; use a scheme unique to the wallet. |
-| `authorizationFlowHandler` | Presents the issuer's sign-in during the authorization code flow and returns the redirect. Optional; without it WalletKit uses `ASWebAuthenticationSession`. | Leave unset to keep the system sheet, as the reference build does. A custom handler must present the sign-in in `ASWebAuthenticationSession` or the system browser, never in an embedded web view (RFC 8252); with the system browser the app must receive the redirect itself (a registered scheme or universal link) and route it to the handler, which the app's deep-link handling does not do. It can set `prefersEphemeralWebBrowserSession` so that the sign-in does not share Safari's cookies; users then sign in each time. It must complete on `authFlowRedirectionURI`, as the default sheet does, and return that URL exactly as received: WalletKit takes `code`, `state` and `iss` from the returned URL without checking its host or path, and relies on the `state` check that follows. Any error it throws fails the issuance and reaches the app unchanged, and the app shows its message to the user. |
+| `authorizationFlowHandler` | Presents the issuer's sign-in during the authorization code flow and returns the redirect. Optional; without it WalletKit uses `ASWebAuthenticationSession`. | Leave unset to keep the system sheet, as the reference build does. A custom handler must present the sign-in in `ASWebAuthenticationSession` or the system browser, never in an embedded web view (RFC 8252); with the system browser the app must receive the redirect itself (a registered scheme or universal link) and route it to the handler, which the app's deep-link handling does not do. It can set `prefersEphemeralWebBrowserSession` so that the sign-in does not share Safari's cookies; users then sign in each time. For an authorization-code response, it must complete on `authFlowRedirectionURI` and return the full redirect unchanged. WalletKit reads `code`, `state` and `iss` from that URL and relies on the `state` check that follows. For dynamic issuance, return the presentation request URL captured on a registered wallet scheme distinct from the authorization callback scheme. When the wallet cancels an issuance task, such as when a new offer replaces it, the handler must cancel the pending authorization, dismiss any browser UI it owns, and throw `CancellationError`. The app handles `CancellationError` quietly. Other errors follow the usual issuance error handling. |
 | `authResponseIssChecking` | Whether the `iss` parameter of the issuer's authorization response is checked (RFC 9207). `.never` does not check it; `.ifSupported` requires it when the authorization server advertises `authorization_response_iss_parameter_supported` and checks any `iss` it receives against that server; `.required` also fails the issuance when the server does not advertise it. | The reference app sets no value and does not check `iss`, like the Android wallet. In production use `.ifSupported`, or `.required` once every issuer's authorization server supports it. |
 | `parUsage` | Pushed authorization request (PAR) usage policy. Use `.required(authorizationCodeDPoPBinding:)` to require PAR, optionally binding the authorization code to DPoP. | Prefer `.required(authorizationCodeDPoPBinding: true)` where the production profile requires PAR with sender-constrained authorization codes. |
 | `allowPlainJwtProof` | Credential proof policy. `false` (default) is HAIP-compliant: only attested proofs are sent (`attestation`, or `jwt` with a Wallet Provider key attestation). `true` additionally accepts plain `jwt` proofs (ES256/ES384/ES512) without key attestation, so the proof key is no longer attested. | Keep `false`. Set `true` only for a specific issuer that does not support key attestation, after a documented risk decision. |
@@ -3021,7 +3021,7 @@ Before release candidate approval, test:
   reader authentication raises the warning.
 * PID issuance from list.
 * Credential offer issuance by QR.
-* Authorization-code issuance redirect.
+* Authorization-code issuance redirect. Open a second offer while the first issuer browser is on screen. Check that the first browser closes and the second offer completes.
 * Deferred issuance.
 * Reissuance.
 * Reissuance of a revoked or suspended document: refused before the issuer is contacted; closing the refusal
@@ -3071,8 +3071,8 @@ Before release candidate approval, test:
 * A verifier redirect after a presentation: an `https` redirect opens in the browser; a credential-offer,
   OpenID4VP or RQES redirect opens nothing and starts no flow.
 * Malicious credential offer.
-* A second credential offer while an offer is on screen: the wallet returns to the dashboard and opens
-  the new offer; the first is not issued.
+* A second credential offer while the first issuer sign-in is pending. The wallet closes the first browser
+  and opens the second offer. Complete the second issuance.
 * A credential offer whose transaction code has no length, a length outside 4 to 6, or text input: refused.
 * App update from previous production version.
 

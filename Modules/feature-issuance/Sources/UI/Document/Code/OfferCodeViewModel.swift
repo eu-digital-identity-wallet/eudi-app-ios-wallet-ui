@@ -163,7 +163,7 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
         router.push(
           with: .featurePresentationModule(
             .presentationRequest(
-              presentationCoordinator: session,
+              presentationCoordinator: session.coordinator,
               originator: .featureIssuanceModule(
                 .issuanceCode(config: viewState.config)
               )
@@ -173,6 +173,8 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
       case .issuerNotTrusted:
         setState { $0.copy(isLoading: false).copy(error: nil) }
         isTrustBlockedAlertShowing = true
+      case .cancelled:
+        setState { $0.copy(isLoading: false).copy(error: nil) }
       case .failure(let error):
         setState {
           $0.copy(
