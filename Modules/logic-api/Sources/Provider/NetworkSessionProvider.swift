@@ -21,8 +21,8 @@ public protocol NetworkSessionProvider: Sendable {
 
 /// The app's HTTP session, also handed to WalletKit. It keeps no cookies and no disk cache, so a cookie one relying
 /// party sets is never sent to another and nothing links the wallet's sessions across launches, which batched
-/// one-time credentials depend on. WalletKit fetches SD-JWT issuer keys with its own `URLSession.shared`, which the
-/// app cannot change.
+/// one-time credentials depend on. WalletKit also uses this session to fetch SD-JWT issuer keys when a credential
+/// carries no issuer certificate chain.
 final class NetworkSessionProviderImpl: NetworkSessionProvider {
 
   let urlSession: URLSession

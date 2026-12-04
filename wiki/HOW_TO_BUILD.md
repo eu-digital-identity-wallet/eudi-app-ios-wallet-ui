@@ -262,11 +262,11 @@ the same list, since `readerTrustPolicy` is `.enforce`. See [General configurati
 To enable the app to interact with a locally running service, a minor code change is required.
 
 > Warning: this change turns off server certificate validation for the host it names. It applies to
-> the session that carries the app's own requests and the OpenID4VCI and OpenID4VP traffic that
-> wallet-kit sends. It does not cover wallet-kit's fetch of an SD-JWT issuer's keys when the credential
-> carries no `x5c` chain (`URLSession.shared`), the issuer's sign-in page, which wallet-kit opens in a
-> system sign-in sheet (`ASWebAuthenticationSession`), or the RQES library's calls (`URLSession.shared`);
-> for those, install and trust the local certificate on the simulator or device. Use it only for local development and never let it reach a release build; see
+> the session that carries the app's own requests, WalletKit's OpenID4VCI and OpenID4VP traffic, and
+> its fetch of SD-JWT issuer keys when the credential carries no `x5c` chain. The issuer's system
+> sign-in sheet (`ASWebAuthenticationSession`) and the RQES library's requests (`URLSession.shared`)
+> require a local certificate trusted by the simulator or device. Use this change only for local
+> development and never let it reach a release build. See
 > [Network Security](GO_LIVE.md#network-security) and
 > [Local Development With Self-Signed Certificates](GO_LIVE.md#local-development-with-self-signed-certificates)
 > in the go-live guide.

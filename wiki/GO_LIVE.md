@@ -1950,18 +1950,17 @@ The app uses one ephemeral `URLSession` that keeps no cookies and no response ca
 Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift
 ```
 
-A cookie one relying party sets is therefore never sent to another through that session. Three paths sit outside it,
-and the app can change only the second:
+A cookie one relying party sets is therefore never sent to another through that session. WalletKit
+uses the session to fetch SD-JWT issuer keys when the credential carries no `x5c` chain. Issuer sign-in
+and RQES use separate sessions.
 
-* WalletKit fetches an SD-JWT issuer's keys, when the credential carries no `x5c` chain, with
-  `URLSession.shared`.
 * WalletKit's sign-in sheet for issuers (`ASWebAuthenticationSession`, used unless `OpenId4VciConfiguration` is given
   an `authorizationFlowHandler`) is not ephemeral, so it shares Safari's cookies: an issuer can recognise the browser
   across issuances, and the wallet's reset does not clear them. The reference build keeps this default.
 * The RQES library (`rqes-csc-swift`, `HTTPService`) calls the QTSP with `URLSession.shared`, whose cookies
   and response cache the app shares; the reset clears both.
 
-Only WalletKit and the RQES library can change the first and the last.
+The RQES library controls its choice of HTTP session.
 
 iOS App Transport Security applies to `URLSession` connections by default. Production must keep TLS
 validation strict.
