@@ -14,7 +14,7 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-kit.git",
-      exact: "0.67.0"
+      exact: "1.0.0"
     ),
     .package(
       name: "logic-resources",
