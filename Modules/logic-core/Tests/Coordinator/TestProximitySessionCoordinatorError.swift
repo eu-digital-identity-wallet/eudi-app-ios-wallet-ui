@@ -20,13 +20,14 @@ import logic_business
 
 final class TestProximitySessionCoordinatorError: EudiTest {
 
-  func testUiError_WhenTheReaderAuthenticationIsRefused_ThenTheStateSaysThePresentationIsBlocked() {
+  func testStatusError_WhenTheReaderAuthenticationIsRefused_ThenTheStateSaysThePresentationIsBlocked() {
     // Given
     let session = PresentationSession.stoppableFixture(onStop: nil)
     let coordinator = ProximitySessionCoordinatorImpl(session: session)
 
     // When
     session.uiError = WalletError(description: "Reader auth signature validation failed", code: .notSecuredRequest)
+    session.status = .error
 
     // Then
     guard case .error(let error) = coordinator.sendableCurrentValueSubject.getValue() else {
@@ -35,13 +36,46 @@ final class TestProximitySessionCoordinatorError: EudiTest {
     XCTAssertEqual(error.localizedDescription, WalletCoreError.presentationBlocked.localizedDescription)
   }
 
-  func testUiError_WhenAnotherErrorIsReported_ThenTheStateIsLeftAlone() {
+  func testReceiveRequest_WhenWalletKitRefusesTheRequestAsNotSecured_ThenTheStateSaysThePresentationIsBlocked() async {
+    // Given
+    let session = PresentationSession.refusingFixture(
+      requestError: WalletError(description: "Reader authentication failed", code: .notSecuredRequest)
+    )
+    let coordinator = ProximitySessionCoordinatorImpl(session: session)
+
+    // When
+    _ = await session.receiveRequest()
+
+    // Then
+    guard case .error(let error) = coordinator.sendableCurrentValueSubject.getValue() else {
+      return XCTFail("Expected an error state")
+    }
+    XCTAssertEqual(error.localizedDescription, WalletCoreError.presentationBlocked.localizedDescription)
+  }
+
+  func testStatusError_WhenAnotherErrorIsReported_ThenTheStateCarriesWalletKitsText() {
     // Given
     let session = PresentationSession.stoppableFixture(onStop: nil)
     let coordinator = ProximitySessionCoordinatorImpl(session: session)
 
     // When
     session.uiError = WalletError(description: "Other", code: .internalError)
+    session.status = .error
+
+    // Then
+    guard case .error(let error) = coordinator.sendableCurrentValueSubject.getValue() else {
+      return XCTFail("Expected an error state")
+    }
+    XCTAssertEqual(error.localizedDescription, RuntimeError.customError("Other").localizedDescription)
+  }
+
+  func testUiError_WhenSetWithoutAnErrorStatus_ThenTheStateIsLeftAlone() {
+    // Given
+    let session = PresentationSession.stoppableFixture(onStop: nil)
+    let coordinator = ProximitySessionCoordinatorImpl(session: session)
+
+    // When
+    session.uiError = WalletError(description: "Reader auth signature validation failed", code: .notSecuredRequest)
 
     let state = coordinator.sendableCurrentValueSubject.getValue()
 

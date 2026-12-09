@@ -36,7 +36,8 @@ extension PresentationSession {
     }
 
     func receiveRequest() async throws -> [MdocDataTransfer18013.UserRequestInfo] {
-      [.init(docDataFormats: [DocumentTypeIdentifier.mDocPid.rawValue: .cbor], itemsRequested: RequestItems())]
+      if let requestError { throw requestError }
+      return [.init(docDataFormats: [DocumentTypeIdentifier.mDocPid.rawValue: .cbor], itemsRequested: RequestItems())]
     }
 
     var flow: EudiWalletKit.FlowType
@@ -53,6 +54,7 @@ extension PresentationSession {
     private let onSend: (@Sendable (Bool) throws -> Void)?
     private let responseRedirect: @Sendable () -> URL?
     private let reportsResponseSent: Bool
+    private let requestError: Error?
     let isReaderDisconnected: Bool
 
     init(
@@ -62,6 +64,7 @@ extension PresentationSession {
       onSend: (@Sendable (Bool) throws -> Void)? = nil,
       responseRedirect: @escaping @Sendable () -> URL? = { nil },
       reportsResponseSent: Bool = false,
+      requestError: Error? = nil,
       isReaderDisconnected: Bool
     ) {
       self.transactionLog = transactionLog
@@ -70,6 +73,7 @@ extension PresentationSession {
       self.onSend = onSend
       self.responseRedirect = responseRedirect
       self.reportsResponseSent = reportsResponseSent
+      self.requestError = requestError
       self.isReaderDisconnected = isReaderDisconnected
     }
 
@@ -108,6 +112,25 @@ extension PresentationSession {
         flow: .other,
         onStop: onStop,
         isReaderDisconnected: isReaderDisconnected
+      ),
+      storageManager: .init(storageService: fixtureStorageService),
+      docIdToPresentInfo: [:],
+      documentKeyIndexes: [:],
+      userAuthenticationRequired: false,
+      localAuthenticationContext: ThreadSafeAuthContext()
+    )
+  }
+
+  /// A presentation session over a stub service whose request fails with `requestError`, so that WalletKit's
+  /// `receiveRequest` reports the error as it does for a real transfer.
+  static func refusingFixture(requestError: Error) -> PresentationSession {
+    PresentationSession(
+      presentationService: StubPresentationService(
+        transactionLog: fixtureTransactionLog,
+        flow: .other,
+        onStop: nil,
+        requestError: requestError,
+        isReaderDisconnected: false
       ),
       storageManager: .init(storageService: fixtureStorageService),
       docIdToPresentInfo: [:],

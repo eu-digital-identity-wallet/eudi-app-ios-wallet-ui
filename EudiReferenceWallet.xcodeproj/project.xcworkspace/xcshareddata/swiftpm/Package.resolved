@@ -1,5 +1,5 @@
 {
-  "originHash" : "4175077a8a8e4ddd132407a9a8c869742431f3aeff95074ba8a325db067c4e71",
+  "originHash" : "3853ccecc2f6af6549b916f2a496c3b7df513a496a06cebac041f34a87fb066a",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-kit.git",
       "state" : {
-        "revision" : "d383a05baf8eadeaf6f182174d1948dabf74a0ba",
-        "version" : "1.0.0"
+        "revision" : "d2126a4b9d2b7bd1dde5472014d25f8915ee3312",
+        "version" : "1.1.0"
       }
     },
     {
