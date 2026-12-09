@@ -72,6 +72,9 @@ final class ProximitySessionCoordinatorImpl: ProximitySessionCoordinator {
     (session.wrpVerifierWarnings?.values.flatMap { $0 } ?? []).toOveraskedClaims()
   }
 
+  /// Maps WalletKit's session status to presentation states. WalletKit sets `uiError` before it reports `.error`,
+  /// so an error state reads the error that caused it. A request WalletKit refuses as not secured, a failed reader
+  /// authentication included, blocks the presentation.
   init(session: PresentationSession) {
     self.session = session
     self.session.$status
@@ -85,7 +88,9 @@ final class ProximitySessionCoordinatorImpl: ProximitySessionCoordinator {
         case .responseSent:
           self.sendableCurrentValueSubject.setValue(.responseSent(nil))
         case .error:
-          if let error = session.uiError?.errorDescription {
+          if session.uiError?.code == .notSecuredRequest {
+            self.sendableCurrentValueSubject.setValue(.error(WalletCoreError.presentationBlocked))
+          } else if let error = session.uiError?.errorDescription {
             self.sendableCurrentValueSubject.setValue(.error(RuntimeError.customError(error)))
           } else {
             self.sendableCurrentValueSubject.setValue(.error(WalletCoreError.unableToPresentAndShare))
@@ -94,13 +99,6 @@ final class ProximitySessionCoordinatorImpl: ProximitySessionCoordinator {
         default:
           ()
         }
-      }
-      .store(in: &sendableAnyCancellable.cancellables)
-    self.session.$uiError
-      .compactMap { $0 }
-      .filter { $0.code == .notSecuredRequest }
-      .sink { [weak self] _ in
-        self?.sendableCurrentValueSubject.setValue(.error(WalletCoreError.presentationBlocked))
       }
       .store(in: &sendableAnyCancellable.cancellables)
   }

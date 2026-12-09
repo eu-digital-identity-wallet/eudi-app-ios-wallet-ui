@@ -1419,6 +1419,7 @@ case .PROD:
 | `requireDpop` | Whether DPoP is required. With `true`, issuance stops when the authorization server advertises no DPoP algorithms or issues an access token that is not a DPoP token. | Prefer `true` where the production profile requires sender-constrained tokens. |
 | `issuerMetadataPolicy` | Signed-metadata policy. `trustConfiguration.issuerMetadataPolicy` requires signed issuer metadata whose signer validates against the access-certificate list (`wrpacProviders`), since `requireSignedMetadata` is `true`. WalletKit's default, `.ignoreSigned`, accepts unsigned metadata. | Keep `trustConfiguration.issuerMetadataPolicy`. |
 | `validateRegistrationCertificate` | Whether the issuer's registration certificate is validated during issuance. WalletKit's default is `false`. | Pass `validateIssuerRegistrationCertificate`; see [Registration Certificates: The Second Trust Layer](#registration-certificates-the-second-trust-layer). |
+| `rejectMissingMandatoryClaims` | Whether an issued credential that lacks a claim the issuer's metadata marks `mandatory: true` (OpenID4VCI 1.0, Appendix B.2) is refused. With `true`, the credential is not stored, its issuance fails with a `WalletError` whose code is `.issuanceRequestFailed`, and, for an immediate or pending issuance whose issuer gave a `notification_id`, the issuer receives `credential_failure`. WalletKit's default is `false`. | The reference app sets no value and stores such a credential, like the Android wallet. Set `true` where your profile expects the wallet to refuse a credential without its mandatory claims, as the EUDI Wallets Launchpad tests do, and test issuance from every production issuer with it on. |
 | `encryptionSupportConfig` | Credential request and response encryption. With `credentialResponseEncryptionPolicy: .supported` (wallet-kit's default) the wallet encrypts whenever the issuer's metadata advertises encryption, and otherwise exchanges plain JSON over TLS; `.required` refuses an issuer that does not support encryption. `ecConfig`, `rsaConfig` and `supportedEncryptionMethods` restrict key types and methods. | Prefer `.required` where the production profile mandates encrypted credential responses and every production issuer supports them. |
 | `order` | Display/order preference for scoped issuance. | Use deterministic ordering approved by product owners. |
 | `logoOrigins` | Origins, besides the issuer's own, that this issuer's logo may load from (`IssuerLogoOrigins`); default none. | List only the origins your issuer serves its logo from. See [CONFIGURATION.md](CONFIGURATION.md). |
@@ -1428,7 +1429,9 @@ Rules:
 * Use HTTPS.
 * Do not include demo issuers in production.
 * Do not point production wallets to development or staging issuers.
-* Confirm issuer metadata contains only production credential configurations.
+* Confirm issuer metadata contains only production credential configurations, and that each credential an issuer
+  delivers carries the `doctype` or `vct` of the configuration it was requested for: WalletKit refuses any other, and
+  that document is not added.
 * Confirm issuer credential signing keys, status endpoints, and trust chains are production keys.
 * Confirm issuer and wallet agree on redirect URI, client ID, PAR, DPoP, the authorization response's `iss` check (`authResponseIssChecking`), proof type (`allowPlainJwtProof`), credential encryption (`encryptionSupportConfig`), and attestation policy.
 
@@ -1697,6 +1700,9 @@ How a failed request is handled (`DeferredRequestFailure`):
 * A credential whose trust WalletKit cannot evaluate (`trustEvaluationUnavailable`), for example while a trust list
   cannot be loaded, is asked again too. The issuer has already delivered it, so an issuer that serves a credential only
   once answers the next request with `invalid_transaction_id` (below).
+* A credential WalletKit refuses (a `doctype` or `vct` other than the one requested, or, with
+  `rejectMissingMandatoryClaims` on, a missing mandatory claim) is asked again too. The issuer has already delivered
+  it, so an issuer that serves a credential only once answers the next request with `invalid_transaction_id` (below).
 * An issuer, registration or credential the wallet cannot trust (an untrusted mdoc chain or SD-JWT `x5c`, a trust
   error WalletKit raises on the credential, an invalid or refused registration certificate) stops the requests. The
   wallet never deletes the document itself: it stays in the documents tab as "Issuance failed", also after a new
@@ -2179,7 +2185,10 @@ recorded as received (see below). In detail:
 
 * a presentation entry records the requested and presented claims as attestation type (mdoc `docType` or SD-JWT VC
   `vct`) and claim paths, without values, and the relying party's details WalletKit has for it: name, identifier,
-  contacts, intermediary, purpose, privacy policy, registrar and data protection authority;
+  contacts, intermediary, purpose, privacy policy, registrar and data protection authority. An entry for a
+  presentation that was not completed keeps the claims requested. The claims that hold an SD-JWT VC together (`iss`,
+  `sub`, `aud`, `exp`, `nbf`, `iat`, `jti`, `cnf`, `_sd`, `_sd_alg`, `vct`, `vct#integrity`, `status`) are not
+  recorded as presented;
 * the entry also records the transaction data the request carried, decoded and otherwise unchanged
   (`transactionalData`). For a signing request this includes document labels, locations, hashes, any one-time password
   for document access and the whole content of a document carried in the request. History shows the same fields
