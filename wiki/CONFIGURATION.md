@@ -148,6 +148,11 @@ a browser outside the wallet, the app checks the timeout when it returns. See
 and checks any `iss` it receives; `.required` also fails the issuance when the server does not advertise it. The
 reference app sets no value and does not check `iss`, like the Android wallet.
 
+`rejectMissingMandatoryClaims` decides whether an issued credential that lacks a claim the issuer's metadata marks
+`mandatory: true` is refused: the credential is not stored and its issuance fails. The reference app sets no value, so
+WalletKit's default, `false`, applies and such a credential is stored, like the Android wallet. See GO_LIVE
+[Issuer Configuration](GO_LIVE.md#issuer-configuration-issuersconfig).
+
 `allowPlainJwtProof` selects the credential proof policy for that issuer. Leave it `false` (the default) to stay HAIP-compliant: the wallet sends only attested proofs, either the `attestation` proof type or a `jwt` proof carrying a key attestation from the Wallet Provider. Set it to `true` only for an issuer that does not support key attestation and requires a plain JWT proof; the wallet then also accepts plain `jwt` proofs signed with ES256, ES384 or ES512, and the proof key is no longer attested. The reference issuers require attested proofs, so every issuer in this repo sets it to `false`.
 
 `encryptionSupportConfig` selects the credential request and response encryption policy for that issuer. Every issuer in this repo keeps wallet-kit's default, `credentialResponseEncryptionPolicy: .supported`: the wallet encrypts the credential request and asks for an encrypted response whenever the issuer's metadata advertises encryption, and otherwise exchanges plain JSON over TLS. Set it to `.required` to refuse an issuer that does not support encryption; issuance then fails instead of falling back to plain JSON. `ecConfig`, `rsaConfig` and `supportedEncryptionMethods` restrict the key types and content encryption methods the wallet uses, and default to EC P-256, RSA 2048 and every method the platform supports.
@@ -533,7 +538,7 @@ production values for every config surface listed below.
 | Configuration area | Source file | Production value to provide |
 | --- | --- | --- |
 | Build variant/type | `Wallet/Config/*.xcconfig`, `ConfigLogic.swift` | `BUILD_VARIANT = PROD`, `BUILD_TYPE = RELEASE` for production archives. |
-| Issuers | `WalletKitConfig.swift` | Production OpenID4VCI issuer URLs, client IDs, redirect URIs, PAR/DPoP policy, proof-type policy (`allowPlainJwtProof`), signed-metadata policy (`issuerMetadataPolicy`), registration check (`validateRegistrationCertificate`), credential encryption policy (`encryptionSupportConfig`), PoP key options (`popKeyOptions`), logo origins (`logoOrigins`), sign-in presentation (`authorizationFlowHandler`, optional) and display order. |
+| Issuers | `WalletKitConfig.swift` | Production OpenID4VCI issuer URLs, client IDs, redirect URIs, PAR/DPoP policy, proof-type policy (`allowPlainJwtProof`), signed-metadata policy (`issuerMetadataPolicy`), registration check (`validateRegistrationCertificate`), credential encryption policy (`encryptionSupportConfig`), mandatory-claims check (`rejectMissingMandatoryClaims`, optional), PoP key options (`popKeyOptions`), logo origins (`logoOrigins`), sign-in presentation (`authorizationFlowHandler`, optional) and display order. |
 | Wallet provider attestation | `WalletProviderAttestationConfig.swift` | Production Wallet Provider host used for wallet/key attestation. |
 | Trust anchors | `WalletKitConfig.swift`, certificate resources | Production IACA/reader/verifier trust anchors only, `loteSignerTrustAnchors` set to your scheme operator's list-signing certificate or a CA that issues only list-signing certificates, and a `revocationPolicy` other than `.disabled` on both trust sources; see GO_LIVE [Trust Store](GO_LIVE.md#trust-store). |
 | OpenID4VP | `WalletKitConfig.swift` | Approved client ID schemes, preregistered verifier entries where needed, the accepted transaction data types (`supportedTransactionDataTypes`), and the registration check (`validateRegistrationCertificate`). |
