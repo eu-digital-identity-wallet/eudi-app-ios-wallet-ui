@@ -5,7 +5,8 @@ involved, please follow the guidelines below.
 
 If you encounter a bug in the project, check if the bug has already been reported. If the
 bug has not been reported, you can open an issue to report the bug. Do not report a security
-vulnerability in a public issue; report it privately as described in [SECURITY.md](SECURITY.md).
+vulnerability in a public issue; report it privately as described in the
+[EU Digital Identity Wallet security policy](https://github.com/eu-digital-identity-wallet/.github/blob/main/SECURITY.md).
 
 Before making any changes, it's a good practice to create an issue to describe the changes
 you plan to make and the reasoning behind them.
