@@ -657,7 +657,7 @@ final actor WalletKitControllerImpl: WalletKitController {
         keyOptions: walletKitConfig.keyOptions,
         backgroundOnly: isBackgroundOperation
       )
-    } catch let error as WalletError where error.code == .unsupportedCredentialConfiguration {
+    } catch let error as WalletError where error.code == .reissuanceConfigurationMismatch {
       throw WalletCoreError.reIssuanceTypeChanged
     }
     guard let document = response.documents.first else {
