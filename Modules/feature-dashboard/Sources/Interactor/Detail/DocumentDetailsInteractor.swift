@@ -188,6 +188,8 @@ public enum DocumentDetailsReIssuancePartialState: Sendable {
   case issuerNotTrusted
   /// The issuer has revoked or suspended the document, so it was not re-issued.
   case documentBlocked
+  /// The issuer's credential configuration no longer has the document's format and type, so it was not re-issued
+  /// and the document was kept.
   case reIssuanceTypeChanged
   case failure(Error)
 }

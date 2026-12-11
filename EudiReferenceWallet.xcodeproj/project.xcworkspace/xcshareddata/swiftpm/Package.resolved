@@ -1,5 +1,5 @@
 {
-  "originHash" : "208c4dac1f03da32a79d3914a767618e37453630a2548d2e24a98f8510a97e11",
+  "originHash" : "e18708835479c89ee89d0f6794c414b0ec033a4a576a35bc2874d871a366d57c",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -185,8 +185,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-statium-swift.git",
       "state" : {
-        "revision" : "a8ee88acbd3002e64f18b9dabd1d71fc9635f756",
-        "version" : "1.0.0"
+        "revision" : "ac19e09d3bf47c764f9e4c9a88a8d7d43b72f1f0",
+        "version" : "1.0.1"
       }
     },
     {
@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-kit.git",
       "state" : {
-        "revision" : "5c5b6a70fee850b89597026c916ed51f5ff04bb1",
-        "version" : "1.2.1"
+        "revision" : "b6cbaea0bd76439c2c730f0b50d18ac2c99a6d65",
+        "version" : "1.3.1"
       }
     },
     {
@@ -203,8 +203,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-storage.git",
       "state" : {
-        "revision" : "59aee41e7920a6ea7a503449ce005e2f5498f71b",
-        "version" : "1.0.0"
+        "revision" : "4283066f7f50c23e385eb5a6bd051c382c3defc6",
+        "version" : "1.1.0"
       }
     },
     {
