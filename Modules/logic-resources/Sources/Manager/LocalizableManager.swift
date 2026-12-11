@@ -684,6 +684,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "document_details_issuer_card_re_issuance_failed_text")
     case .documentDetailsReIssueBlockedText:
       bundle.localizedString(forKey: "document_details_re_issue_blocked_text")
+    case .documentDetailsReIssueTypeChangedText:
+      bundle.localizedString(forKey: "document_details_re_issue_type_changed_text")
     case .documentDetailsIssuerCardExpiredMessageText:
       bundle.localizedString(forKey: "document_details_issuer_card_expired_message_text")
     case .documentDetailsIssuerCardIssuedActionButtonText:

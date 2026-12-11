@@ -137,6 +137,8 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
         isTrustBlockedAlertShowing = true
       case .documentBlocked:
         self.onReIssueBlocked()
+      case .reIssuanceTypeChanged:
+        self.onReIssueTypeChanged()
       case .failure(let error):
         self.setState {
           $0.copy(
@@ -168,6 +170,18 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
   }
 
   /// Closes the refusal of a blocked document's re-issue and reads the document again, so its state is current.
+  private func onReIssueTypeChanged() {
+    setState {
+      $0.copy(
+        isLoading: false,
+        error: .init(
+          description: .documentDetailsReIssueTypeChangedText,
+          cancelAction: self.setState { $0.copy(error: nil) },
+          action: nil
+        )
+      )
+    }
+  }
   private func onReIssueBlockedClosed() {
     setState { $0.copy(error: nil) }
     Task { await fetchDocumentDetails() }

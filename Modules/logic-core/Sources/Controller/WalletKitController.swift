@@ -65,6 +65,9 @@ public protocol WalletKitController: Sendable {
   ) async throws -> IssuanceResult
   /// Throws `WalletCoreError.documentBlocked` for a document the issuer has revoked or suspended, checked just
   /// before the issuer is asked, so a background re-issuance that chose the document earlier refuses it too.
+  /// Throws `WalletCoreError.reIssuanceTypeChanged` when the issuer's credential configuration no longer carries
+  /// the document's format and type. WalletKit refuses before it asks for the credential, so the document is kept;
+  /// its own message names the configuration, so it is replaced here by one the user can read.
   func reIssueDocument(
     identifier: String,
     isBackgroundOperation: Bool
@@ -646,12 +649,17 @@ final actor WalletKitControllerImpl: WalletKitController {
       documentId: identifier,
       documentTypeIdentifier: document?.documentTypeIdentifier
     )
-    let response = try await wallet.reissueDocument(
-      documentId: identifier,
-      credentialOptions: credentialOptions,
-      keyOptions: walletKitConfig.keyOptions,
-      backgroundOnly: isBackgroundOperation
-    )
+    let response: IssuerResponse
+    do {
+      response = try await wallet.reissueDocument(
+        documentId: identifier,
+        credentialOptions: credentialOptions,
+        keyOptions: walletKitConfig.keyOptions,
+        backgroundOnly: isBackgroundOperation
+      )
+    } catch let error as WalletError where error.code == .unsupportedCredentialConfiguration {
+      throw WalletCoreError.reIssuanceTypeChanged
+    }
     guard let document = response.documents.first else {
       throw WalletCoreError.unableToIssueAndStore
     }

@@ -21,16 +21,17 @@ This guide aims to assist developers in building the application.
 
 ### EUDI iOS Wallet reference application
 
-You need [Xcode](https://developer.apple.com/xcode/) and its command-line tools installed. Use Xcode 26.6 or
-newer, which ships Swift 6.3.3: WalletKit, wallet-storage and the ISO 18013 libraries they use declare
-`swift-tools-version: 6.3.3`, the Identity Document Provider extension targets iOS 26.0, and the
-local packages declare `swift-tools-version: 6.2`. An older Xcode will not build the project.
+You need [Xcode](https://developer.apple.com/xcode/) and its command-line tools installed. Use Xcode 27 or
+newer, which ships Swift 6.4: WalletKit and the ISO 18013 data transfer and security libraries declare
+`swift-tools-version: 6.4`, wallet-storage and the ISO 18013 data model declare `swift-tools-version: 6.3.3`,
+the Identity Document Provider extension targets iOS 26.0, and the local packages declare
+`swift-tools-version: 6.2`. An older Xcode will not build the project.
 
 The project builds against:
 
 | Component | Requirement |
 | --- | --- |
-| Swift toolchain | 6.3.3 |
+| Swift toolchain | 6.4 |
 | Swift language mode | Swift 6 for the main app and the packages; Swift 5 for the extension |
 | Main app (`EudiWallet`) deployment target | iOS 17.0 |
 | Identity Document Provider extension | iOS 26.0 |
