@@ -523,6 +523,8 @@ final class TestDocumentDetailsInteractor: EudiTest {
       XCTFail("Expected success, got issuerNotTrusted")
     case .documentBlocked:
       XCTFail("Expected success, got documentBlocked")
+    case .reIssuanceTypeChanged:
+      XCTFail("Expected success, got reIssuanceTypeChanged")
     case .failure:
       XCTFail("Expected success, got failure")
     }
@@ -618,6 +620,8 @@ final class TestDocumentDetailsInteractor: EudiTest {
       XCTFail("Expected failure, got issuerNotTrusted")
     case .documentBlocked:
       XCTFail("Expected failure, got documentBlocked")
+    case .reIssuanceTypeChanged:
+      XCTFail("Expected failure, got reIssuanceTypeChanged")
     case .failure(let error):
       XCTAssertEqual(
         error.localizedDescription,
@@ -627,6 +631,24 @@ final class TestDocumentDetailsInteractor: EudiTest {
 
     verify(sessionController).beginExternalFlow()
     verify(sessionController).endExternalFlow(startedIn: any())
+  }
+
+  func testReIssueDocument_WhenTheIssuerChangedTheDocumentType_ThenItIsRefused() async {
+    // Given
+    let identifier = Constants.euPidModelId
+    stub(walletKitController) { mock in
+      when(mock.fetchRevokedDocumentStatuses()).thenReturn([:])
+      when(mock.reIssueDocument(identifier: equal(to: identifier), isBackgroundOperation: equal(to: false)))
+        .thenThrow(WalletCoreError.reIssuanceTypeChanged)
+    }
+
+    // When
+    let result = await interactor.reIssueDocument(identifier: identifier)
+
+    // Then
+    guard case .reIssuanceTypeChanged = result else {
+      return XCTFail("Expected reIssuanceTypeChanged, got \(result)")
+    }
   }
 
   /// forcePidActivation=false flips the shouldDeleteAllDocuments

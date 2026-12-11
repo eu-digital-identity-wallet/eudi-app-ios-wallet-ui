@@ -342,6 +342,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case documentDetailsIssuerCardStatusRefreshFailedText
   case documentDetailsIssuerCardReIssuanceFailedText
   case documentDetailsReIssueBlockedText
+  case documentDetailsReIssueTypeChangedText
   case documentDetailsIssuerCardExpiredMessageText
   case documentDetailsIssuerCardIssuedActionButtonText
   case batchIssuanceCounter

@@ -92,10 +92,14 @@ final actor DocumentDetailsInteractorImpl: DocumentDetailsInteractor {
       await walletWorkScheduler.scheduleRevocationCheck(afterReIssueOf: identifier)
       return .success
     } catch {
-      if (error as? WalletCoreError) == .documentBlocked {
+      switch error as? WalletCoreError {
+      case .documentBlocked:
         return .documentBlocked
+      case .reIssuanceTypeChanged:
+        return .reIssuanceTypeChanged
+      default:
+        return error.isTrustBlocked ? .issuerNotTrusted : .failure(error)
       }
-      return error.isTrustBlocked ? .issuerNotTrusted : .failure(error)
     }
   }
 
@@ -184,5 +188,8 @@ public enum DocumentDetailsReIssuancePartialState: Sendable {
   case issuerNotTrusted
   /// The issuer has revoked or suspended the document, so it was not re-issued.
   case documentBlocked
+  /// The issuer's credential configuration no longer has the document's format and type, so it was not re-issued
+  /// and the document was kept.
+  case reIssuanceTypeChanged
   case failure(Error)
 }

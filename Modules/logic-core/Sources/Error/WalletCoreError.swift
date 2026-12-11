@@ -28,6 +28,7 @@ public enum WalletCoreError: LocalizedError, Equatable {
   case unableToRecordTransactionAction
   case unableToFetchTrustMark
   case documentBlocked
+  case reIssuanceTypeChanged
   case documentOfferingDisabled
   case issuerNotConfigured
   case transactionDataNotShown
@@ -57,6 +58,8 @@ public enum WalletCoreError: LocalizedError, Equatable {
       LocalizableStringKey.trustMarkLoadError.toString
     case .documentBlocked:
       LocalizableStringKey.documentDetailsReIssueBlockedText.toString
+    case .reIssuanceTypeChanged:
+      LocalizableStringKey.documentDetailsReIssueTypeChangedText.toString
     case .documentOfferingDisabled:
       LocalizableStringKey.documentOfferingDisabledMessage.toString
     case .issuerNotConfigured:

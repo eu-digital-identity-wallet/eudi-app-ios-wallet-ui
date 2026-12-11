@@ -1,5 +1,5 @@
 {
-  "originHash" : "3853ccecc2f6af6549b916f2a496c3b7df513a496a06cebac041f34a87fb066a",
+  "originHash" : "02431207bb7aa657748b66f3ed15954cd66f2a759cc8fbe7a8151e6350924596",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -122,8 +122,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-iso18013-data-transfer.git",
       "state" : {
-        "revision" : "4c0add851a3c5ada368c2b106013ceedec4278f9",
-        "version" : "1.0.0"
+        "revision" : "37971f6fcd01d295fea1bc932b46628d665d5a20",
+        "version" : "1.1.0"
       }
     },
     {
@@ -131,8 +131,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-iso18013-security",
       "state" : {
-        "revision" : "d91e0b7d692c7732a03db40f4b3c451c9fc4212f",
-        "version" : "1.0.0"
+        "revision" : "76c195a944736cb6f0c2a782680ced291b7e6f71",
+        "version" : "1.1.0"
       }
     },
     {
@@ -185,8 +185,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-statium-swift.git",
       "state" : {
-        "revision" : "a8ee88acbd3002e64f18b9dabd1d71fc9635f756",
-        "version" : "1.0.0"
+        "revision" : "ac19e09d3bf47c764f9e4c9a88a8d7d43b72f1f0",
+        "version" : "1.0.1"
       }
     },
     {
@@ -194,8 +194,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-kit.git",
       "state" : {
-        "revision" : "d2126a4b9d2b7bd1dde5472014d25f8915ee3312",
-        "version" : "1.1.0"
+        "revision" : "45f1af9df5ff8bba6985f1294152a399597413e0",
+        "version" : "1.3.2"
       }
     },
     {
@@ -203,8 +203,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-storage.git",
       "state" : {
-        "revision" : "59aee41e7920a6ea7a503449ce005e2f5498f71b",
-        "version" : "1.0.0"
+        "revision" : "4283066f7f50c23e385eb5a6bd051c382c3defc6",
+        "version" : "1.1.0"
       }
     },
     {

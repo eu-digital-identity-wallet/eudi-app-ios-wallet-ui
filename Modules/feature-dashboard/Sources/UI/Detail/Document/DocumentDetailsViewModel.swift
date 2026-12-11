@@ -137,6 +137,8 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
         isTrustBlockedAlertShowing = true
       case .documentBlocked:
         self.onReIssueBlocked()
+      case .reIssuanceTypeChanged:
+        self.onReIssueTypeChanged()
       case .failure(let error):
         self.setState {
           $0.copy(
@@ -161,6 +163,21 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
         error: .init(
           description: .documentDetailsReIssueBlockedText,
           cancelAction: self.onReIssueBlockedClosed(),
+          action: nil
+        )
+      )
+    }
+  }
+
+  /// Shows the refusal of a re-issue whose type the issuer no longer offers. Closing it only dismisses the message,
+  /// as the document itself did not change.
+  private func onReIssueTypeChanged() {
+    setState {
+      $0.copy(
+        isLoading: false,
+        error: .init(
+          description: .documentDetailsReIssueTypeChangedText,
+          cancelAction: self.setState { $0.copy(error: nil) },
           action: nil
         )
       )

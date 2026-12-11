@@ -826,6 +826,17 @@
         }
       }
     },
+    "document_details_re_issue_type_changed_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The issuer has changed the type of this document, so it cannot be reissued. Adding the document again will issue the new type."
+          }
+        }
+      }
+    },
     "document_details_remove_button" : {
       "extractionState" : "manual",
       "localizations" : {

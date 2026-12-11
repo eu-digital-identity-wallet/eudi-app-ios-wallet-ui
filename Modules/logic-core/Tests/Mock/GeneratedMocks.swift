@@ -5793,8 +5793,9 @@ import Foundation
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Coordinator/ProximitySessionCoordinator.swift'
 
 import Cuckoo
-import logic_resources
 import UIKit
+import os
+import logic_resources
 @testable import logic_business
 @testable import logic_core
 
@@ -7139,6 +7140,14 @@ public class DocumentRegistrationManagerStub:DocumentRegistrationManager, @unche
     }
 }
 
+
+
+
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/DocumentRegistrationManager/DocumentRegistrationUpdate.swift'
+
+import Cuckoo
+@testable import logic_business
+@testable import logic_core
 
 
 
