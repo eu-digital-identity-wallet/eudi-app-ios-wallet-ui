@@ -1858,6 +1858,7 @@ The app currently registers these schemes in `Wallet/Wallet.plist`:
 <string>mdoc-openid4vp</string>
 <string>openid4vp</string>
 <string>haip-vp</string>
+<string>eu-eaap</string>
 <string>openid-credential-offer</string>
 <string>haip-vci</string>
 <string>rqes</string>
@@ -1866,10 +1867,14 @@ The app currently registers these schemes in `Wallet/Wallet.plist`:
 Production guidance:
 
 * Use production-specific custom schemes where allowed, for example `eu.example.wallet.openid4vp`. A scheme opens a
-  flow only if it contains that flow's action name (`openid4vp`, `haip-vp`, `credential-offer`, `haip-vci`, `rqes`)
-  and is listed in the first `CFBundleURLTypes` entry, or after you extend `DeepLink.Action` (see
-  [DeepLink Schemas configuration](CONFIGURATION.md#deeplink-schemas-configuration)).
+  flow only if it contains that flow's action name (`openid4vp`, `haip-vp`, `eu-eaap`, `credential-offer`,
+  `haip-vci`, `rqes`) and is listed in the first `CFBundleURLTypes` entry, or after you extend `DeepLink.Action`
+  (see [DeepLink Schemas configuration](CONFIGURATION.md#deeplink-schemas-configuration)).
 * Keep only schemes required by supported production protocols.
+* Keep `eu-eaap`. Clause 6.4.1 of ETSI TS 119 472-2 V1.2.1 requires an EUDI Wallet to support this custom scheme
+  for its OpenID4VP authorization endpoint, and Commission Implementing Regulation (EU) 2024/2982, as amended by
+  Commission Implementing Regulation (EU) 2026/1731, makes that clause binding on wallet providers. Every EUDI
+  Wallet registers it, so another wallet on the device can receive the same link, as with the other shared schemes.
 * Register redirect URIs with issuers, verifiers, and QTSPs exactly.
 * Avoid generic schemes where they increase collision or hijacking risk.
 * Validate scheme, path, host, query parameters, request objects, and expected flow type.

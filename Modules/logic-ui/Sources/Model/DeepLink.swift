@@ -34,6 +34,7 @@ public extension DeepLink {
     case credential_offer
     case haip_vci
     case haip_vp
+    case eu_eaap
     case rqes
 
     private var name: String {
@@ -54,7 +55,8 @@ public extension DeepLink {
     ) -> Action? {
       switch scheme {
       case _ where openid4vp.getSchemas(with: urlSchemaController).contains(scheme),
-        _ where haip_vp.getSchemas(with: urlSchemaController).contains(scheme):
+        _ where haip_vp.getSchemas(with: urlSchemaController).contains(scheme),
+        _ where eu_eaap.getSchemas(with: urlSchemaController).contains(scheme):
         return .openid4vp
       case _ where credential_offer.getSchemas(with: urlSchemaController).contains(scheme),
         _ where haip_vci.getSchemas(with: urlSchemaController).contains(scheme):

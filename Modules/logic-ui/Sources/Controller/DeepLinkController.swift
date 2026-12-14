@@ -126,7 +126,7 @@ final class DeepLinkControllerImpl: DeepLinkController {
     removeCachedDeepLinkURL()
 
     switch deepLinkExecutable.action {
-    case .openid4vp, .haip_vp:
+    case .openid4vp, .haip_vp, .eu_eaap:
       Task { @MainActor in
         let remoteSessionCoordinator = await walletKitController.startSameDevicePresentation(
           deepLink: deepLinkExecutable.link
