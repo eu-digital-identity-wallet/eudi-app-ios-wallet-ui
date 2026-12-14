@@ -72,6 +72,18 @@ final class TestDeepLinkController: EudiTest {
     XCTAssertEqual(action, expected)
   }
   
+  func testHasDeepLink_WhenTheLinkUsesTheEuEaapScheme_ThenReturnsTheOpenId4VPAction() {
+    // Given
+    let url = Self.mockedEuEaapUrl
+
+    // When
+    let action = controller.hasDeepLink(url: url)
+
+    // Then
+    XCTAssertEqual(action?.action, .openid4vp)
+    XCTAssertEqual(action?.plainUrl, url)
+  }
+
   func testHasDeepLink_WhenTheLinkStartsNoWalletFlow_ThenReturnsNothing() {
     // Given
     stub(urlSchemaController) { mock in
@@ -394,6 +406,38 @@ final class TestDeepLinkController: EudiTest {
     // Then
     XCTAssertNil(controller.getPendingDeepLinkAction())
     verify(walletKitController).startSameDevicePresentation(deepLink: any())
+    verify(routerHost).push(with: any())
+  }
+
+  func testHandleDeepLinkAction_WhenActionIsEuEaapOnTheDashboard_ThenStartsTheSessionAndPushesItsRequest() async {
+    // Given
+    let sessionCoordinator = RemoteSessionCoordinatorImpl(
+      session: PresentationSession.fixture
+    )
+    stubHandleDeepLink(
+      action: Self.mockedEuEaapDeepLinkAction,
+      route: nil,
+      isAfterAuth: true,
+      isScreenForeground: true
+    )
+    let pushed = expectation(description: "request pushed")
+    stub(routerHost) { mock in
+      when(mock.push(with: any())).then { _ in pushed.fulfill() }
+    }
+    stub(walletKitController) { mock in
+      when(mock.startSameDevicePresentation(deepLink: any())).thenReturn(sessionCoordinator)
+    }
+
+    // When
+    await controller.handleDeepLinkAction(
+      routerHost: routerHost,
+      deepLinkExecutable: Self.mockedEuEaapDeepLinkAction
+    )
+    await fulfillment(of: [pushed], timeout: 2)
+
+    // Then
+    XCTAssertNil(controller.getPendingDeepLinkAction())
+    verify(walletKitController).startSameDevicePresentation(deepLink: equal(to: Self.mockedEuEaapDeepLinkAction.link))
     verify(routerHost).push(with: any())
   }
 
@@ -721,6 +765,7 @@ private extension TestDeepLinkController {
   static let mockedSchemas: [String: [String]] = [
     "openid4vp": ["eudi-openid4vp", "mdoc-openid4vp", "openid4vp"],
     "haip-vp": ["haip-vp"],
+    "eu-eaap": ["eu-eaap"],
     "credential-offer": ["openid-credential-offer"],
     "haip-vci": ["haip-vci"],
     "rqes": ["rqes"]
@@ -740,6 +785,14 @@ private extension TestDeepLinkController {
     link: URLComponents(url: mockedOpenId4VPUrl, resolvingAgainstBaseURL: true)!,
     plainUrl: mockedOpenId4VPUrl,
     action: .haip_vp
+  )
+
+  static let mockedEuEaapUrl: URL = URL(string: "eu-eaap://?client_id=x509_san_dns:verifier.example&request_uri=https://verifier.example/request.jwt/abc")!
+
+  static let mockedEuEaapDeepLinkAction = DeepLink.Executable(
+    link: URLComponents(url: mockedEuEaapUrl, resolvingAgainstBaseURL: true)!,
+    plainUrl: mockedEuEaapUrl,
+    action: .eu_eaap
   )
 
   static let mockedHaipVciDeepLinkAction = DeepLink.Executable(

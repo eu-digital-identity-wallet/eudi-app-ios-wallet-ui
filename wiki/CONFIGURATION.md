@@ -585,6 +585,7 @@ If you want to change or add your own, you can do it by adjusting the *Wallet.pl
 			<string>mdoc-openid4vp</string>
 			<string>openid4vp</string>
 			<string>haip-vp</string>
+			<string>eu-eaap</string>
 			<string>openid-credential-offer</string>
 			<string>haip-vci</string>
 			<string>rqes</string>
@@ -592,6 +593,9 @@ If you want to change or add your own, you can do it by adjusting the *Wallet.pl
 	</dict>
 </array>
 ```
+
+Clause 6.4.1 of ETSI TS 119 472-2 V1.2.1 requires an EUDI Wallet to support the custom scheme `eu-eaap` for its
+OpenID4VP authorization endpoint, so keep it when you change the others.
 
 Let's assume you want to add a new one for the credential offer (e.g., custom-my-offer://), the *Wallet.plist* should look like this:
 
@@ -609,6 +613,7 @@ Let's assume you want to add a new one for the credential offer (e.g., custom-my
 			<string>mdoc-openid4vp</string>
 			<string>openid4vp</string>
 			<string>haip-vp</string>
+			<string>eu-eaap</string>
 			<string>openid-credential-offer</string>
 			<string>haip-vci</string>
 			<string>rqes</string>
@@ -630,6 +635,7 @@ public extension DeepLink {
     case credential_offer
     case haip_vci
     case haip_vp
+    case eu_eaap
     case rqes
 
     static func parseType(
@@ -638,7 +644,8 @@ public extension DeepLink {
     ) -> Action? {
       switch scheme {
       case _ where openid4vp.getSchemas(with: urlSchemaController).contains(scheme),
-        _ where haip_vp.getSchemas(with: urlSchemaController).contains(scheme):
+        _ where haip_vp.getSchemas(with: urlSchemaController).contains(scheme),
+        _ where eu_eaap.getSchemas(with: urlSchemaController).contains(scheme):
         return .openid4vp
       case _ where credential_offer.getSchemas(with: urlSchemaController).contains(scheme),
         _ where haip_vci.getSchemas(with: urlSchemaController).contains(scheme):
@@ -663,6 +670,7 @@ public extension DeepLink {
     case credential_offer
     case haip_vci
     case haip_vp
+    case eu_eaap
     case rqes
     case custom_my_offer
 
@@ -672,7 +680,8 @@ public extension DeepLink {
     ) -> Action? {
       switch scheme {
       case _ where openid4vp.getSchemas(with: urlSchemaController).contains(scheme),
-        _ where haip_vp.getSchemas(with: urlSchemaController).contains(scheme):
+        _ where haip_vp.getSchemas(with: urlSchemaController).contains(scheme),
+        _ where eu_eaap.getSchemas(with: urlSchemaController).contains(scheme):
         return .openid4vp
       case _ where credential_offer.getSchemas(with: urlSchemaController).contains(scheme),
         _ where haip_vci.getSchemas(with: urlSchemaController).contains(scheme),
