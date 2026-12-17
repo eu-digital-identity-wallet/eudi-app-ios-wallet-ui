@@ -1531,6 +1531,11 @@ only by its remaining unused credentials, with thresholds from the document's st
 configuration's, else a default, and no floor or ceiling of the wallet's own. Nothing rotates keys after a suspected
 compromise. The issuer's `validUntil` is the effective bound on a device key's life.
 
+WalletKit offers a document for remote or proximity presentation only while it is valid. A document past its
+`validUntil` stays in the list but is not offered. A `.oneTimeUse` document whose credentials are all used is not
+offered either, until it is re-issued. An SD-JWT VC without an `exp` claim has no expiry: a `.rotateUse` one is always
+offered, and a `.oneTimeUse` one while it has an unused credential.
+
 Production decisions:
 
 | Decision | Guidance |
@@ -3084,7 +3089,8 @@ Before release candidate approval, test:
 * RQES cancellation.
 * Network unavailable.
 * Backend unavailable.
-* Expired credential.
+* Expired credential: listed, but not offered for remote or proximity presentation; a `.oneTimeUse` PID with every
+  credential used is not offered either, and an SD-JWT VC without `exp` is offered.
 * Revoked credential; suspended credential, and its return to Valid; a credential suspended before
   the update (shown as revoked until the next check reads its status, which records it as suspended, or
   clears it if the list reports it valid); a status list that cannot be fetched (the issuer card opens

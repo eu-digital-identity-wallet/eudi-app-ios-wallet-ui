@@ -850,7 +850,7 @@ container.register(PinStorageProvider.self) { r in
 
 `hasPin()` must throw when the record cannot be read and return `false` only when there is no complete
 record, a partial one included: the start-up gate offers PIN creation only on `false`, and only when
-the Keychain holds no wallet-storage document item in any status, deferred and pending included
+the Keychain holds no wallet-storage document item in any status, deferred included
 (`WalletKitController.hasStoredDocuments()`; start-up loads none). Another `DataStorageService` must
 replace that check.
 `setPin(with:)` must write the whole record or leave the previous one (or none), and throw when it
