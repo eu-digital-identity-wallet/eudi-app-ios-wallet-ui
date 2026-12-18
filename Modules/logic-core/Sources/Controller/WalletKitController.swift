@@ -1324,7 +1324,7 @@ extension WalletKitControllerImpl {
     try? FileManager.default.removeItem(at: url)
   }
 
-  /// Registers the issued CBOR documents for the Digital Credential API, leaving out every document with a
+  /// Registers the issued documents for the Digital Credential API, leaving out every document with a
   /// revocation record (revoked, suspended or unrecognised), as the Android wallet does. When the records cannot be
   /// read, or the user has turned the offering off, nothing is registered.
   /// Each process serializes its passes. After applying a snapshot, it rereads the shared state so a concurrent
@@ -1355,13 +1355,13 @@ extension WalletKitControllerImpl {
   private func registrationCandidates() async throws -> [RegistrationDescriptor] {
     let documents = try await documentStorageService.loadDocuments(status: .issued) ?? []
     return documents.compactMap { document -> RegistrationDescriptor? in
-      guard document.docDataFormat == .cbor,
-            let model = StorageManager.toCborMdocModel(doc: document, uiCulture: wallet.eudiWalletConfig.uiCulture) else {
+      guard let model = StorageManager.toClaimsModel(doc: document, uiCulture: wallet.eudiWalletConfig.uiCulture) else {
         return nil
       }
       return RegistrationDescriptor(
         documentIdentifier: model.id,
-        mobileDocumentType: model.docType,
+        documentType: model.docType,
+        isSDJWT: document.docDataFormat == .sdjwt,
         invalidationDate: model.validUntil
       )
     }

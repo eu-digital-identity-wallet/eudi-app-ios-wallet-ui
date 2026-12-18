@@ -6951,6 +6951,7 @@ public class SessionCoordinatorHolderStub:SessionCoordinatorHolder, @unchecked S
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/DocumentRegistrationManager/DocumentRegistrationManager.swift'
 
 import Cuckoo
+import EudiWalletKit
 import Foundation
 import IdentityDocumentServices
 @testable import logic_business

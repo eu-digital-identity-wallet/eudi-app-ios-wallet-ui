@@ -13,22 +13,27 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
+import EudiWalletKit
 import Foundation
 import IdentityDocumentServices
 
 public struct RegistrationDescriptor: Sendable, Equatable {
 
   public let documentIdentifier: String
-  public let mobileDocumentType: String
+  /// The mdoc `docType`, or the SD-JWT `vct` when `isSDJWT`.
+  public let documentType: String
+  public let isSDJWT: Bool
   public let invalidationDate: Date?
 
   public init(
     documentIdentifier: String,
-    mobileDocumentType: String,
+    documentType: String,
+    isSDJWT: Bool,
     invalidationDate: Date?
   ) {
     self.documentIdentifier = documentIdentifier
-    self.mobileDocumentType = mobileDocumentType
+    self.documentType = documentType
+    self.isSDJWT = isSDJWT
     self.invalidationDate = invalidationDate
   }
 }
@@ -51,22 +56,25 @@ final actor DocumentRegistrationManagerImpl: DocumentRegistrationManager {
   /// Settings, and that registration is what authorises the app. Waiting for `authorized` before registering meant a
   /// new install never registered, so websites found "no eligible IDs". Until then the store is touched only to
   /// register: reading its registrations while `notDetermined` did not return on the simulator.
+  /// A descriptor that yields no registration, an SD-JWT below iOS 27.3 among them, contributes none here, so any
+  /// registration left behind for it is withdrawn with the rest.
   func reconcile(desired: [RegistrationDescriptor]) async {
 
     let store = makeStore()
+    let registrations = desired.compactMap { $0.registration }
 
     let status = await store.status
     guard Self.mayRegister(with: status) else { return }
     if status == .notDetermined {
-      guard !desired.isEmpty else { return }
-      for descriptor in desired {
-        try? await store.addRegistration(descriptor.mobileDocumentRegistration)
+      guard !registrations.isEmpty else { return }
+      for registration in registrations {
+        try? await store.addRegistration(registration)
       }
       guard await store.status == .authorized else { return }
     }
     guard let current = try? await store.registrations else { return }
 
-    let desiredIdentifiers = Set(desired.map { $0.documentIdentifier })
+    let desiredIdentifiers = Set(registrations.map { $0.documentIdentifier })
     for registration in current where !desiredIdentifiers.contains(registration.documentIdentifier) {
       try? await store.removeRegistration(
         forDocumentIdentifier: registration.documentIdentifier
@@ -74,14 +82,12 @@ final actor DocumentRegistrationManagerImpl: DocumentRegistrationManager {
     }
 
     let registered = Dictionary(
-      current
-        .compactMap { $0 as? MobileDocumentRegistration }
-        .map { ($0.documentIdentifier, $0) },
+      current.map { ($0.documentIdentifier, $0) },
       uniquingKeysWith: { first, _ in first }
     )
 
-    for descriptor in desired where needsWrite(descriptor, registered: registered[descriptor.documentIdentifier]) {
-      try? await store.addRegistration(descriptor.mobileDocumentRegistration)
+    for registration in registrations where needsWrite(registration, registered: registered[registration.documentIdentifier]) {
+      try? await store.addRegistration(registration)
     }
   }
 
@@ -98,22 +104,46 @@ final actor DocumentRegistrationManagerImpl: DocumentRegistrationManager {
     }
   }
 
+  /// The store holds one registration per identifier, so a document that changed its type, its format or its expiry
+  /// is written again. A registration of a kind this build cannot read is replaced rather than kept.
   private func needsWrite(
-    _ descriptor: RegistrationDescriptor,
-    registered: MobileDocumentRegistration?
+    _ registration: any IdentityDocumentRegistration,
+    registered: (any IdentityDocumentRegistration)?
   ) -> Bool {
     guard let registered else { return true }
-    return registered.mobileDocumentType != descriptor.mobileDocumentType
-    || registered.invalidationDate != descriptor.invalidationDate
+    if let registration = registration as? MobileDocumentRegistration {
+      guard let registered = registered as? MobileDocumentRegistration else { return true }
+      return registered.mobileDocumentType != registration.mobileDocumentType
+      || registered.invalidationDate != registration.invalidationDate
+    }
+    if #available(iOS 27.3, *), let registration = registration as? VerifiableCredentialRegistration {
+      guard let registered = registered as? VerifiableCredentialRegistration else { return true }
+      return registered.verifiableCredentialTypes != registration.verifiableCredentialTypes
+      || registered.invalidationDate != registration.invalidationDate
+    }
+    return true
   }
 }
 
 @available(iOS 26.0, *)
-private extension RegistrationDescriptor {
+extension RegistrationDescriptor {
 
-  var mobileDocumentRegistration: MobileDocumentRegistration {
-    MobileDocumentRegistration(
-      mobileDocumentType: mobileDocumentType,
+  /// An mdoc registration is built here, for every type the wallet holds. iOS routes a request only for a type the
+  /// provider entitlements declare, so the rest are never asked for, but they have been registered since this wallet
+  /// first supported the Digital Credential API and withdrawing them has not been shown to be safe, so they stay.
+  /// An SD-JWT goes through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS and
+  /// needs iOS 27.3; below that, and for any other `vct`, it describes none and nothing is registered.
+  var registration: (any IdentityDocumentRegistration)? {
+    guard !isSDJWT else {
+      return IdentityDocument(
+        id: documentIdentifier,
+        type: documentType,
+        isSDJWT: true,
+        validUntil: invalidationDate
+      ).registration
+    }
+    return MobileDocumentRegistration(
+      mobileDocumentType: documentType,
       supportedAuthorityKeyIdentifiers: [],
       documentIdentifier: documentIdentifier,
       invalidationDate: invalidationDate

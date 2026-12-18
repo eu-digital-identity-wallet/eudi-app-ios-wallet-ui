@@ -43,4 +43,71 @@ final class TestDocumentRegistrationManager: EudiTest {
     XCTAssertFalse(notAuthorized)
     XCTAssertFalse(notSupported)
   }
+
+  func testRegistration_WhenTheDocumentIsAnMdoc_ThenItIsRegisteredWhateverItsType() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("IdentityDocumentServices needs iOS 26") }
+
+    // When
+    let pid = descriptor(type: "eu.europa.ec.eudi.pid.1", isSDJWT: false).registration
+    let ehic = descriptor(type: "eu.europa.ec.eudi.ehic.1", isSDJWT: false).registration
+
+    // Then
+    XCTAssertTrue(pid is MobileDocumentRegistration)
+    XCTAssertTrue(ehic is MobileDocumentRegistration)
+  }
+
+  func testRegistration_WhenTheMdocTypeIsOutsideTheProviderEntitlement_ThenItIsStillRegistered() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("IdentityDocumentServices needs iOS 26") }
+
+    // When
+    let tax = descriptor(type: "eu.europa.ec.eudi.tax.1", isSDJWT: false).registration as? MobileDocumentRegistration
+
+    // Then
+    XCTAssertEqual(tax?.mobileDocumentType, "eu.europa.ec.eudi.tax.1")
+    XCTAssertEqual(tax?.documentIdentifier, "id")
+  }
+
+  func testRegistration_WhenTheDocumentIsAnSdJwtPidAndTheSystemCanRegisterOne_ThenItIsRegistered() throws {
+    guard #available(iOS 27.3, *) else { throw XCTSkip("Verifiable credential registration needs iOS 27.3") }
+
+    // When
+    let pid = descriptor(type: "urn:eudi:pid:1", isSDJWT: true).registration as? VerifiableCredentialRegistration
+
+    // Then
+    XCTAssertEqual(pid?.verifiableCredentialTypes, ["urn:eudi:pid:1"])
+    XCTAssertEqual(pid?.documentIdentifier, "id")
+  }
+
+  func testRegistration_WhenTheSdJwtVctIsOneWalletKitCannotDescribe_ThenNothingIsRegistered() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("IdentityDocumentServices needs iOS 26") }
+
+    // When
+    let ehic = descriptor(type: "urn:eudi:ehic:1", isSDJWT: true).registration
+
+    // Then
+    XCTAssertNil(ehic)
+  }
+
+  func testRegistration_WhenAnMdocTypeIsCarriedByAnSdJwt_ThenNothingIsRegistered() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("IdentityDocumentServices needs iOS 26") }
+
+    // When
+    let mismatched = descriptor(type: "eu.europa.ec.eudi.pid.1", isSDJWT: true).registration
+
+    // Then
+    XCTAssertNil(mismatched)
+  }
+}
+
+@available(iOS 26.0, *)
+private extension TestDocumentRegistrationManager {
+
+  func descriptor(type: String, isSDJWT: Bool) -> RegistrationDescriptor {
+    RegistrationDescriptor(
+      documentIdentifier: "id",
+      documentType: type,
+      isSDJWT: isSDJWT,
+      invalidationDate: nil
+    )
+  }
 }

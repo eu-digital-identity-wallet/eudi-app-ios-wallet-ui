@@ -149,7 +149,8 @@ private extension TestDocumentRegistrationUpdate {
   func descriptor(_ id: String) -> RegistrationDescriptor {
     RegistrationDescriptor(
       documentIdentifier: id,
-      mobileDocumentType: "eu.europa.ec.eudi.pid.1",
+      documentType: "eu.europa.ec.eudi.pid.1",
+      isSDJWT: false,
       invalidationDate: nil
     )
   }
