@@ -21,7 +21,12 @@ struct DocumentFilterableAttributes: FilterableAttributes {
   let searchTags: [String]
   let issuedDate: Date?
   let expiryDate: Date?
-  let issuer: String
+  /// The issuer's `credential_issuer` identifier, or `FilterIds.FILTER_BY_ISSUER_UNKNOWN` when the document carries
+  /// none. The issuer filter matches on this rather than on `issuerName`, which is metadata the issuer translates and
+  /// two issuers can publish alike.
+  let issuerId: String
+  /// What the issuer is called in the language the wallet shows, for the filter's label and for search.
+  let issuerName: String
   let name: String?
   let category: String?
   let isRevoked: Bool
@@ -31,7 +36,8 @@ struct DocumentFilterableAttributes: FilterableAttributes {
     searchTags: [String],
     issuedDate: Date? = nil,
     expiryDate: Date? = nil,
-    issuer: String,
+    issuerId: String,
+    issuerName: String,
     name: String? = nil,
     category: String? = nil,
     isRevoked: Bool = false
@@ -40,7 +46,8 @@ struct DocumentFilterableAttributes: FilterableAttributes {
     self.searchTags = searchTags
     self.issuedDate = issuedDate
     self.expiryDate = expiryDate
-    self.issuer = issuer
+    self.issuerId = issuerId
+    self.issuerName = issuerName
     self.name = name
     self.category = category
     self.isRevoked = isRevoked

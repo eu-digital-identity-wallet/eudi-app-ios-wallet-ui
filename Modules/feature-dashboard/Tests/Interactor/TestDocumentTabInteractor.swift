@@ -534,14 +534,14 @@ final class TestDocumentTabInteractor: EudiTest {
         payload: docA,
         attributes: DocumentFilterableAttributes(
           sortingKey: "a", searchTags: ["Issuer A"],
-          issuer: "Issuer A", category: "Government"
+          issuerId: "https://issuer-a.example", issuerName: "Issuer A", category: "Government"
         )
       ),
       FilterableItem(
         payload: docB,
         attributes: DocumentFilterableAttributes(
           sortingKey: "b", searchTags: ["Issuer B"],
-          issuer: "Issuer B", category: "Education"
+          issuerId: "https://issuer-b.example", issuerName: "Issuer B", category: "Education"
         )
       )
     ])
@@ -568,11 +568,144 @@ final class TestDocumentTabInteractor: EudiTest {
                    "Expected issuer filters to be populated dynamically")
     XCTAssertFalse(categoryGroup?.filters.isEmpty ?? true,
                    "Expected category filters to be populated dynamically")
+    XCTAssertEqual(issuerGroup?.filters.map(\.id),
+                   ["https://issuer-a.example", "https://issuer-b.example"],
+                   "Expected each option to be identified by its issuer, not by its name")
+    XCTAssertEqual(issuerGroup?.filters.map(\.name), ["Issuer A", "Issuer B"],
+                   "Expected names the issuers do not share to be shown on their own")
+  }
+
+  /// Two issuers that publish the same name in the shown language still get one option each, and both names carry
+  /// the identifier so the user can tell them apart.
+  func testAddIssuerFilter_WhenTwoIssuersShareAName_ThenBothOptionsCarryTheirIdentifier() async {
+    // Given
+    let filterable = FilterableList(items: [
+      Self.filterableItem(id: "a", issuerId: "https://first.example", issuerName: "Ministry of Interior"),
+      Self.filterableItem(id: "b", issuerId: "https://second.example", issuerName: "Ministry of Interior"),
+      Self.filterableItem(id: "c", issuerId: "https://third.example", issuerName: "Road Authority")
+    ])
+
+    // When
+    let issuerGroup = await captureIssuerGroup(for: filterable)
+
+    // Then
+    XCTAssertEqual(issuerGroup?.filters.map(\.id),
+                   ["https://first.example", "https://second.example", "https://third.example"])
+    XCTAssertEqual(
+      issuerGroup?.filters.map(\.name),
+      [
+        "Ministry of Interior (https://first.example)",
+        "Ministry of Interior (https://second.example)",
+        "Road Authority"
+      ],
+      "Expected only the shared name to be disambiguated"
+    )
+  }
+
+  /// Documents whose issuer published no identifier cannot be told apart, so they share one option and that option
+  /// is never disambiguated, however many of them there are.
+  func testAddIssuerFilter_WhenTheIssuerPublishedNoIdentifier_ThenTheDocumentsShareOneOption() async {
+    // Given
+    let filterable = FilterableList(items: [
+      Self.filterableItem(id: "a", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Unknown"),
+      Self.filterableItem(id: "b", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Unknown"),
+      Self.filterableItem(id: "c", issuerId: "https://known.example", issuerName: "Road Authority")
+    ])
+
+    // When
+    let issuerGroup = await captureIssuerGroup(for: filterable)
+
+    // Then
+    XCTAssertEqual(issuerGroup?.filters.map(\.id),
+                   [FilterIds.FILTER_BY_ISSUER_UNKNOWN, "https://known.example"])
+    XCTAssertEqual(issuerGroup?.filters.map(\.name), ["Unknown", "Road Authority"],
+                   "Expected the option with no identifier to be shown by name alone")
+  }
+
+  /// The group matches a document against the option's identifier, so an issuer read in another language keeps its
+  /// own documents, and only those, under its option.
+  func testIssuerFilter_WhenTheIssuerIsNamedDifferently_ThenItMatchesItsOwnDocumentsOnly() async throws {
+    // Given
+    let captured = await captureIssuerGroup(
+      for: FilterableList(items: [
+        Self.filterableItem(id: "a", issuerId: "https://first.example", issuerName: "Ministry of Interior")
+      ])
+    )
+    let issuerGroup = try XCTUnwrap(captured)
+    let option = try XCTUnwrap(issuerGroup.filters.first)
+    XCTAssertEqual(issuerGroup.filters.count, 1, "Expected the one issuer to have produced one option")
+    XCTAssertTrue(option.selected, "A list with no selected option would match everything")
+
+    // When: the same issuer is now read in another language, next to a second issuer
+    let matched = issuerGroup.filterableAction.applyFilterGroup(
+      filterableItems: FilterableList(items: [
+        Self.filterableItem(id: "a", issuerId: "https://first.example", issuerName: "Υπουργείο Εσωτερικών"),
+        Self.filterableItem(id: "b", issuerId: "https://second.example", issuerName: "Road Authority")
+      ]),
+      filterGroup: MultipleSelectionFilterGroup(
+        id: FilterIds.FILTER_BY_ISSUER_GROUP_ID,
+        name: "",
+        filters: [option],
+        filterableAction: issuerGroup.filterableAction,
+        filterType: .issuer
+      )
+    )
+
+    // Then
+    XCTAssertEqual(
+      matched.items.compactMap { ($0.attributes as? DocumentFilterableAttributes)?.issuerId },
+      ["https://first.example"],
+      "Expected the option to keep its own issuer's document and drop the other issuer's"
+    )
   }
 }
 
 private extension TestDocumentTabInteractor {
-  
+
+  /// One listed document of `issuerName`, published by `issuerId`.
+  static func filterableItem(
+    id: String,
+    issuerId: String,
+    issuerName: String,
+    category: String = "Government"
+  ) -> FilterableItem {
+    FilterableItem(
+      payload: DocumentTabUIModel(
+        id: "\(id)-ui",
+        value: .init(
+          id: id, heading: issuerName, title: id, createdAt: Date(),
+          expiresAt: "", hasExpired: false, state: .issued,
+          image: .none, documentCategory: .Government
+        ),
+        listItem: .init(mainContent: .text(.custom(id)))
+      ),
+      attributes: DocumentFilterableAttributes(
+        sortingKey: id,
+        searchTags: [issuerName],
+        issuerId: issuerId,
+        issuerName: issuerName,
+        category: category
+      )
+    )
+  }
+
+  /// The issuer group the interactor builds for `filterableList`.
+  func captureIssuerGroup(for filterableList: FilterableList) async -> MultipleSelectionFilterGroup? {
+    var capturedFilters: Filters?
+    stub(filterValidator) { mock in
+      when(mock.initializeValidator(filters: any(), filterableList: any()))
+        .then { (filters, _) in
+          capturedFilters = filters
+        }
+    }
+
+    await interactor.initializeFilters(filterableList: filterableList)
+
+    return capturedFilters?.filterGroups.first {
+      $0.id == FilterIds.FILTER_BY_ISSUER_GROUP_ID
+    } as? MultipleSelectionFilterGroup
+  }
+
   static let sortOrderAscending: SortOrderType = .ascending
   
   static let mockDocumentTabUIModel: DocumentTabUIModel = .init(
@@ -595,7 +728,8 @@ private extension TestDocumentTabInteractor {
     .init(
       sortingKey: "pid",
       searchTags: ["Digital Credentials Issuer","PID"],
-      issuer: "Digital Credentials Issuer"
+      issuerId: "https://issuer.eudiw.dev",
+      issuerName: "Digital Credentials Issuer"
     )
   
   static let mockFilterablelist: FilterableList = .init(items: [

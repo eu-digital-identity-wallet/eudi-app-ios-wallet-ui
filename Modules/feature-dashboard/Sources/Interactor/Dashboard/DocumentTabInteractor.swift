@@ -282,7 +282,7 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
           name: LocalizableStringKey.filterByIssuer.toString,
           filters: [],
           filterableAction: FilterMultipleAction<DocumentFilterableAttributes>(predicate: { attribute, filter in
-            attribute.issuer == filter.name
+            attribute.issuerId == filter.id
           }),
           filterType: .issuer
         ),
@@ -429,7 +429,8 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
           searchTags: documentSearchTags,
           issuedDate: document.createdAt,
           expiryDate: document.validUntil,
-          issuer: document.issuerName,
+          issuerId: document.issuerFilterId,
+          issuerName: document.issuerName,
           name: document.displayName,
           category: documentPayload.value.documentCategory.filterAttribute.capitalizedFirst(),
           isRevoked: revocationStatus != nil
@@ -501,31 +502,45 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
     return filterItems
   }
 
+  /// One option for each issuer that has a document, identified by `issuerId` so that the option keeps matching the
+  /// same issuer whatever language the wallet shows. Two issuers can publish the same name, so an option whose name
+  /// another issuer shares also carries the identifier, as the Android wallet does; the documents whose issuer
+  /// published no identifier share one option and are never disambiguated, since there is nothing to tell apart.
   private func addIssuerFilter(documents: FilterableList) -> [FilterItem] {
-    let distinctIssuers = documents.items.compactMap {
-      ($0.attributes as? DocumentFilterableAttributes)?.issuer
-    }.reduce(into: [String]()) { unique, element in
-      if !unique.contains(element) {
-        unique.append(element)
+    let distinctIssuers = documents.items
+      .compactMap { $0.attributes as? DocumentFilterableAttributes }
+      .reduce(into: [(id: String, name: String)]()) { unique, attributes in
+        if !unique.contains(where: { $0.id == attributes.issuerId }) {
+          unique.append((id: attributes.issuerId, name: attributes.issuerName))
+        }
       }
-    }
 
-    let filterItems = distinctIssuers.map { issuer in
+    let sharedNames = Dictionary(grouping: distinctIssuers, by: \.name)
+      .filter { $0.value.count > 1 }
+      .keys
+
+    return distinctIssuers.map { issuer in
+      let isAmbiguous = issuer.id != FilterIds.FILTER_BY_ISSUER_UNKNOWN && sharedNames.contains(issuer.name)
       return FilterItem(
-        id: issuer,
-        name: issuer,
+        id: issuer.id,
+        name: isAmbiguous ? "\(issuer.name) (\(issuer.id))" : issuer.name,
         selected: true,
-        isDefault: true,
-        filterableAction: Filter<DocumentFilterableAttributes>(predicate: { attributes, filter in
-          attributes.issuer == filter.name
-        })
+        isDefault: true
       )
     }
-
-    return filterItems
   }
 
   private func isBatchCounterEnabled() -> Bool {
     prefsController.getBool(forKey: .batchCounter)
+  }
+}
+
+private extension DocClaimsDecodable {
+
+  /// What the issuer filter groups this document under: the issuer's own identifier, which no translation changes,
+  /// and a single shared value for the documents whose issuer published none.
+  var issuerFilterId: String {
+    (credentialIssuerIdentifier?.trimmingCharacters(in: .whitespacesAndNewlines))
+      .ifNilOrEmpty { FilterIds.FILTER_BY_ISSUER_UNKNOWN }
   }
 }

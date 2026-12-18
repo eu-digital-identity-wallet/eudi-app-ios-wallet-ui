@@ -30,6 +30,7 @@ public struct FilterIds {
   public static let FILTER_BY_STATE_REVOKED = "state_revoked"
   public static let FILTER_BY_DOCUMENT_CATEGORY_GROUP_ID = "category_group_id"
   public static let FILTER_BY_ISSUER_GROUP_ID = "issuer_group_id"
+  public static let FILTER_BY_ISSUER_UNKNOWN = "issuer_unknown"
   public static let FILTER_BY_PERIOD_GROUP_ID = "by_period_group_id"
   public static let FILTER_BY_PERIOD_DEFAULT = "by_period_default"
   public static let FILTER_BY_PERIOD_NEXT_7 = "by_period_next_7"
