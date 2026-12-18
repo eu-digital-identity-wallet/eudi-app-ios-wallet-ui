@@ -286,6 +286,12 @@ whose signer chain is not trusted is refused and not stored, and the issuance en
 context in either trust source cannot be validated, so under `.enforce` it is refused even when
 its issuer is legitimate. Map every doc type the wallet issues before enforcing.
 
+`sdJwtMetadataKeyIssuers` lists, per doc type, the issuers allowed to sign an SD-JWT with a key published
+in their own JWT VC Issuer Metadata instead of an `x5c` chain, which no trusted list can check. It is
+empty here: both development PID issuers send an `x5c` chain, so the signer is checked. An issuer that
+sends none is refused under `.enforce` and only logged under `.warning`. See GO_LIVE
+[Trust Store](GO_LIVE.md#trust-store).
+
 The app enforces signer trust for the PID only and warns for every other
 attestation: those doc types, apart from the mDL that the static fallback maps by default, have no
 verification context, so enforcing them would refuse every EAA. `revocationPolicy: .disabled` turns off PKIX revocation checks for the dev trust lists, as

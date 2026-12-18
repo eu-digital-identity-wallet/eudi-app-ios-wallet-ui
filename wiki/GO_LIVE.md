@@ -1136,6 +1136,11 @@ var staticRootCertificates: [Data] {
 }
 ```
 
+Each development PID issuer sends an `x5c` chain whose signer is issued by one of these CAs: the Kotlin
+issuer (`dev.issuer-backend.eudiw.dev`) under `pidissuerca02_eu`, and the Python issuer
+(`ec.dev.issuer.eudiw.dev`) under `pidissuerca02_lu`. Both CA certificates carry the subject common name
+`PID Issuer CA 02` and differ only by country, so neither can be dropped as a duplicate of the other.
+
 The trusted lists are authenticated by their signer. `EtsiTrustSource` requires
 `loteSignerTrustAnchors`, and WalletKit accepts a list only when the first certificate of its `x5c`
 header is valid now, is one of those anchors or chains to one of them, and verifies the list's JWS
@@ -1166,9 +1171,12 @@ A `customJwtSignatureVerifier` on `EtsiTrustSource` replaces this check; the ref
   for the PID only (`mDocPid` and `sdJwtPid`) and warns for every other attestation, because only the
   PID doc types are classified (`contextTypeMappings`): a doc type with no verification context
   cannot be validated, so enforcing it would refuse every issuance of it.
-* An SD-JWT whose header carries no `x5c` chain is not checked against the trusted lists, even under
-  `.enforce`. WalletKit takes the signing key from the issuer's published metadata by `kid` instead.
-  This holds for the SD-JWT PID as well.
+* An SD-JWT whose header carries no `x5c` chain cannot be checked against the trusted lists: WalletKit
+  takes the signing key from the issuer's published JWT VC Issuer Metadata by `kid` instead. Since
+  WalletKit 1.4.3 that path is refused under `.enforce` unless the issuer is listed for that doc type in
+  `sdJwtMetadataKeyIssuers`, so an SD-JWT PID carrying no chain fails with `.trustError` and is not
+  stored; under `.warning` WalletKit only logs it. The reference app lists no issuer, because both
+  development PID issuers send an `x5c` chain (see [Trust Store](#trust-store)).
 * `requireSignedMetadata: true` requires signed issuer metadata and validates its signing
   certificate against the access-certificate list (`wrpacProviders`). It authenticates the metadata
   document, not the certificate that signs the issued documents, which is the `defaultPolicy` check.
@@ -1214,7 +1222,9 @@ Production guidance:
 * Keep the PID at `.enforce`. Classify every other doc type your trust framework covers and enforce
   it too, or record why it stays at `.warning`.
 * Confirm that every SD-JWT PID issuer sends an `x5c` chain, since only then is the signer checked
-  against the trusted lists.
+  against the trusted lists, and since the PID is at `.enforce` an SD-JWT PID without one is refused.
+  Listing the issuer in `sdJwtMetadataKeyIssuers` accepts its metadata keys instead and establishes no
+  trusted-list check, so fix the issuer rather than add the entry.
 * Keep `requireSignedMetadata` at `true`. Set `statusTrustPolicy` to `.enforce` once every doc type
   that carries a status list is classified in a trust source and its status-list signers
   validate against its status context; until then, the status check of an unclassified type fails.
