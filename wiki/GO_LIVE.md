@@ -1054,7 +1054,22 @@ Current registration behavior:
   (`DocumentRegistrationManagerImpl.mayRegister(with:)`). Waiting for `authorized` meant a new install never
   registered, and websites reported "no eligible IDs". While `notDetermined` the store is touched only to register a
   document: reading its registrations in that state did not return on the simulator.
-* Only CBOR documents are registered (`document.docDataFormat == .cbor`).
+* Every issued mdoc is registered, whatever its doc type. iOS routes a request only for a type the provider
+  entitlements declare under
+  `com.apple.developer.identity-document-services.document-provider.mobile-document-types`, five of them here, so a
+  document of any other type is registered but never asked for. Narrowing the registrations to those five has not
+  been shown to be safe, so the wallet registers them all, as it has since it first supported the API.
+* An SD-JWT is registered through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS
+  (`verifiableCredentialTypes`) and needs iOS 27.3. Below iOS 27.3, and for any other `vct`, it describes none and
+  nothing is registered, which is what the wallet did for every SD-JWT before.
+* Offering a registered SD-JWT also needs the
+  `com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` entitlement and the
+  Verifiable Credential Provider capability on the extension's App ID. The reference app declares neither, so iOS
+  cannot ask it for an SD-JWT and only its mdoc documents are offered. On iOS 27.3 the wallet still builds the
+  registration and writes it; whether the store takes it or rejects it without the entitlement has not been
+  established, and the wallet ignores the outcome either way, as it does for every registration write. Add the
+  entitlement only together with the capability, since the extension cannot sign with an entitlement its
+  provisioning profile does not grant.
 * When the user re-enables the wallet as a document provider in iOS Settings, the extension loads shared wallet
   documents and reconciles registrations through `performRegistrationUpdates()`. The same offering and
   eligibility checks apply while the main app is closed.
@@ -1105,7 +1120,7 @@ Current request handling:
 Production validation:
 
 * Install the signed production build on a supported iOS version.
-* Issue a supported CBOR document.
+* Issue a supported mdoc document.
 * Confirm the document is registered with the system.
 * Trigger a web presentment request.
 * Confirm the extension appears and can authorize or deny the request.

@@ -1182,7 +1182,20 @@ At startup it initializes `DocumentProviderDIContainer`, which assembles `LogicI
 
 In `Modules/logic-core/Sources/Controller/WalletKitController.swift`, documents are registered to `IdentityDocumentProviderRegistrationStore` (iOS 26+) through `DocumentRegistrationManager`.
 
-Only CBOR documents without a revocation record are registered (`document.docDataFormat == .cbor`), which controls what the extension can serve for Identity Document requests. While "Allow document requests from apps and websites (DC API)" is off in Settings (`Prefs.Key.offerDocumentsToApps`, on by default), nothing is registered.
+Every issued mdoc is registered, whatever its doc type, and a document with a revocation record is left out. An
+SD-JWT is registered through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS
+(`verifiableCredentialTypes`) and needs iOS 27.3; below that, and for any other `vct`, nothing is registered.
+Together this controls what the extension can serve for Identity Document requests. While "Allow document requests
+from apps and websites (DC API)" is off in Settings (`Prefs.Key.offerDocumentsToApps`, on by default), nothing is
+registered.
+
+Offering a registered SD-JWT also needs
+`com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` in the extension's
+entitlements, with the Verifiable Credential Provider capability on its App ID. This repository declares neither, so
+iOS cannot ask the wallet for an SD-JWT and only its mdoc documents are offered. On iOS 27.3 the wallet still writes
+the registration, and ignores whether the store takes it, as it does for every registration write. Adding the
+entitlement without the capability stops the extension from signing, so enable the capability and regenerate the
+profiles first.
 
 The wallet registers while iOS reports its authorisation as `authorized` or `notDetermined`: iOS stays at `notDetermined` until the app's first registration, which is what authorises it. A user who turns the wallet off as a document provider (`notAuthorized`) gets no registrations.
 
@@ -1204,7 +1217,9 @@ revocation records cannot be read.
   provisioning profiles.
 - `SHARED_APP_GROUP_IDENTIFIER` is present for all extension configurations.
 - Main app and extension resolve to the same runtime keychain access group.
-- On iOS 26.0 and later, registered CBOR documents appear in the extension request flow.
+- On iOS 26.0 and later, registered mdoc documents appear in the extension request flow. Only a type the provider
+  entitlements declare can be asked for, so confirm the five declared types rather than the documents the wallet
+  happens to hold.
 - With the wallet closed, turn "Allow on Websites" off and back on in iOS Settings and verify a web request
   offers the document. Repeat with the wallet's own DC API switch off and check that no document is offered.
 - The extension asks for the PIN or biometrics before it shows a request, and again on Accept.
