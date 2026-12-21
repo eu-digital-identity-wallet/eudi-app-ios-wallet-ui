@@ -25,7 +25,8 @@ struct DocumentFilterableAttributes: FilterableAttributes {
   /// none. The issuer filter matches on this rather than on `issuerName`, which is metadata the issuer translates and
   /// two issuers can publish alike.
   let issuerId: String
-  /// What the issuer is called in the language the wallet shows, for the filter's label and for search.
+  /// What the issuer is called in the language the wallet shows, for search and as what the filter's label is built
+  /// from; the label itself falls back to `unknown` when this is blank or the issuer published no identifier.
   let issuerName: String
   let name: String?
   let category: String?

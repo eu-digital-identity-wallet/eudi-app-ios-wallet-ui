@@ -505,14 +505,20 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
   /// One option for each issuer that has a document, identified by `issuerId` so that the option keeps matching the
   /// same issuer whatever language the wallet shows. Two issuers can publish the same name, so an option whose name
   /// another issuer shares also carries the identifier, as the Android wallet does; the documents whose issuer
-  /// published no identifier share one option and are never disambiguated, since there is nothing to tell apart.
+  /// published no identifier share one option, labelled `unknown` because no one name speaks for all of them, and
+  /// that option is never disambiguated, since there is nothing to tell apart.
   private func addIssuerFilter(documents: FilterableList) -> [FilterItem] {
+    let unknownIssuerName = LocalizableStringKey.unknown.toString
+
     let distinctIssuers = documents.items
       .compactMap { $0.attributes as? DocumentFilterableAttributes }
       .reduce(into: [(id: String, name: String)]()) { unique, attributes in
-        if !unique.contains(where: { $0.id == attributes.issuerId }) {
-          unique.append((id: attributes.issuerId, name: attributes.issuerName))
-        }
+        guard !unique.contains(where: { $0.id == attributes.issuerId }) else { return }
+        let isNamed = attributes.issuerId != FilterIds.FILTER_BY_ISSUER_UNKNOWN
+        && !attributes.issuerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        unique.append(
+          (id: attributes.issuerId, name: isNamed ? attributes.issuerName : unknownIssuerName)
+        )
       }
 
     let sharedNames = Dictionary(grouping: distinctIssuers, by: \.name)

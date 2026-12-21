@@ -15,6 +15,7 @@
  */
 import XCTest
 import OrderedCollections
+import logic_resources
 @testable import logic_core
 @testable import logic_test
 @testable import feature_test
@@ -603,12 +604,13 @@ final class TestDocumentTabInteractor: EudiTest {
   }
 
   /// Documents whose issuer published no identifier cannot be told apart, so they share one option and that option
-  /// is never disambiguated, however many of them there are.
-  func testAddIssuerFilter_WhenTheIssuerPublishedNoIdentifier_ThenTheDocumentsShareOneOption() async {
+  /// is never disambiguated, however many of them there are. Since the option stands for more than one issuer, it is
+  /// labelled `unknown` rather than with the name of whichever of them was read first, as the Android wallet does.
+  func testAddIssuerFilter_WhenTheIssuerPublishedNoIdentifier_ThenTheDocumentsShareOneUnknownOption() async {
     // Given
     let filterable = FilterableList(items: [
-      Self.filterableItem(id: "a", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Unknown"),
-      Self.filterableItem(id: "b", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Unknown"),
+      Self.filterableItem(id: "a", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Ministry of Interior"),
+      Self.filterableItem(id: "b", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Civil Registry"),
       Self.filterableItem(id: "c", issuerId: "https://known.example", issuerName: "Road Authority")
     ])
 
@@ -618,8 +620,58 @@ final class TestDocumentTabInteractor: EudiTest {
     // Then
     XCTAssertEqual(issuerGroup?.filters.map(\.id),
                    [FilterIds.FILTER_BY_ISSUER_UNKNOWN, "https://known.example"])
-    XCTAssertEqual(issuerGroup?.filters.map(\.name), ["Unknown", "Road Authority"],
-                   "Expected the option with no identifier to be shown by name alone")
+    XCTAssertEqual(
+      issuerGroup?.filters.map(\.name),
+      [LocalizableStringKey.unknown.toString, "Road Authority"],
+      "Expected the shared option to name no single issuer"
+    )
+  }
+
+  /// An issuer that published an identifier but a blank name is shown as `unknown` too, so the option is never
+  /// labelled with empty text, and it keeps its own identifier so it still matches only its own documents.
+  func testAddIssuerFilter_WhenTheIssuerPublishedABlankName_ThenItsOptionReadsUnknown() async {
+    // Given
+    let filterable = FilterableList(items: [
+      Self.filterableItem(id: "a", issuerId: "https://blank.example", issuerName: "   "),
+      Self.filterableItem(id: "b", issuerId: "https://known.example", issuerName: "Road Authority")
+    ])
+
+    // When
+    let issuerGroup = await captureIssuerGroup(for: filterable)
+
+    // Then
+    XCTAssertEqual(issuerGroup?.filters.map(\.id), ["https://blank.example", "https://known.example"])
+    XCTAssertEqual(
+      issuerGroup?.filters.map(\.name),
+      [LocalizableStringKey.unknown.toString, "Road Authority"],
+      "Expected the blank name to be replaced rather than shown"
+    )
+  }
+
+  /// Two issuers that both published a blank name would read alike, so each carries its identifier, exactly as two
+  /// issuers sharing a published name do; the identifier-less option alongside them is still left alone.
+  func testAddIssuerFilter_WhenTwoIssuersPublishedABlankName_ThenBothCarryTheirIdentifier() async {
+    // Given
+    let filterable = FilterableList(items: [
+      Self.filterableItem(id: "a", issuerId: "https://first.example", issuerName: ""),
+      Self.filterableItem(id: "b", issuerId: "https://second.example", issuerName: "   "),
+      Self.filterableItem(id: "c", issuerId: FilterIds.FILTER_BY_ISSUER_UNKNOWN, issuerName: "Civil Registry")
+    ])
+
+    // When
+    let issuerGroup = await captureIssuerGroup(for: filterable)
+
+    // Then
+    let unknown = LocalizableStringKey.unknown.toString
+    XCTAssertEqual(
+      issuerGroup?.filters.map(\.name),
+      [
+        "\(unknown) (https://first.example)",
+        "\(unknown) (https://second.example)",
+        unknown
+      ],
+      "Expected only the options that carry an identifier to be disambiguated"
+    )
   }
 
   /// The group matches a document against the option's identifier, so an issuer read in another language keeps its
