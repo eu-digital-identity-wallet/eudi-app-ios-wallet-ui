@@ -12233,6 +12233,25 @@ import enum OpenID4VCI.CredentialIssuerMetadataError
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Extension/Error+RetryAfter.swift'
+
+import Cuckoo
+import Foundation
+import EudiWalletKit
+import enum OpenID4VCI.PostError
+import enum OpenID4VCI.FetchError
+import struct OpenID4VCI.NetworkFailure
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_startup
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Extension/Notification+Name.swift'
 
 import Cuckoo

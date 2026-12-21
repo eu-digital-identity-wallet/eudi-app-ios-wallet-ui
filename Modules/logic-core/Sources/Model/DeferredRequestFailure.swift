@@ -20,9 +20,12 @@ import enum OpenID4VCI.CredentialIssuanceError
 /// Classifies a failed deferred request. Only a definite verdict is permanent: an issuer, registration or credential
 /// the wallet can't trust, or a transaction the issuer no longer knows (`invalid_transaction_id`). They stop the
 /// requests, and the document stays, shown as failed, until the user deletes it; the wallet never deletes it itself.
-/// Any other failure, a lost network alike, is asked again after `failureRetryDelaySeconds` or the issuer's last
-/// interval, whichever is longer, for as long as the document is deferred. `issuance_pending` never ends up here:
-/// OpenID4VCI maps it to a pending response.
+/// Any other failure, a lost network alike, is asked again after `failureRetryDelaySeconds`, the issuer's last
+/// interval, or the `Retry-After` of a 429, whichever is longest, for as long as the document is deferred.
+/// `issuance_pending` never ends up here: OpenID4VCI maps it to a pending response.
+/// An issuer that rate-limits the wallet (429) is asked again like any other transient failure: WalletKit reads a 4xx
+/// from the deferred endpoint as a stale access token and refreshes it, but `tooManyRequests` is not one of the errors
+/// it reads that way, so it arrives here instead, carrying how long the issuer asked the wallet to wait.
 /// Issuer metadata that can't be verified is asked again: an unreachable trust list, a wrong device clock or stale
 /// signed metadata fail the same way as an untrusted issuer, before the issuer is asked. A credential whose trust
 /// couldn't be evaluated (`trustEvaluationUnavailable`), for example while a trust list can't be loaded, is asked again
@@ -40,7 +43,8 @@ enum DeferredRequestFailure: Equatable {
   /// written, or an issued credential couldn't be read back. The entry is left as it was, the document isn't shown as
   /// failed, and it is asked again after `failureRetryDelaySeconds` in this run of the app.
   case local
-  /// Asked again after `failureRetryDelaySeconds` or the issuer's last interval, whichever is longer, with no limit.
+  /// Asked again after `failureRetryDelaySeconds`, the issuer's last interval, or the `Retry-After` of a 429,
+  /// whichever is longest, with no limit on how often.
   case transient
 
   init(_ error: Error) {
