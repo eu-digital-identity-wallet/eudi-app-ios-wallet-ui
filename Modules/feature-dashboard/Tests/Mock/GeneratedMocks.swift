@@ -3472,9 +3472,9 @@ public class MockDocumentSignInteractor: DocumentSignInteractor, Cuckoo.Protocol
     }
 
 
-    public func initiateSigning(url p0: URL) async {
+    public func initiateSigning(url p0: URL) async -> DocumentSignPartialState {
         return await cuckoo_manager.call(
-            "initiateSigning(url p0: URL) async",
+            "initiateSigning(url p0: URL) async -> DocumentSignPartialState",
             parameters: (p0),
             escapingParameters: (p0),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
@@ -3489,10 +3489,10 @@ public class MockDocumentSignInteractor: DocumentSignInteractor, Cuckoo.Protocol
             self.cuckoo_manager = manager
         }
         
-        func initiateSigning<M1: Cuckoo.Matchable>(url p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(URL)> where M1.MatchedType == URL {
+        func initiateSigning<M1: Cuckoo.Matchable>(url p0: M1) -> Cuckoo.ProtocolStubFunction<(URL), DocumentSignPartialState> where M1.MatchedType == URL {
             let matchers: [Cuckoo.ParameterMatcher<(URL)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockDocumentSignInteractor.self,
-                method: "initiateSigning(url p0: URL) async",
+                method: "initiateSigning(url p0: URL) async -> DocumentSignPartialState",
                 parameterMatchers: matchers
             ))
         }
@@ -3511,10 +3511,10 @@ public class MockDocumentSignInteractor: DocumentSignInteractor, Cuckoo.Protocol
         
         
         @discardableResult
-        func initiateSigning<M1: Cuckoo.Matchable>(url p0: M1) -> Cuckoo.__DoNotUse<(URL), Void> where M1.MatchedType == URL {
+        func initiateSigning<M1: Cuckoo.Matchable>(url p0: M1) -> Cuckoo.__DoNotUse<(URL), DocumentSignPartialState> where M1.MatchedType == URL {
             let matchers: [Cuckoo.ParameterMatcher<(URL)>] = [wrap(matchable: p0) { $0 }]
             return cuckoo_manager.verify(
-                "initiateSigning(url p0: URL) async",
+                "initiateSigning(url p0: URL) async -> DocumentSignPartialState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -3527,8 +3527,8 @@ public class DocumentSignInteractorStub:DocumentSignInteractor, @unchecked Senda
 
 
     
-    public func initiateSigning(url p0: URL) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    public func initiateSigning(url p0: URL) async -> DocumentSignPartialState {
+        return DefaultValueRegistry.defaultValue(for: (DocumentSignPartialState).self)
     }
 }
 

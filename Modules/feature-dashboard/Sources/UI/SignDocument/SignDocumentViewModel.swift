@@ -20,6 +20,7 @@ import Observation
 @Copyable
 struct SignDocumentState: ViewState {
   let listItem: ListItemData
+  let error: ContentErrorView.Config?
 }
 
 @Observable
@@ -41,7 +42,8 @@ final class SignDocumentViewModel<Router: RouterHost>: ViewModel<Router, SignDoc
         listItem: .init(
           mainContent: .text(.selectDocument),
           trailingContent: .icon(Theme.shared.image.plus)
-        )
+        ),
+        error: nil
       )
     )
   }
@@ -61,18 +63,34 @@ final class SignDocumentViewModel<Router: RouterHost>: ViewModel<Router, SignDoc
   }
 
   func onFileSelection(with url: URL) {
+    setState { $0.copy(error: nil) }
     Task {
-      guard url.startAccessingSecurityScopedResource() else {
-        return
+      switch await interactor.initiateSigning(url: url) {
+      case .success:
+        break
+      case .failure(let error):
+        setState {
+          $0.copy(
+            error: .init(
+              description: .custom(error.errorMessage),
+              cancelAction: self.dismissError(),
+              action: { self.onFileSelection(with: url) }
+            )
+          )
+        }
       }
-      do {
-        _ = try Data(contentsOf: url)
-        await interactor.initiateSigning(url: url)
-      } catch {}
     }
+  }
+
+  func onFileSelectionFailure() {
+    setState { $0.copy(error: .init(cancelAction: self.dismissError())) }
   }
 
   func onShowFilePicker() {
     showFilePicker = true
+  }
+
+  private func dismissError() {
+    setState { $0.copy(error: nil) }
   }
 }
