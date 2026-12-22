@@ -576,6 +576,33 @@ final class TestDocumentTabInteractor: EudiTest {
                    "Expected names the issuers do not share to be shown on their own")
   }
 
+  func testFetchDocuments_WhenTheIssuerPublishedAnIdentifier_ThenTheDocumentIsGroupedUnderIt() async throws {
+    // Given
+    stubFetchRevokedDocumentStatuses(with: [:])
+    stubFetchDocuments(
+      with: [
+        Constants.createEuPidModel(credentialIssuerIdentifier: " https://issuer.example "),
+        Constants.createEuPidModel(credentialIssuerIdentifier: " "),
+        Constants.createEuPidModel(credentialIssuerIdentifier: nil)
+      ]
+    )
+    stubFetchDocumentCategories(with: [:])
+    stubIsDocumentLowOnCredentials(hasLowOnCredentials: false)
+    stubIsBatchCounterEnabled(false)
+
+    // When
+    let state = await interactor.fetchDocuments(shouldRefreshCounters: false)
+
+    // Then
+    guard case .success(let list) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(
+      list.items.compactMap { ($0.attributes as? DocumentFilterableAttributes)?.issuerId },
+      ["https://issuer.example", FilterIds.FILTER_BY_ISSUER_UNKNOWN, FilterIds.FILTER_BY_ISSUER_UNKNOWN]
+    )
+  }
+
   /// Two issuers that publish the same name in the shown language still get one option each, and both names carry
   /// the identifier so the user can tell them apart.
   func testAddIssuerFilter_WhenTwoIssuersShareAName_ThenBothOptionsCarryTheirIdentifier() async {
@@ -688,12 +715,14 @@ final class TestDocumentTabInteractor: EudiTest {
     XCTAssertEqual(issuerGroup.filters.count, 1, "Expected the one issuer to have produced one option")
     XCTAssertTrue(option.selected, "A list with no selected option would match everything")
 
-    // When: the same issuer is now read in another language, next to a second issuer
+    let translatedList = FilterableList(items: [
+      Self.filterableItem(id: "a", issuerId: "https://first.example", issuerName: "Υπουργείο Εσωτερικών"),
+      Self.filterableItem(id: "b", issuerId: "https://second.example", issuerName: "Road Authority")
+    ])
+
+    // When
     let matched = issuerGroup.filterableAction.applyFilterGroup(
-      filterableItems: FilterableList(items: [
-        Self.filterableItem(id: "a", issuerId: "https://first.example", issuerName: "Υπουργείο Εσωτερικών"),
-        Self.filterableItem(id: "b", issuerId: "https://second.example", issuerName: "Road Authority")
-      ]),
+      filterableItems: translatedList,
       filterGroup: MultipleSelectionFilterGroup(
         id: FilterIds.FILTER_BY_ISSUER_GROUP_ID,
         name: "",
