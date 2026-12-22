@@ -30,10 +30,6 @@ let package = Package(
       path: "./logic-resources"
     ),
     .package(
-      url: "https://github.com/rhummelmose/BluetoothKit.git",
-      revision: "d6ab93cb3f98d9c4033bd37413d9fe90a4647cb4"
-    ),
-    .package(
       url: "https://github.com/Swinject/Swinject.git",
       from: "2.8.4"
     ),
@@ -57,7 +53,6 @@ let package = Package(
       dependencies: [
         "logic-resources",
         "KeychainAccess",
-        "BluetoothKit",
         "Swinject",
         "PhoneNumberKit",
         .product(

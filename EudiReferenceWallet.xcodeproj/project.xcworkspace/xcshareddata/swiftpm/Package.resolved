@@ -1,5 +1,5 @@
 {
-  "originHash" : "cbc408e4d830696fcbbb3183523a550289359ba09a2919c5b6e4f79581f6d74c",
+  "originHash" : "aac8da707c310ad7d3e4892d2812cac8343eef02ec9cc10d272f2160c4633339",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -53,14 +53,6 @@
       "state" : {
         "revision" : "7c7b1be2f6714ce03833879b0aab4b20293c0207",
         "version" : "1.24.0"
-      }
-    },
-    {
-      "identity" : "bluetoothkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/rhummelmose/BluetoothKit.git",
-      "state" : {
-        "revision" : "d6ab93cb3f98d9c4033bd37413d9fe90a4647cb4"
       }
     },
     {

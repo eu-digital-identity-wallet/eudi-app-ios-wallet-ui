@@ -553,7 +553,7 @@ For the complete lane usage notes, see [../fastlane/USAGE.md](../fastlane/USAGE.
 
 * Use released versions, not snapshots or branch dependencies, unless formally approved.
 * Subscribe to security advisories for WalletKit, RQES UI, OpenID4VCI, OpenID4VP, ISO18013
-  libraries, Wallet Storage, KeychainAccess, BluetoothKit, Swinject, and the Swift/Xcode toolchain.
+  libraries, Wallet Storage, KeychainAccess, Swinject, and the Swift/Xcode toolchain.
 * Keep a dependency update SLA.
 * Keep `Package.resolved` committed and reviewed.
 * Avoid branch dependencies for production unless the commit is pinned and approved.

@@ -6236,10 +6236,7 @@ public class PrefsControllerStub:PrefsController, @unchecked Sendable {
 // MARK: - Mocks generated from file: '../Modules/logic-business/Sources/Controller/ReachabilityController.swift'
 
 import Cuckoo
-import Foundation
-import Combine
-import Network
-import BluetoothKit
+import CoreBluetooth
 import UIKit
 @testable import logic_core
 @testable import logic_business
@@ -6267,23 +6264,13 @@ public class MockReachabilityController: ReachabilityController, Cuckoo.Protocol
     }
 
 
-    public func hasInternet() -> Bool {
-        return cuckoo_manager.call(
-            "hasInternet() -> Bool",
+    public func getBleAvailibity() async -> Reachability.BleAvailibity {
+        return await cuckoo_manager.call(
+            "getBleAvailibity() async -> Reachability.BleAvailibity",
             parameters: (),
             escapingParameters: (),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: __defaultImplStub!.hasInternet()
-        )
-    }
-
-    public func getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never> {
-        return cuckoo_manager.call(
-            "getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never>",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: __defaultImplStub!.getBleAvailibity()
+            defaultCall: await __defaultImplStub!.getBleAvailibity()
         )
     }
 
@@ -6304,18 +6291,10 @@ public class MockReachabilityController: ReachabilityController, Cuckoo.Protocol
             self.cuckoo_manager = manager
         }
         
-        func hasInternet() -> Cuckoo.ProtocolStubFunction<(), Bool> {
+        func getBleAvailibity() -> Cuckoo.ProtocolStubFunction<(), Reachability.BleAvailibity> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockReachabilityController.self,
-                method: "hasInternet() -> Bool",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func getBleAvailibity() -> Cuckoo.ProtocolStubFunction<(), AnyPublisher<Reachability.BleAvailibity, Never>> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockReachabilityController.self,
-                method: "getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never>",
+                method: "getBleAvailibity() async -> Reachability.BleAvailibity",
                 parameterMatchers: matchers
             ))
         }
@@ -6342,22 +6321,10 @@ public class MockReachabilityController: ReachabilityController, Cuckoo.Protocol
         
         
         @discardableResult
-        func hasInternet() -> Cuckoo.__DoNotUse<(), Bool> {
+        func getBleAvailibity() -> Cuckoo.__DoNotUse<(), Reachability.BleAvailibity> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
-                "hasInternet() -> Bool",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
-        func getBleAvailibity() -> Cuckoo.__DoNotUse<(), AnyPublisher<Reachability.BleAvailibity, Never>> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never>",
+                "getBleAvailibity() async -> Reachability.BleAvailibity",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -6382,12 +6349,8 @@ public class ReachabilityControllerStub:ReachabilityController, @unchecked Senda
 
 
     
-    public func hasInternet() -> Bool {
-        return DefaultValueRegistry.defaultValue(for: (Bool).self)
-    }
-    
-    public func getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never> {
-        return DefaultValueRegistry.defaultValue(for: (AnyPublisher<Reachability.BleAvailibity, Never>).self)
+    public func getBleAvailibity() async -> Reachability.BleAvailibity {
+        return DefaultValueRegistry.defaultValue(for: (Reachability.BleAvailibity).self)
     }
     
     public func openBleSettings() {
