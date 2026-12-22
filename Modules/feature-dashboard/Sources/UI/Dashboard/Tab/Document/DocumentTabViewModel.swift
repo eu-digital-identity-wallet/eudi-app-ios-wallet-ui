@@ -66,6 +66,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   @ObservationIgnored
+  private var filtersTask: Task<Void, Never>?
+  @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
   @ObservationIgnored
   private var didApplyFilters = false
@@ -96,6 +98,10 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
     subscribeToSearch()
     onFiltersChangeState()
+  }
+
+  deinit {
+    filtersTask?.cancel()
   }
 
   func onAppear() {
@@ -291,30 +297,34 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   private func onFiltersChangeState() {
-    Task {
+    filtersTask = Task { [weak self, interactor] in
       for await state in await interactor.onFilterChangeState() {
-        switch state {
-        case .filterApplyResult(let documents, let filterSections, let hasDefaultFilters):
-          setState {
-            $0.copy(
-              isLoading: false,
-              documents: documents,
-              filterUIModel: filterSections,
-              hasDefaultFilters: hasDefaultFilters
-            )
-          }
-          closeDeletionDialogIfNoLongerDeferred(in: documents)
-          highlightIssuedDocuments(in: documents)
-          updateToolBar()
-        case .filterUpdateResult(let filterSections):
-          setState {
-            $0.copy(
-              filterUIModel: filterSections
-            )
-          }
-        case .cancelled: break
-        }
+        self?.onFiltersChanged(state)
       }
+    }
+  }
+
+  private func onFiltersChanged(_ state: DocumentFiltersPartialState) {
+    switch state {
+    case .filterApplyResult(let documents, let filterSections, let hasDefaultFilters):
+      setState {
+        $0.copy(
+          isLoading: false,
+          documents: documents,
+          filterUIModel: filterSections,
+          hasDefaultFilters: hasDefaultFilters
+        )
+      }
+      closeDeletionDialogIfNoLongerDeferred(in: documents)
+      highlightIssuedDocuments(in: documents)
+      updateToolBar()
+    case .filterUpdateResult(let filterSections):
+      setState {
+        $0.copy(
+          filterUIModel: filterSections
+        )
+      }
+    case .cancelled: break
     }
   }
 

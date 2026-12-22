@@ -179,7 +179,7 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
   func onFilterChangeState() -> AsyncStream<TransactionFiltersPartialState> {
     return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
       self.filtersStateAsync = continuation
-      Task {
+      let task = Task {
         for await state in filterValidator.getFilterResultStream() {
           switch state {
           case .success(let filterResult):
@@ -202,6 +202,9 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
             continuation.finish()
           }
         }
+      }
+      continuation.onTermination = { _ in
+        task.cancel()
       }
     }
   }

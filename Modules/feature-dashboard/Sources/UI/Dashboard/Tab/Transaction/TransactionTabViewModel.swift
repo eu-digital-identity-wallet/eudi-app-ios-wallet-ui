@@ -58,6 +58,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   @ObservationIgnored
+  private var filtersTask: Task<Void, Never>?
+  @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
 
   init(
@@ -85,6 +87,10 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
     onFiltersChangeState()
     subscribeToSearch()
+  }
+
+  deinit {
+    filtersTask?.cancel()
   }
 
   func onAppear() {
@@ -292,29 +298,33 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   private func onFiltersChangeState() {
-    Task {
+    filtersTask = Task { [weak self, interactor] in
       for await state in await interactor.onFilterChangeState() {
-        switch state {
-
-        case .filterApplyResult(let transactions, let filterSections, let hasDefaultFilters):
-          setState {
-            $0.copy(
-              transactions: transactions,
-              filterUIModel: filterSections,
-              hasDefaultFilters: viewState.dateHasChanged ? false : hasDefaultFilters,
-              sortIsDescending: sortIsDescending(filterSections)
-            )
-          }
-          updateToolBar()
-        case .filterUpdateResult(let filterSections):
-          setState {
-            $0.copy(
-              filterUIModel: filterSections
-            )
-          }
-        case .cancelled: break
-        }
+        self?.onFiltersChanged(state)
       }
+    }
+  }
+
+  private func onFiltersChanged(_ state: TransactionFiltersPartialState) {
+    switch state {
+
+    case .filterApplyResult(let transactions, let filterSections, let hasDefaultFilters):
+      setState {
+        $0.copy(
+          transactions: transactions,
+          filterUIModel: filterSections,
+          hasDefaultFilters: viewState.dateHasChanged ? false : hasDefaultFilters,
+          sortIsDescending: sortIsDescending(filterSections)
+        )
+      }
+      updateToolBar()
+    case .filterUpdateResult(let filterSections):
+      setState {
+        $0.copy(
+          filterUIModel: filterSections
+        )
+      }
+    case .cancelled: break
     }
   }
 

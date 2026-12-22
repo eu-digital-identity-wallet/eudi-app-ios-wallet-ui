@@ -189,14 +189,16 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
       }.store(in: &cancellables)
   }
 
+  /// The state holds the tabs, so what they call back must not hold this view model: every login builds a new dashboard,
+  /// and the one before has to go with its documents and history.
   private func createTabs(
     homeTabInteractor: HomeTabInteractor,
     documentTabInteractor: DocumentTabInteractor,
     transactionTabInteractor: TransactionTabInteractor
   ) {
 
-    func updateState(toolbar: ToolBarContent, title: LocalizableStringKey) {
-      self.setState {
+    let onUpdateToolbar: (ToolBarContent, LocalizableStringKey) -> Void = { [weak self] toolbar, title in
+      self?.setState {
         $0.copy(
           toolBarContent: toolbar,
           navigationTitle: title
@@ -210,27 +212,21 @@ final class DashboardViewModel<Router: RouterHost>: ViewModel<Router, DashboardS
           with: .init(
             router: router,
             interactor: homeTabInteractor,
-            onUpdateToolbar: { toolbar, title in
-              updateState(toolbar: toolbar, title: title)
-            }
+            onUpdateToolbar: onUpdateToolbar
           )
         ),
         documentTab: DocumentTabView(
           with: .init(
             router: router,
             interactor: documentTabInteractor,
-            onUpdateToolbar: { toolbar, title in
-              updateState(toolbar: toolbar, title: title)
-            }
+            onUpdateToolbar: onUpdateToolbar
           )
         ),
         historyTab: TransactionTabView(
           with: .init(
             router: router,
             interactor: transactionTabInteractor,
-            onUpdateToolbar: { toolbar, title in
-              updateState(toolbar: toolbar, title: title)
-            }
+            onUpdateToolbar: onUpdateToolbar
           )
         )
       )

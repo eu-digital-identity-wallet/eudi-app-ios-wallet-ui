@@ -131,6 +131,51 @@ final class TestTransactionTabViewModel: EudiTest {
     XCTAssertNil(viewModel.viewState.error)
     verify(interactor, times(1)).fetchTransactions()
   }
+
+  @MainActor
+  func testDeinit_WhenAnErrorIsShown_ThenTheTabDoesNotStayInMemory() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.fetchTransactions()).thenReturn(.failure(WalletCoreError.unableToFetchTransactionLog))
+    }
+    var viewModel: TransactionTabViewModel<MockRouterHost>? = makeViewModel()
+    viewModel?.onAppear()
+    await waitUntil { viewModel?.viewState.error != nil }
+    XCTAssertNotNil(viewModel?.viewState.error)
+    weak let releasedViewModel = viewModel
+
+    // When
+    viewModel = nil
+    await waitUntil { releasedViewModel == nil }
+
+    // Then
+    XCTAssertNil(releasedViewModel)
+  }
+
+  @MainActor
+  func testDeinit_WhenTheTabIsGone_ThenNeitherItNorItsInteractorStaysInMemory() async {
+    // Given
+    var tabInteractor: TransactionTabInteractorImpl? = TransactionTabInteractorImpl(
+      walletKitController: MockWalletKitController(),
+      filterValidator: FilterValidatorImpl()
+    )
+    var viewModel = tabInteractor.map {
+      TransactionTabViewModel(router: MockRouterHost(), interactor: $0, onUpdateToolbar: { _, _ in })
+    }
+    weak let releasedInteractor = tabInteractor
+    weak let releasedViewModel = viewModel
+    try? await Task.sleep(seconds: 0.1)
+
+    // When
+    tabInteractor = nil
+    viewModel = nil
+    await waitUntil { releasedInteractor == nil }
+
+    // Then
+    XCTAssertNil(viewModel)
+    XCTAssertNil(releasedViewModel)
+    XCTAssertNil(releasedInteractor)
+  }
 }
 
 private extension TestTransactionTabViewModel {

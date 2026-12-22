@@ -94,7 +94,7 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
   func onFilterChangeState() -> AsyncStream<DocumentFiltersPartialState> {
     return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
       self.filtersStateAsync = continuation
-      Task {
+      let task = Task {
         for await state in filterValidator.getFilterResultStream() {
           switch state {
           case .success(let filterResult):
@@ -116,6 +116,9 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
             continuation.finish()
           }
         }
+      }
+      continuation.onTermination = { _ in
+        task.cancel()
       }
     }
   }
