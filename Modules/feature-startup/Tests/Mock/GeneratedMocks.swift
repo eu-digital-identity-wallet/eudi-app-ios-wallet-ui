@@ -237,9 +237,9 @@ public class MockBiometryInteractor: BiometryInteractor, Cuckoo.ProtocolMock, @u
         )
     }
 
-    public func isPinValid(with p0: String) async -> QuickPinPartialState {
+    public func isPinValid(with p0: String) async -> QuickPinValidationPartialState {
         return await cuckoo_manager.call(
-            "isPinValid(with p0: String) async -> QuickPinPartialState",
+            "isPinValid(with p0: String) async -> QuickPinValidationPartialState",
             parameters: (p0),
             escapingParameters: (p0),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
@@ -254,16 +254,6 @@ public class MockBiometryInteractor: BiometryInteractor, Cuckoo.ProtocolMock, @u
             escapingParameters: (),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
             defaultCall: await __defaultImplStub!.getPinLockoutState()
-        )
-    }
-
-    public func recordPinFailure() async -> PinLockoutState {
-        return await cuckoo_manager.call(
-            "recordPinFailure() async -> PinLockoutState",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.recordPinFailure()
         )
     }
 
@@ -364,10 +354,10 @@ public class MockBiometryInteractor: BiometryInteractor, Cuckoo.ProtocolMock, @u
             ))
         }
         
-        func isPinValid<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.ProtocolStubFunction<(String), QuickPinPartialState> where M1.MatchedType == String {
+        func isPinValid<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.ProtocolStubFunction<(String), QuickPinValidationPartialState> where M1.MatchedType == String {
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockBiometryInteractor.self,
-                method: "isPinValid(with p0: String) async -> QuickPinPartialState",
+                method: "isPinValid(with p0: String) async -> QuickPinValidationPartialState",
                 parameterMatchers: matchers
             ))
         }
@@ -376,14 +366,6 @@ public class MockBiometryInteractor: BiometryInteractor, Cuckoo.ProtocolMock, @u
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockBiometryInteractor.self,
                 method: "getPinLockoutState() async -> PinLockoutState",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func recordPinFailure() -> Cuckoo.ProtocolStubFunction<(), PinLockoutState> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockBiometryInteractor.self,
-                method: "recordPinFailure() async -> PinLockoutState",
                 parameterMatchers: matchers
             ))
         }
@@ -514,10 +496,10 @@ public class MockBiometryInteractor: BiometryInteractor, Cuckoo.ProtocolMock, @u
         
         
         @discardableResult
-        func isPinValid<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.__DoNotUse<(String), QuickPinPartialState> where M1.MatchedType == String {
+        func isPinValid<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.__DoNotUse<(String), QuickPinValidationPartialState> where M1.MatchedType == String {
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return cuckoo_manager.verify(
-                "isPinValid(with p0: String) async -> QuickPinPartialState",
+                "isPinValid(with p0: String) async -> QuickPinValidationPartialState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -530,18 +512,6 @@ public class MockBiometryInteractor: BiometryInteractor, Cuckoo.ProtocolMock, @u
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
                 "getPinLockoutState() async -> PinLockoutState",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
-        func recordPinFailure() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "recordPinFailure() async -> PinLockoutState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -624,15 +594,11 @@ public class BiometryInteractorStub:BiometryInteractor, @unchecked Sendable {
         return DefaultValueRegistry.defaultValue(for: (BiometricsState).self)
     }
     
-    public func isPinValid(with p0: String) async -> QuickPinPartialState {
-        return DefaultValueRegistry.defaultValue(for: (QuickPinPartialState).self)
+    public func isPinValid(with p0: String) async -> QuickPinValidationPartialState {
+        return DefaultValueRegistry.defaultValue(for: (QuickPinValidationPartialState).self)
     }
     
     public func getPinLockoutState() async -> PinLockoutState {
-        return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
-    }
-    
-    public func recordPinFailure() async -> PinLockoutState {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
@@ -655,6 +621,7 @@ public class BiometryInteractorStub:BiometryInteractor, @unchecked Sendable {
 // MARK: - Mocks generated from file: '../Modules/feature-common/Sources/Interactor/QuickPinInteractor.swift'
 
 import Cuckoo
+import Foundation
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics
@@ -731,9 +698,9 @@ public class MockQuickPinInteractor: QuickPinInteractor, Cuckoo.ProtocolMock, @u
         )
     }
 
-    public func isPinValid(pin p0: String) async -> QuickPinPartialState {
+    public func isPinValid(pin p0: String) async -> QuickPinValidationPartialState {
         return await cuckoo_manager.call(
-            "isPinValid(pin p0: String) async -> QuickPinPartialState",
+            "isPinValid(pin p0: String) async -> QuickPinValidationPartialState",
             parameters: (p0),
             escapingParameters: (p0),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
@@ -769,26 +736,6 @@ public class MockQuickPinInteractor: QuickPinInteractor, Cuckoo.ProtocolMock, @u
             escapingParameters: (),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
             defaultCall: await __defaultImplStub!.getPinLockoutState()
-        )
-    }
-
-    public func recordPinFailure() async -> PinLockoutState {
-        return await cuckoo_manager.call(
-            "recordPinFailure() async -> PinLockoutState",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.recordPinFailure()
-        )
-    }
-
-    public func resetPinThrottle() async {
-        return await cuckoo_manager.call(
-            "resetPinThrottle() async",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.resetPinThrottle()
         )
     }
 
@@ -845,10 +792,10 @@ public class MockQuickPinInteractor: QuickPinInteractor, Cuckoo.ProtocolMock, @u
             ))
         }
         
-        func isPinValid<M1: Cuckoo.Matchable>(pin p0: M1) -> Cuckoo.ProtocolStubFunction<(String), QuickPinPartialState> where M1.MatchedType == String {
+        func isPinValid<M1: Cuckoo.Matchable>(pin p0: M1) -> Cuckoo.ProtocolStubFunction<(String), QuickPinValidationPartialState> where M1.MatchedType == String {
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockQuickPinInteractor.self,
-                method: "isPinValid(pin p0: String) async -> QuickPinPartialState",
+                method: "isPinValid(pin p0: String) async -> QuickPinValidationPartialState",
                 parameterMatchers: matchers
             ))
         }
@@ -873,22 +820,6 @@ public class MockQuickPinInteractor: QuickPinInteractor, Cuckoo.ProtocolMock, @u
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockQuickPinInteractor.self,
                 method: "getPinLockoutState() async -> PinLockoutState",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func recordPinFailure() -> Cuckoo.ProtocolStubFunction<(), PinLockoutState> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockQuickPinInteractor.self,
-                method: "recordPinFailure() async -> PinLockoutState",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func resetPinThrottle() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockQuickPinInteractor.self,
-                method: "resetPinThrottle() async",
                 parameterMatchers: matchers
             ))
         }
@@ -967,10 +898,10 @@ public class MockQuickPinInteractor: QuickPinInteractor, Cuckoo.ProtocolMock, @u
         
         
         @discardableResult
-        func isPinValid<M1: Cuckoo.Matchable>(pin p0: M1) -> Cuckoo.__DoNotUse<(String), QuickPinPartialState> where M1.MatchedType == String {
+        func isPinValid<M1: Cuckoo.Matchable>(pin p0: M1) -> Cuckoo.__DoNotUse<(String), QuickPinValidationPartialState> where M1.MatchedType == String {
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return cuckoo_manager.verify(
-                "isPinValid(pin p0: String) async -> QuickPinPartialState",
+                "isPinValid(pin p0: String) async -> QuickPinValidationPartialState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -1007,30 +938,6 @@ public class MockQuickPinInteractor: QuickPinInteractor, Cuckoo.ProtocolMock, @u
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
                 "getPinLockoutState() async -> PinLockoutState",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
-        func recordPinFailure() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "recordPinFailure() async -> PinLockoutState",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
-        func resetPinThrottle() -> Cuckoo.__DoNotUse<(), Void> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "resetPinThrottle() async",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -1077,8 +984,8 @@ public class QuickPinInteractorStub:QuickPinInteractor, @unchecked Sendable {
         return DefaultValueRegistry.defaultValue(for: (DeviceLockState).self)
     }
     
-    public func isPinValid(pin p0: String) async -> QuickPinPartialState {
-        return DefaultValueRegistry.defaultValue(for: (QuickPinPartialState).self)
+    public func isPinValid(pin p0: String) async -> QuickPinValidationPartialState {
+        return DefaultValueRegistry.defaultValue(for: (QuickPinValidationPartialState).self)
     }
     
     public func changePin(currentPin p0: String, newPin p1: String) async -> QuickPinPartialState {
@@ -1091,14 +998,6 @@ public class QuickPinInteractorStub:QuickPinInteractor, @unchecked Sendable {
     
     public func getPinLockoutState() async -> PinLockoutState {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
-    }
-    
-    public func recordPinFailure() async -> PinLockoutState {
-        return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
-    }
-    
-    public func resetPinThrottle() async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
     public func unlockSession() async {
@@ -3516,13 +3415,14 @@ public class MockPinThrottleController: PinThrottleController, Cuckoo.ProtocolMo
         )
     }
 
-    public func recordFailure() -> PinLockoutState {
-        return cuckoo_manager.call(
-            "recordFailure() -> PinLockoutState",
+    public func recordAttempt() throws -> PinLockoutState {
+        return try cuckoo_manager.callThrows(
+            "recordAttempt() throws -> PinLockoutState",
             parameters: (),
             escapingParameters: (),
+            errorType: Swift.Error.self,
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: __defaultImplStub!.recordFailure()
+            defaultCall: __defaultImplStub!.recordAttempt()
         )
     }
 
@@ -3551,10 +3451,10 @@ public class MockPinThrottleController: PinThrottleController, Cuckoo.ProtocolMo
             ))
         }
         
-        func recordFailure() -> Cuckoo.ProtocolStubFunction<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.ProtocolStubThrowingFunction<(), PinLockoutState,Swift.Error> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockPinThrottleController.self,
-                method: "recordFailure() -> PinLockoutState",
+                method: "recordAttempt() throws -> PinLockoutState",
                 parameterMatchers: matchers
             ))
         }
@@ -3593,10 +3493,10 @@ public class MockPinThrottleController: PinThrottleController, Cuckoo.ProtocolMo
         
         
         @discardableResult
-        func recordFailure() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
-                "recordFailure() -> PinLockoutState",
+                "recordAttempt() throws -> PinLockoutState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -3625,7 +3525,7 @@ public class PinThrottleControllerStub:PinThrottleController, @unchecked Sendabl
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
-    public func recordFailure() -> PinLockoutState {
+    public func recordAttempt() throws -> PinLockoutState {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
@@ -4554,13 +4454,14 @@ class MockPinThrottleProvider: PinThrottleProvider, Cuckoo.ProtocolMock, @unchec
         )
     }
 
-    func recordFailure() -> PinLockoutState {
-        return cuckoo_manager.call(
-            "recordFailure() -> PinLockoutState",
+    func recordAttempt() throws -> PinLockoutState {
+        return try cuckoo_manager.callThrows(
+            "recordAttempt() throws -> PinLockoutState",
             parameters: (),
             escapingParameters: (),
+            errorType: Swift.Error.self,
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: __defaultImplStub!.recordFailure()
+            defaultCall: __defaultImplStub!.recordAttempt()
         )
     }
 
@@ -4589,10 +4490,10 @@ class MockPinThrottleProvider: PinThrottleProvider, Cuckoo.ProtocolMock, @unchec
             ))
         }
         
-        func recordFailure() -> Cuckoo.ProtocolStubFunction<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.ProtocolStubThrowingFunction<(), PinLockoutState,Swift.Error> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockPinThrottleProvider.self,
-                method: "recordFailure() -> PinLockoutState",
+                method: "recordAttempt() throws -> PinLockoutState",
                 parameterMatchers: matchers
             ))
         }
@@ -4631,10 +4532,10 @@ class MockPinThrottleProvider: PinThrottleProvider, Cuckoo.ProtocolMock, @unchec
         
         
         @discardableResult
-        func recordFailure() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
-                "recordFailure() -> PinLockoutState",
+                "recordAttempt() throws -> PinLockoutState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -4663,7 +4564,7 @@ class PinThrottleProviderStub:PinThrottleProvider, @unchecked Sendable {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
-    func recordFailure() -> PinLockoutState {
+    func recordAttempt() throws -> PinLockoutState {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     

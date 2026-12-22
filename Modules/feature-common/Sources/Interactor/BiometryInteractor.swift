@@ -34,10 +34,11 @@ public protocol BiometryInteractor: Sendable {
   /// Turns biometric unlock on after a biometric check, keeping the choice only when the check passes, or off at
   /// once. The caller first confirms the user with the PIN, or, to turn it off, with the PIN or a biometric.
   func setBiometrySelection(isEnabled: Bool) async -> BiometricsState
-  func isPinValid(with pin: String) async -> QuickPinPartialState
+  /// Counts the attempt before it checks the PIN; see `QuickPinInteractor.isPinValid(pin:)`.
+  func isPinValid(with pin: String) async -> QuickPinValidationPartialState
 
   func getPinLockoutState() async -> PinLockoutState
-  func recordPinFailure() async -> PinLockoutState
+  /// Clears the counted attempts and the lockout after a successful biometric authentication.
   func resetPinThrottle() async
 
   /// Unlocks the wallet's session after a successful login.
@@ -144,16 +145,12 @@ final actor BiometryInteractorImpl: BiometryInteractor {
     }
   }
 
-  public func isPinValid(with pin: String) async -> QuickPinPartialState {
+  public func isPinValid(with pin: String) async -> QuickPinValidationPartialState {
     await quickPinInteractor.isPinValid(pin: pin)
   }
 
   public func getPinLockoutState() -> PinLockoutState {
     pinThrottleController.getState()
-  }
-
-  public func recordPinFailure() -> PinLockoutState {
-    pinThrottleController.recordFailure()
   }
 
   public func resetPinThrottle() {

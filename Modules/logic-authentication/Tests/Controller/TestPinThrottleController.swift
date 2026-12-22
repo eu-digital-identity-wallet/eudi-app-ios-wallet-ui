@@ -17,6 +17,7 @@ import XCTest
 
 @testable import logic_test
 @testable import logic_authentication
+@testable import logic_business
 
 final class TestPinThrottleController: EudiTest {
 
@@ -64,33 +65,46 @@ final class TestPinThrottleController: EudiTest {
     verify(provider).getState()
   }
 
-  func testRecordFailure_WhenProviderReturnsIdle_ThenForwardsIdle() {
+  func testRecordAttempt_WhenProviderReturnsIdle_ThenForwardsIdle() throws {
     // Given
     stub(provider) { mock in
-      when(mock.recordFailure()).thenReturn(.idle)
+      when(mock.recordAttempt()).thenReturn(.idle)
     }
 
     // When
-    let state = controller.recordFailure()
+    let state = try controller.recordAttempt()
 
     // Then
     XCTAssertEqual(state, .idle)
-    verify(provider).recordFailure()
+    verify(provider).recordAttempt()
   }
 
-  func testRecordFailure_WhenProviderReturnsActiveLockout_ThenForwardsLockout() {
+  func testRecordAttempt_WhenProviderReturnsActiveLockout_ThenForwardsLockout() throws {
     // Given
     let expected: PinLockoutState = .active(remaining: 60, total: 300)
     stub(provider) { mock in
-      when(mock.recordFailure()).thenReturn(expected)
+      when(mock.recordAttempt()).thenReturn(expected)
     }
 
     // When
-    let state = controller.recordFailure()
+    let state = try controller.recordAttempt()
 
     // Then
     XCTAssertEqual(state, expected)
-    verify(provider).recordFailure()
+    verify(provider).recordAttempt()
+  }
+
+  func testRecordAttempt_WhenProviderThrows_ThenThrowsItsError() {
+    // Given
+    stub(provider) { mock in
+      when(mock.recordAttempt()).thenThrow(KeyChainError.writeFailed(status: errSecDiskFull))
+    }
+
+    // When
+    XCTAssertThrowsError(try controller.recordAttempt()) { error in
+      // Then
+      XCTAssertEqual(error as? KeyChainError, .writeFailed(status: errSecDiskFull))
+    }
   }
 
   func testRecordSuccess_WhenCalled_ThenDelegatesToProvider() {

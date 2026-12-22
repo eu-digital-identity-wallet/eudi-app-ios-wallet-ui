@@ -254,7 +254,6 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
   private func onValidate() async {
     switch await interactor.isPinValid(pin: uiPinInputField) {
     case .success:
-      await interactor.resetPinThrottle()
       stopLockoutTick()
       setState {
         $0
@@ -267,14 +266,10 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
       }
       uiPinInputField = ""
     case .failure(let error):
-      let lockoutState = await interactor.recordPinFailure()
-      switch lockoutState {
-      case .active(let remaining, _):
-        startLockoutTick(initialRemaining: remaining)
-      case .idle:
-        setState { $0.copy(pinError: .custom(error.errorMessage)) }
-        uiPinInputField = ""
-      }
+      setState { $0.copy(pinError: .custom(error.errorMessage)) }
+      uiPinInputField = ""
+    case .lockedOut(let remaining):
+      startLockoutTick(initialRemaining: remaining)
     }
   }
 

@@ -19,8 +19,9 @@ import logic_business
 /// The PIN lockout, kept in the Keychain. Its time is the monotonic clock and the boot it was read in
 /// (`MonotonicClock`), not the wall clock, so moving the device's date forward does not end a lockout early, and a
 /// restart begins the lockout again in full. A lockout that has run its course is cleared, keeping its level, so a
-/// later restart does not begin it again. A counter that cannot be read counts as a lockout of the longest
-/// configured duration, so a failed read never gives extra attempts.
+/// later restart does not begin it again. A lockout that cannot be read counts as one of the longest configured
+/// duration, and an attempt that cannot be read or written is refused, so a Keychain failure never gives extra
+/// attempts. A new start, an end or a reset that cannot be written does not change the outcome and is logged.
 final class KeychainPinThrottleProvider: PinThrottleProvider {
 
   private let keyChainController: KeyChainController
@@ -55,30 +56,28 @@ final class KeychainPinThrottleProvider: PinThrottleProvider {
 
     let current = now()
     guard bootSession == bootSessionIdentifier(), current >= startedAt else {
-      startLockout(duration: duration)
+      logFailure { try startLockout(duration: duration) }
       return .active(remaining: duration, total: duration)
     }
 
     let elapsed = current - startedAt
     guard elapsed < duration else {
-      clearLockout()
+      logFailure { try clearLockout() }
       return .idle
     }
     return .active(remaining: duration - elapsed, total: duration)
   }
 
-  func recordFailure() -> PinLockoutState {
-    guard
-      let currentAttempts = try? readInt(forKey: .pinFailedAttempts),
-      let currentLevel = try? readInt(forKey: .pinLockoutLevel)
-    else {
-      return unreadableStateLockout()
-    }
+  /// Starts the lockout when the attempt is the last one allowed. The counter is cleared last, so that a write that
+  /// fails before it never gives extra attempts.
+  func recordAttempt() throws -> PinLockoutState {
+    let currentAttempts = try readInt(forKey: .pinFailedAttempts)
+    let currentLevel = try readInt(forKey: .pinLockoutLevel)
     let newAttempts = currentAttempts + 1
     let maxAttempts = authenticationConfig.maxFailedPinAttempts
 
     if newAttempts < maxAttempts {
-      setInt(newAttempts, forKey: .pinFailedAttempts)
+      try setInt(newAttempts, forKey: .pinFailedAttempts)
       clearLockoutIfEnded()
       return .idle
     }
@@ -91,17 +90,19 @@ final class KeychainPinThrottleProvider: PinThrottleProvider {
       duration = durations[min(currentLevel, durations.count - 1)]
     }
 
-    setInt(0, forKey: .pinFailedAttempts)
-    setInt(currentLevel + 1, forKey: .pinLockoutLevel)
-    startLockout(duration: duration)
+    try startLockout(duration: duration)
+    try setInt(currentLevel + 1, forKey: .pinLockoutLevel)
+    try setInt(0, forKey: .pinFailedAttempts)
 
     return .active(remaining: duration, total: duration)
   }
 
   func recordSuccess() {
-    setInt(0, forKey: .pinFailedAttempts)
-    setInt(0, forKey: .pinLockoutLevel)
-    clearLockout()
+    logFailure {
+      try setInt(0, forKey: .pinFailedAttempts)
+      try setInt(0, forKey: .pinLockoutLevel)
+      try clearLockout()
+    }
     keyChainController.removeObject(key: KeyIdentifier.pinLockoutStartedAt)
     keyChainController.removeObject(key: KeyIdentifier.pinLockoutEndsAt)
   }
@@ -126,10 +127,10 @@ extension KeychainPinThrottleProvider {
 
 private extension KeychainPinThrottleProvider {
 
-  func startLockout(duration: TimeInterval) {
-    setDouble(now(), forKey: .pinLockoutStartedAtUptime)
-    setDouble(duration, forKey: .pinLockoutDuration)
-    keyChainController.storeValue(key: KeyIdentifier.pinLockoutBootSession, value: bootSessionIdentifier())
+  func startLockout(duration: TimeInterval) throws {
+    try setDouble(now(), forKey: .pinLockoutStartedAtUptime)
+    try setDouble(duration, forKey: .pinLockoutDuration)
+    try keyChainController.saveValue(key: KeyIdentifier.pinLockoutBootSession, value: bootSessionIdentifier())
   }
 
   /// Clears a lockout that has run its course in this boot, so that a later restart does not begin it again.
@@ -143,14 +144,23 @@ private extension KeychainPinThrottleProvider {
     else { return }
     let current = now()
     if current >= startedAt, current - startedAt >= duration {
-      clearLockout()
+      logFailure { try clearLockout() }
     }
   }
 
-  func clearLockout() {
-    setDouble(0, forKey: .pinLockoutStartedAtUptime)
-    setDouble(0, forKey: .pinLockoutDuration)
+  func clearLockout() throws {
+    try setDouble(0, forKey: .pinLockoutStartedAtUptime)
+    try setDouble(0, forKey: .pinLockoutDuration)
     keyChainController.removeObject(key: KeyIdentifier.pinLockoutBootSession)
+  }
+
+  /// Runs an update of the stored state whose failure does not change the outcome, and logs that failure.
+  func logFailure(of update: () throws -> Void) {
+    do {
+      try update()
+    } catch {
+      error.log()
+    }
   }
 
   func unreadableStateLockout() -> PinLockoutState {
@@ -173,11 +183,11 @@ private extension KeychainPinThrottleProvider {
     try keyChainController.fetchValue(key: key).flatMap { Double($0) } ?? 0
   }
 
-  func setInt(_ value: Int, forKey key: KeyIdentifier) {
-    keyChainController.storeValue(key: key, value: String(value))
+  func setInt(_ value: Int, forKey key: KeyIdentifier) throws {
+    try keyChainController.saveValue(key: key, value: String(value))
   }
 
-  func setDouble(_ value: Double, forKey key: KeyIdentifier) {
-    keyChainController.storeValue(key: key, value: String(value))
+  func setDouble(_ value: Double, forKey key: KeyIdentifier) throws {
+    try keyChainController.saveValue(key: key, value: String(value))
   }
 }

@@ -217,18 +217,13 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
     Task {
       switch await interactor.isPinValid(with: uiPinInputField) {
       case .success:
-        await interactor.resetPinThrottle()
         stopLockoutTick()
         await self.authenticated()
       case .failure(let error):
-        let lockoutState = await interactor.recordPinFailure()
-        switch lockoutState {
-        case .active(let remaining, _):
-          startLockoutTick(initialRemaining: remaining)
-        case .idle:
-          setState { $0.copy(pinError: .custom(error.errorMessage)) }
-          uiPinInputField = ""
-        }
+        setState { $0.copy(pinError: .custom(error.errorMessage)) }
+        uiPinInputField = ""
+      case .lockedOut(let remaining):
+        startLockoutTick(initialRemaining: remaining)
       }
     }
   }

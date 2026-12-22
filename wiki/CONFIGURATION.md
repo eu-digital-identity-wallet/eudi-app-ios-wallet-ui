@@ -862,7 +862,7 @@ The PIN storage layer handles hashing, persistence, and validation. Brute-force 
 
 ## PIN throttle configuration
 
-The application protects against brute-force PIN attempts via an escalating lockout mechanism. After a configurable number of consecutive failed attempts the PIN input is disabled for an increasing duration. Lockout state is persisted in the iOS Keychain via `KeyChainController` (using the shared keychain access group, so the main app and the document-provider extension share state), so the state survives process death and app updates. It runs on the monotonic clock and the boot it began in, not the wall clock (`MonotonicClock`), so a restart during a lockout begins it again in full and a change of the date does not end it early; a lockout that has run its course is cleared, keeping its level, once the app has seen it end, and a Keychain read that fails counts as the longest lockout. An update from a build before the monotonic lockout ends a lockout under way, keeping its level. State is reset on any successful PIN or biometric authentication.
+The application protects against brute-force PIN attempts via an escalating lockout mechanism. After a configurable number of consecutive failed attempts the PIN input is disabled for an increasing duration. Lockout state is persisted in the iOS Keychain via `KeyChainController` (using the shared keychain access group, so the main app and the document-provider extension share state), so the state survives process death and app updates. It runs on the monotonic clock and the boot it began in, not the wall clock (`MonotonicClock`), so a restart during a lockout begins it again in full and a change of the date does not end it early; a lockout that has run its course is cleared, keeping its level, once the app has seen it end, and a lockout that cannot be read counts as the longest one. Each attempt is counted before its PIN is checked: when it cannot be counted, the PIN is not checked, even if it is the right one, and the screen shows the Keychain error. An update from a build before the monotonic lockout ends a lockout under way, keeping its level. State is reset on any successful PIN or biometric authentication.
 
 The policy is configurable via the `AuthenticationConfig` protocol inside the `logic-authentication` module:
 
@@ -900,15 +900,15 @@ public protocol AuthenticationConfig: Sendable {
 }
 ```
 
-A new PIN is refused when it is one digit repeated, an ascending or descending run of digits, or one of
-`commonPins` (`AuthenticationConfig.isWeakPin`). The PIN screen refuses it when it is entered, and
-`QuickPinInteractor.setPin` when it is set or changed. During setup the PIN screen, and at each login the login
-screen (`BiometryViewModel` with `isPreAuthorization`, the ID Provider extension's login included), check for a device
+A new PIN is refused when it is one digit repeated, an ascending or descending run of digits, or one of `commonPins`
+(`AuthenticationConfig.isWeakPin`). The PIN screen refuses it when it is entered, `QuickPinInteractor.setPin` when it
+is set and `updatePin` when it is changed. During setup the PIN screen, and at each login the login screen
+(`BiometryViewModel` with `isPreAuthorization`, the ID Provider extension's login included), check for a device
 passcode (`DeviceLockController`) and warn when there is none; with `requireDeviceSecure` they accept no PIN, and the
 login screen no Face ID or Touch ID, until one is set. Both check again whenever the app comes back, and setup also
-when the first PIN is entered. The passcode check does not apply when the PIN of a set-up wallet is changed, nor to the
-confirmations before a presentation (Accept in the extension included), a reset or the biometric unlock switch; the
-weak-PIN rule applies to every new PIN. The defaults are the Android wallet's.
+when the first PIN is entered. The passcode check does not apply when the PIN of a set-up wallet is changed, nor to
+the confirmations before a presentation (Accept in the extension included), a reset or the biometric unlock switch;
+the weak-PIN rule applies to every new PIN. The defaults are the Android wallet's.
 
 Default policy (`AuthenticationConfigImpl`):
 
@@ -937,10 +937,11 @@ Resulting behavior with the defaults:
 | Each subsequent batch of 3 wrong attempts | 5 minutes (last list entry reused). |
 | Successful PIN or biometric authentication | Failure counter and lockout level reset. |
 | App kill | Active lockout window persists. |
+| An attempt cannot be counted | The PIN is not checked and the Keychain error is shown. Biometric unlock still works while the Keychain can be read, once it is bound to the enrolment. |
 | Device reboot during a lockout | The lockout begins again in full: the monotonic clock restarts at boot. |
 | Lockout over, then device reboot | No new lockout once the app has seen it end, which clears it and keeps its level. |
 | Device date or time changed | No effect: the lockout runs on the monotonic clock. |
-| Keychain read fails | Counts as a lockout of the longest configured duration. |
+| The stored lockout cannot be read | Counts as a lockout of the longest configured duration. |
 | Update from a build with the wall-clock lockout | Ends a lockout in progress; the level is kept. |
 
 You can change the policy by providing your own `AuthenticationConfig` conformance and wiring it through `LogicAuthAssembly`:
@@ -951,6 +952,8 @@ container.register(AuthenticationConfig.self) { _ in
 }
 .inObjectScope(ObjectScope.container)
 ```
+
+To keep the lockout elsewhere, implement the *PinThrottleProvider* protocol and replace the `KeychainPinThrottleProvider` registration inside *LogicAuthAssembly*. The protocol is internal to the logic-authentication module, so the implementation must live in that module too. `recordAttempt()` runs before the PIN is checked: it must store the attempt before it returns, and throw when it could not; the PIN screen then shows the error's description. It returns `.idle` while attempts remain; on the last attempt allowed it starts the lockout and returns it as `.active`. `recordSuccess()` clears the count, the lockout level and the lockout, which the right PIN on the last attempt has started too. `getState()` cannot throw: return `.active` when the lockout cannot be read. The app and the ID Provider extension must share the store, or each counts its own attempts, and the factory reset (`WalletResetControllerImpl`) must clear it.
 
 The lockout is enforced by `PinThrottleController` and applied wherever `BiometryViewModel` asks for the PIN (the login, the confirmations before sharing, the factory reset and the biometric unlock switch in Settings, and the ID Provider extension before it shows a request and again on Accept) and in the change-PIN validation step (`QuickPinViewModel`). While locked:
 

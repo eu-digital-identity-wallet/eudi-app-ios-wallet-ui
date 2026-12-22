@@ -893,13 +893,14 @@ public class MockPinThrottleController: PinThrottleController, Cuckoo.ProtocolMo
         )
     }
 
-    public func recordFailure() -> PinLockoutState {
-        return cuckoo_manager.call(
-            "recordFailure() -> PinLockoutState",
+    public func recordAttempt() throws -> PinLockoutState {
+        return try cuckoo_manager.callThrows(
+            "recordAttempt() throws -> PinLockoutState",
             parameters: (),
             escapingParameters: (),
+            errorType: Swift.Error.self,
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: __defaultImplStub!.recordFailure()
+            defaultCall: __defaultImplStub!.recordAttempt()
         )
     }
 
@@ -928,10 +929,10 @@ public class MockPinThrottleController: PinThrottleController, Cuckoo.ProtocolMo
             ))
         }
         
-        func recordFailure() -> Cuckoo.ProtocolStubFunction<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.ProtocolStubThrowingFunction<(), PinLockoutState,Swift.Error> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockPinThrottleController.self,
-                method: "recordFailure() -> PinLockoutState",
+                method: "recordAttempt() throws -> PinLockoutState",
                 parameterMatchers: matchers
             ))
         }
@@ -970,10 +971,10 @@ public class MockPinThrottleController: PinThrottleController, Cuckoo.ProtocolMo
         
         
         @discardableResult
-        func recordFailure() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
-                "recordFailure() -> PinLockoutState",
+                "recordAttempt() throws -> PinLockoutState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -1002,7 +1003,7 @@ public class PinThrottleControllerStub:PinThrottleController, @unchecked Sendabl
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
-    public func recordFailure() -> PinLockoutState {
+    public func recordAttempt() throws -> PinLockoutState {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
@@ -1903,13 +1904,14 @@ class MockPinThrottleProvider: PinThrottleProvider, Cuckoo.ProtocolMock, @unchec
         )
     }
 
-    func recordFailure() -> PinLockoutState {
-        return cuckoo_manager.call(
-            "recordFailure() -> PinLockoutState",
+    func recordAttempt() throws -> PinLockoutState {
+        return try cuckoo_manager.callThrows(
+            "recordAttempt() throws -> PinLockoutState",
             parameters: (),
             escapingParameters: (),
+            errorType: Swift.Error.self,
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: __defaultImplStub!.recordFailure()
+            defaultCall: __defaultImplStub!.recordAttempt()
         )
     }
 
@@ -1938,10 +1940,10 @@ class MockPinThrottleProvider: PinThrottleProvider, Cuckoo.ProtocolMock, @unchec
             ))
         }
         
-        func recordFailure() -> Cuckoo.ProtocolStubFunction<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.ProtocolStubThrowingFunction<(), PinLockoutState,Swift.Error> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockPinThrottleProvider.self,
-                method: "recordFailure() -> PinLockoutState",
+                method: "recordAttempt() throws -> PinLockoutState",
                 parameterMatchers: matchers
             ))
         }
@@ -1980,10 +1982,10 @@ class MockPinThrottleProvider: PinThrottleProvider, Cuckoo.ProtocolMock, @unchec
         
         
         @discardableResult
-        func recordFailure() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
+        func recordAttempt() -> Cuckoo.__DoNotUse<(), PinLockoutState> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
-                "recordFailure() -> PinLockoutState",
+                "recordAttempt() throws -> PinLockoutState",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -2012,7 +2014,7 @@ class PinThrottleProviderStub:PinThrottleProvider, @unchecked Sendable {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     
-    func recordFailure() -> PinLockoutState {
+    func recordAttempt() throws -> PinLockoutState {
         return DefaultValueRegistry.defaultValue(for: (PinLockoutState).self)
     }
     

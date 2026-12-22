@@ -2048,10 +2048,10 @@ evaluation fails or returns `false`, or when the item cannot be read (`SystemBio
 unreadable, so the PIN is needed until the user turns biometric unlock off and on again. The prompt offers no
 device-passcode button (`localizedFallbackTitle` is empty): the wallet PIN is the fallback.
 
-`.whenUnlockedThisDeviceOnly` keeps every item `KeyChainController` writes, the PIN salt, hash and
-iteration count and the PIN lockout state included, in backups only under a key bound to this device: they can be
-restored only to the same device, so the salt and hash never reach another device and the 6-digit PIN cannot be
-searched offline elsewhere. Items an earlier build wrote as
+Every item `KeyChainController` writes, the PIN salt, hash and iteration count and the PIN lockout state included, is
+`.whenUnlockedThisDeviceOnly`; only the biometric probe has a class of its own, shown above. Backups keep the items
+only under a key bound to this device: they can be restored only to the same device, so the salt and hash never reach
+another device and the 6-digit PIN cannot be searched offline elsewhere. Items an earlier build wrote as
 `.whenUnlocked` move to the new class at the next start
 (`KeyChainControllerImpl.moveItemsFromThePreviousClass`); while the device is locked the move fails, and the next
 Keychain read, at the latest the PIN check at login, tries again. wallet-storage writes its own items as `.whenPasscodeSetThisDeviceOnly`.
@@ -2129,7 +2129,7 @@ The reference implementation includes an escalating client-side lockout enforced
 
 Persisted state keys (`KeychainPinThrottleProvider.KeyIdentifier`):
 
-* `pinFailedAttempts` — current consecutive failure counter (`Int`, stored as `String`).
+* `pinFailedAttempts` — current consecutive failure counter, the attempt being checked included; back to 0 once the last attempt allowed has started the lockout (`Int`, stored as `String`).
 * `pinLockoutLevel` — monotonic counter indexing `AuthenticationConfig.pinLockoutDurations` (`Int`, stored as `String`).
 * `pinLockoutStartedAtUptime` — the monotonic clock (`MonotonicClock.now()`, which counts sleep and ignores the date
   and time settings) when the current lockout began.
@@ -2149,15 +2149,17 @@ Default policy (`AuthenticationConfigImpl`):
 | 3 more failures after that | Third lockout: 5 minutes. |
 | Each subsequent batch of 3 failures | 5 minutes (last list entry reused). |
 | Successful PIN or biometric authentication | Counters and lockout level reset. |
-| App kill | Lockout window persists. |
+| App kill | Lockout window persists, and so does an attempt whose PIN was still being checked. |
 | Device reboot during a lockout | The lockout begins again in full: the monotonic clock restarts at boot. |
 | Device date or time changed | No effect: the lockout runs on the monotonic clock, so moving the date forward does not end it early. |
-| Keychain read fails | Counts as a lockout of the longest configured duration, never as extra attempts. |
-| Lockout over, then device reboot | No new lockout once the wallet has seen it end (the PIN screen counting down to it, or a PIN entered after it), which clears it and keeps its level; otherwise the reboot begins it again in full. |
+| The stored lockout cannot be read | Counts as a lockout of the longest configured duration, never as extra attempts. |
+| An attempt cannot be counted, because the Keychain cannot be read or written | The PIN is not checked, even if it is the right one: the PIN screen shows the Keychain error and asks to try again. When the stored lockout cannot be read as the screen opens, the row above applies instead and PIN entry is disabled. Restarting the app does not help: attempts still cannot be counted while the Keychain fails, and the start-up may already stop at a Keychain error of its own. Biometric unlock still works while the Keychain can be read, once it is bound to the enrolment. |
+| The lockout's new start after a reboot, its end once it has run its course, or the reset after a success cannot be written | Not stored; the lockout state returned, or the authentication, does not change, and a debug build logs the failure. While the start cannot be stored, each read after the reboot begins the lockout again in full, and a lockout whose end was not stored begins again in full after a later reboot. What a failed reset could not clear (the counted attempts, the level, a running lockout) stays in force, so the next PIN prompt can be locked although the user has just authenticated. |
+| Lockout over, then device reboot | No new lockout once the wallet has seen it end (a PIN screen open when it ends, or opened or used after it), which clears it and keeps its level; otherwise the reboot begins it again in full. |
 | Update from a build with the wall-clock lockout | Ends a lockout in progress: those values are not read; the level is kept. An update between builds that use the monotonic clock keeps the lockout running. |
 | App reinstall | The state survives the uninstall, as the Keychain does; the first launch after a reinstall deletes it with the PIN and every document (`StartupInteractor.manageStorageForFirstRun()`). Require re-enrollment unless secure backup/recovery is explicitly implemented. |
 
-Lockout counters are persisted, not just held in UI state. While locked, the PIN input is disabled wherever `BiometryViewModel` asks for the PIN (the login, the confirmations before sharing, the factory reset and the biometric unlock switch, and the ID Provider extension) and in the change-PIN validation step (`QuickPinViewModel`). The biometric icon on the login screen stays enabled during PIN lockout, except at login while a required passcode is missing, and acts as an escape hatch — a successful biometric authentication clears the throttle.
+Lockout counters are persisted, not just held in UI state. `QuickPinInteractor.isPinValid(pin:)` counts each attempt before it checks the PIN, as if the PIN were wrong, and clears the count when the PIN is right, so no PIN is checked without being counted. While locked, the PIN input is disabled wherever `BiometryViewModel` asks for the PIN (the login, the confirmations before sharing, the factory reset and the biometric unlock switch, and the ID Provider extension) and in the change-PIN validation step (`QuickPinViewModel`). The biometric icon on the login screen stays enabled during PIN lockout, except at login while a required passcode is missing, and acts as an escape hatch — a successful biometric authentication clears the throttle.
 
 Production gaps to address:
 
