@@ -1,5 +1,5 @@
 {
-  "originHash" : "9aa10588a9db91db4e473eb6d953645c1e5f174e2b6e9172651f7ed217063fa5",
+  "originHash" : "538e8d12eb28ad6025d7fa0536243794afc531936fe59188430bbe817f1aad75",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -186,8 +186,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-wallet-kit.git",
       "state" : {
-        "revision" : "4573edfe38213a2236ab15e89a6d77dfaaf21c2c",
-        "version" : "1.5.1"
+        "revision" : "a61e2cfad2aa1c5c1b12953268e38bea27fcf09c",
+        "version" : "1.5.2"
       }
     },
     {
@@ -213,8 +213,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-sdjwt-swift.git",
       "state" : {
-        "revision" : "af032247bff8fef17a565e869d6276598b1e7485",
-        "version" : "1.0.0"
+        "revision" : "03f387a45ca89613b38aae798d2604cd3485893f",
+        "version" : "1.0.1"
       }
     },
     {
