@@ -299,7 +299,7 @@ final class SelfSignedDelegate: NSObject, URLSessionDelegate {
 
 let walletSession: URLSession = {
   let delegate = SelfSignedDelegate()
-  let configuration = NetworkSessionProviderImpl.makeConfiguration()
+  let configuration = NetworkSessionProviderImpl.makeConfiguration(networkConfig: NetworkConfigImpl())
   return URLSession(
     configuration: configuration,
     delegate: delegate,
@@ -311,7 +311,7 @@ let walletSession: URLSession = {
 Once the above is in place, adjust the initializer:
 
 ```swift
-init() {
+init(networkConfig: NetworkConfig) {
   self.urlSession = walletSession
 }
 ```

@@ -22,8 +22,13 @@ public final class LogicApiAssembly: Assembly {
 
   public func assemble(container: Container) {
 
-    container.register(NetworkSessionProvider.self) { _ in
-      NetworkSessionProviderImpl()
+    container.register(NetworkConfig.self) { _ in
+      NetworkConfigImpl()
+    }
+    .inObjectScope(ObjectScope.container)
+
+    container.register(NetworkSessionProvider.self) { r in
+      NetworkSessionProviderImpl(networkConfig: r.force(NetworkConfig.self))
     }
     .inObjectScope(ObjectScope.container)
 

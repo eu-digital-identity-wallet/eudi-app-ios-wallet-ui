@@ -2620,6 +2620,113 @@ import Foundation
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-api/Sources/Config/NetworkConfig.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_proximity
+
+public class MockNetworkConfig: NetworkConfig, Cuckoo.ProtocolMock, @unchecked Sendable {
+    public typealias MocksType = any NetworkConfig
+    public typealias Stubbing = __StubbingProxy_NetworkConfig
+    public typealias Verification = __VerificationProxy_NetworkConfig
+
+    // Original typealiases
+
+    public let cuckoo_manager = Cuckoo.MockManager.preconfiguredManager ?? Cuckoo.MockManager(hasParent: false)
+
+    private var __defaultImplStub: (any NetworkConfig)?
+
+    public func enableDefaultImplementation(_ stub: any NetworkConfig) {
+        __defaultImplStub = stub
+        cuckoo_manager.enableDefaultStubImplementation()
+    }
+
+    public var requestTimeout: TimeInterval {
+        get {
+            return cuckoo_manager.getter(
+                "requestTimeout",
+                superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+                defaultCall: __defaultImplStub!.requestTimeout
+            )
+        }
+    }
+
+    public var resourceTimeout: TimeInterval {
+        get {
+            return cuckoo_manager.getter(
+                "resourceTimeout",
+                superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+                defaultCall: __defaultImplStub!.resourceTimeout
+            )
+        }
+    }
+
+
+    public struct __StubbingProxy_NetworkConfig: Cuckoo.StubbingProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+    
+        public init(manager: Cuckoo.MockManager) {
+            self.cuckoo_manager = manager
+        }
+        
+        var requestTimeout: Cuckoo.ProtocolToBeStubbedReadOnlyProperty<MockNetworkConfig,TimeInterval> {
+            return .init(manager: cuckoo_manager, name: "requestTimeout")
+        }
+        
+        var resourceTimeout: Cuckoo.ProtocolToBeStubbedReadOnlyProperty<MockNetworkConfig,TimeInterval> {
+            return .init(manager: cuckoo_manager, name: "resourceTimeout")
+        }
+    }
+
+    public struct __VerificationProxy_NetworkConfig: Cuckoo.VerificationProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+        private let callMatcher: Cuckoo.CallMatcher
+        private let sourceLocation: Cuckoo.SourceLocation
+    
+        public init(manager: Cuckoo.MockManager, callMatcher: Cuckoo.CallMatcher, sourceLocation: Cuckoo.SourceLocation) {
+            self.cuckoo_manager = manager
+            self.callMatcher = callMatcher
+            self.sourceLocation = sourceLocation
+        }
+        
+        var requestTimeout: Cuckoo.VerifyReadOnlyProperty<TimeInterval> {
+            return .init(manager: cuckoo_manager, name: "requestTimeout", callMatcher: callMatcher, sourceLocation: sourceLocation)
+        }
+        
+        var resourceTimeout: Cuckoo.VerifyReadOnlyProperty<TimeInterval> {
+            return .init(manager: cuckoo_manager, name: "resourceTimeout", callMatcher: callMatcher, sourceLocation: sourceLocation)
+        }
+    }
+}
+
+public class NetworkConfigStub:NetworkConfig, @unchecked Sendable {
+    
+    public var requestTimeout: TimeInterval {
+        get {
+            return DefaultValueRegistry.defaultValue(for: (TimeInterval).self)
+        }
+    }
+    
+    public var resourceTimeout: TimeInterval {
+        get {
+            return DefaultValueRegistry.defaultValue(for: (TimeInterval).self)
+        }
+    }
+
+
+}
+
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-api/Sources/Core/NetworkManager.swift'
 
 import Cuckoo

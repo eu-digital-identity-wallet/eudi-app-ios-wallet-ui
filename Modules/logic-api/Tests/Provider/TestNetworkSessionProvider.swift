@@ -21,7 +21,7 @@ final class TestNetworkSessionProvider: EudiTest {
 
   func testUrlSession_WhenCreated_ThenKeepsNoCookiesAndNoCache() {
     // When
-    let configuration = NetworkSessionProviderImpl().urlSession.configuration
+    let configuration = NetworkSessionProviderImpl(networkConfig: NetworkConfigImpl()).urlSession.configuration
 
     // Then
     XCTAssertNil(configuration.httpCookieStorage)
@@ -32,9 +32,21 @@ final class TestNetworkSessionProvider: EudiTest {
 
   func testUrlSession_WhenCreated_ThenIsNotTheSharedSession() {
     // When
-    let session = NetworkSessionProviderImpl().urlSession
+    let session = NetworkSessionProviderImpl(networkConfig: NetworkConfigImpl()).urlSession
 
     // Then
     XCTAssertFalse(session === URLSession.shared)
+  }
+
+  func testUrlSession_WhenCreated_ThenEndsARequestAtTheConfiguredLimits() {
+    // Given
+    let networkConfig = NetworkConfigImpl()
+
+    // When
+    let configuration = NetworkSessionProviderImpl(networkConfig: networkConfig).urlSession.configuration
+
+    // Then
+    XCTAssertEqual(configuration.timeoutIntervalForRequest, networkConfig.requestTimeout)
+    XCTAssertEqual(configuration.timeoutIntervalForResource, networkConfig.resourceTimeout)
   }
 }

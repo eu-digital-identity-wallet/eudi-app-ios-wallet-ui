@@ -230,6 +230,7 @@ Keep these files under strict review:
 | `Modules/logic-business/Sources/Controller/KeyChainController.swift` | Keychain access with its accessibility class, and the biometric probe. The service name and access group come from `Bundle+Extensions.swift` and are worked out once in `ConfigLogicImpl.keyChainConfig`. |
 | `Modules/logic-storage/Sources/Config/StorageConfig.swift` | Defines SwiftData store location, App Group container selection, and local storage schema, and excludes the store's folder from backup (`StorageConfigImpl.storeURL`). |
 | `Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift` | Defines the shared network session used by app network calls. |
+| `Modules/logic-api/Sources/Config/NetworkConfig.swift` | Defines the time limits of the shared network session. |
 | `Modules/logic-analytics/Sources/Config/AnalyticsConfig.swift` | Defines analytics provider configuration. |
 | `.github/workflows/*.yml` | Defines the SAST workflow (`sonar.yml`, SonarCloud). No SCA or secret-scanning workflow is included; `security/gitleaks/gitleaks.toml` holds secret-scanning rules for a pipeline that adds one. |
 | `security/gitleaks/gitleaks.toml` | Defines local secret scanning rules. |
@@ -1961,7 +1962,7 @@ before App Store submission, and keep declarations aligned with App Store privac
 ## Network Security
 
 The app uses one ephemeral `URLSession` that keeps no cookies and no response cache, also handed to WalletKit
-(`NetworkSessionProviderImpl.makeConfiguration()`):
+(`NetworkSessionProviderImpl.makeConfiguration(networkConfig:)`):
 
 ```text
 Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift
@@ -1970,6 +1971,9 @@ Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift
 A cookie one relying party sets is therefore never sent to another through that session. WalletKit
 uses the session to fetch SD-JWT issuer keys when the credential carries no `x5c` chain. Issuer sign-in
 and RQES use separate sessions.
+
+A request fails after 30 seconds without data, or after 60 seconds in all, as on Android. The limits
+are in `NetworkConfigImpl` (`Modules/logic-api/Sources/Config/NetworkConfig.swift`).
 
 * WalletKit's sign-in sheet for issuers (`ASWebAuthenticationSession`, used unless `OpenId4VciConfiguration` is given
   an `authorizationFlowHandler`) is not ephemeral, so it shares Safari's cookies: an issuer can recognise the browser
