@@ -26,10 +26,7 @@ public struct IssuanceCodeUiConfig: UIConfigType, Equatable {
   public let navigationCancelType: UIConfig.ThreeWayNavigationType
 
   public var log: String {
-    return "offerUri: \(offerUri)" +
-    " issuerName: \(issuerName)" +
-    " txCodeLength: \(txCodeLength)" +
-    " docOffers \(docOffers.map { $0.displayName }.joined(separator: ",") )" +
+    return "txCodeLength: \(txCodeLength)" +
     " onSuccessNav: \(successNavigation.key)" +
     " onBackNav: \(navigationCancelType.key)"
   }

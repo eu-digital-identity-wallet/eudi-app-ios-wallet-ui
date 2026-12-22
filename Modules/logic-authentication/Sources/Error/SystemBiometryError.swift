@@ -23,6 +23,9 @@ public enum SystemBiometryError: Error, LocalizedError, Identifiable, Sendable {
   case noFingerprintEnrolled
   case biometricError
   case biometryNotSupported
+  case biometryLockedOut
+  /// The user, the system or the app ended the prompt, which is not shown as an error.
+  case cancelled
 
   public var id: String { localizedDescription }
 
@@ -38,6 +41,10 @@ public enum SystemBiometryError: Error, LocalizedError, Identifiable, Sendable {
       LocalizableStringKey.biometryNotRecognizedError.toString
     case .biometryNotSupported:
       LocalizableStringKey.biometryNotSupportedError.toString
+    case .biometryLockedOut:
+      LocalizableStringKey.biometryLockedOutError.toString
+    case .cancelled:
+      nil
     }
   }
 }

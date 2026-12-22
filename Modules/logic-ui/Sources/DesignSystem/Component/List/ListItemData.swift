@@ -151,10 +151,6 @@ public struct ListItemSection<T: Sendable>: Identifiable, Equatable, Routable {
   public let title: String
   public let listItems: [ExpandableListItem<T>]
 
-  public var log: String {
-    "id: \(id), title: \(title)"
-  }
-
   public init(id: String, title: String, listItems: [ExpandableListItem<T>]) {
     self.id = id
     self.title = title

@@ -43,15 +43,15 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
   /// rewrite the history entry.
   private var isOutcomeRecorded = false
 
-  private let interactor: WalletKitController = DIGraph.shared.resolver.force(
-    WalletKitController.self
-  )
+  private let walletKitController: WalletKitController
 
   init(
+    walletKitController: WalletKitController,
     dcApiHandler: DcApiHandler,
     configUiLogic: ConfigUiLogic,
     prefsController: PrefsController
   ) {
+    self.walletKitController = walletKitController
     self.dcApiHandler = dcApiHandler
     self.configUiLogic = configUiLogic
     self.prefsController = prefsController
@@ -83,7 +83,7 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
       throw error
     }
     let websiteName = context.requestingWebsiteOrigin?.absoluteString ?? LocalizableStringKey.unknownVerifier.toString
-    let issuerLogoOrigins = await interactor.issuerLogoOrigins()
+    let issuerLogoOrigins = await walletKitController.issuerLogoOrigins()
 
     return AuthorizationUIModel(
       issuerName: websiteName,
@@ -155,7 +155,7 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
   /// The options the sheet may offer, by the setting and the revocation records (`DocumentProviderPolicy.options`);
   /// records that cannot be read decline the request.
   private func offeredOptions(documents: [DocClaimsModel]) async throws -> [[DocClaimsModel]] {
-    let blocked = try await interactor.fetchRevokedDocumentStatuses()
+    let blocked = try await walletKitController.fetchRevokedDocumentStatuses()
     return try DocumentProviderPolicy.options(
       for: documents,
       isOffering: prefsController.getBool(forKey: .offerDocumentsToApps),
@@ -166,7 +166,7 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
   /// Checks the setting and the revocation records again on Accept, since either may change while the sheet is open
   /// (`DocumentProviderPolicy.checkRequest`); records that cannot be read decline the request.
   private func checkRequest(documentIds: [String]) async throws {
-    let blocked = try await interactor.fetchRevokedDocumentStatuses()
+    let blocked = try await walletKitController.fetchRevokedDocumentStatuses()
     try DocumentProviderPolicy.checkRequest(
       isOffering: prefsController.getBool(forKey: .offerDocumentsToApps),
       requestedDocumentIds: documentIds,

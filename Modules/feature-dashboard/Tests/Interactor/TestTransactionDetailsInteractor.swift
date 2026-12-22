@@ -141,6 +141,45 @@ extension TestTransactionDetailsInteractor {
     XCTAssertTrue(uiModel.presentationActions?.deletionContacts.isEmpty == true)
   }
 
+  func testGetTransactionDetails_WhenThePastActionsCannotBeRead_ThenReturnsFailure() async {
+    // Given
+    stubFetchTransaction()
+    stub(walletKitController) { stub in
+      when(stub.fetchPresentationActions(parentPresentationId: any()))
+        .thenThrow(WalletCoreError.unableToFetchTransactionLog)
+    }
+
+    // When
+    let result = await interactor.getTransactionDetails(transactionId: "transactionId1")
+
+    // Then
+    guard case .failure(let error) = result else {
+      return XCTFail("Expected .failure but got \(result)")
+    }
+    XCTAssertEqual(error as? WalletCoreError, .unableToFetchTransactionLog)
+  }
+
+  func testGetDataProtectionActionHistory_WhenThePastActionsCannotBeRead_ThenReturnsFailure() async {
+    // Given
+    stubFetchTransaction()
+    stub(walletKitController) { stub in
+      when(stub.fetchPresentationActions(parentPresentationId: any()))
+        .thenThrow(WalletCoreError.unableToFetchTransactionLog)
+    }
+
+    // When
+    let result = await interactor.getDataProtectionActionHistory(
+      transactionId: "transactionId1",
+      action: .requestDataDeletion
+    )
+
+    // Then
+    guard case .failure(let error) = result else {
+      return XCTFail("Expected .failure but got \(result)")
+    }
+    XCTAssertEqual(error as? WalletCoreError, .unableToFetchTransactionLog)
+  }
+
   func testGetDataProtectionAction_WhenReport_ThenShowsAuthorityAndTypedContacts() async {
     // Given
     stubFetchPresentationWithContacts()

@@ -210,6 +210,17 @@
         }
       }
     },
+    "biometry_locked_out_error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biometrics are locked after too many attempts. Lock your device and unlock it with its passcode to use them again"
+          }
+        }
+      }
+    },
     "biometry_no_face_id_enrolled_error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1754,7 +1765,15 @@
       }
     },
     "no" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        }
+      }
     },
     "no_results" : {
       "extractionState" : "manual",
@@ -5068,7 +5087,15 @@
       }
     },
     "yes" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

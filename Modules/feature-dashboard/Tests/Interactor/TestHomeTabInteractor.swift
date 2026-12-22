@@ -93,9 +93,8 @@ private extension TestHomeTabInteractor {
   
   func checkBle(with status: Reachability.BleAvailibity) async {
     // Given
-    let publisher = Just(status).eraseToAnyPublisher()
     stub(reachabilityController) { mock in
-      when(mock.getBleAvailibity()).thenReturn(publisher)
+      when(mock.getBleAvailibity()).thenReturn(status)
     }
     
     // When

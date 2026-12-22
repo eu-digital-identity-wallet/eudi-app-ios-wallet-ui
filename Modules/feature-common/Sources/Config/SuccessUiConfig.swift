@@ -26,9 +26,7 @@ public extension UIConfig {
     public let visualKind: VisualKind
 
     public var log: String {
-      return "title: \(title.value.toString)" +
-      "title color: \(title.color)" +
-      " caption: \(subtitle.toString)" +
+      return "title color: \(title.color)" +
       " buttons: \(buttons.map({ $0.title.toString }).joined(separator: ","))" +
       " actions: \(buttons.map(\.navigationType.type).joined(separator: ","))"
     }

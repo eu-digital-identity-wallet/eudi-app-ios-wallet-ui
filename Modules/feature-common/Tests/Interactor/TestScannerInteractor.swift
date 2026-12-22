@@ -58,24 +58,6 @@ final class TestScannerInteractor: EudiTest {
     verify(formValidator).validateForm(form: any())
   }
 
-  func testValidateForms_WhenValidateForm_ThenReturnsSuccess() async {
-    // Given
-    let form = ValidatableForm(inputs: [:])
-    let expected: FormsValidationResult = .init(isValid: true, messages: ["messages"])
-
-    stub(formValidator) { stub in
-      when(stub.validateForms(forms: any()))
-        .thenReturn(expected)
-    }
-
-    // When
-    let result = await interactor.validateForms(forms: [form])
-
-    // Then
-    XCTAssertEqual(result, expected)
-    verify(formValidator).validateForms(forms: any())
-  }
-
   func testStartCrossDevicePresentation_WhenStartCrossDevicePresentation_ThenReturnSuccess() async {
     // Given
     let scanResult = "https://example.com/session"

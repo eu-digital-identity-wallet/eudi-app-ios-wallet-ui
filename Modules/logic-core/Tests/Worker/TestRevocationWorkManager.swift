@@ -35,7 +35,7 @@ final class TestRevocationWorkManager: EudiTest {
     )
     stub(walletKitController) { mock in
       when(mock.storeRevokedDocuments(with: any())).thenDoNothing()
-      when(mock.removeRevokedDocument(with: any())).thenDoNothing()
+      when(mock.removeRevokedDocuments(with: any())).thenDoNothing()
       when(mock.storeStatusRefreshFailures(ids: any())).thenDoNothing()
       when(mock.removeStatusRefreshFailures(ids: any())).thenDoNothing()
     }
@@ -56,7 +56,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     verify(walletKitController).storeRevokedDocuments(with: equal(to: ["a": .revoked]))
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
   }
 
   func testCheckRevocation_WhenDocumentsHaveDifferentTypes_ThenChecksEachStatusAgainstItsDocumentsType() async throws {
@@ -92,7 +92,7 @@ final class TestRevocationWorkManager: EudiTest {
     try await workManager.checkRevocation()
 
     // Then
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
   }
 
@@ -105,7 +105,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
   }
 
   func testCheckRevocation_WhenSuspended_ThenStoresSuspended() async throws {
@@ -127,8 +127,21 @@ final class TestRevocationWorkManager: EudiTest {
     try await workManager.checkRevocation()
 
     // Then
-    verify(walletKitController).removeRevokedDocument(with: equal(to: "a"))
+    verify(walletKitController).removeRevokedDocuments(with: equal(to: ["a"]))
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
+  }
+
+  func testCheckRevocation_WhenSeveralDocumentsAreReportedValid_ThenClearsTheirRecordsTogether() async throws {
+    // Given
+    stubSweep(stored: ["a": .suspended, "b": .suspended], statuses: ["a": .valid, "b": .valid])
+
+    // When
+    try await workManager.checkRevocation()
+
+    // Then
+    let cleared = ArgumentCaptor<[String]>()
+    verify(walletKitController).removeRevokedDocuments(with: cleared.capture())
+    XCTAssertEqual(cleared.value?.sorted(), ["a", "b"])
   }
 
   func testCheckRevocation_WhenSuspendedDocumentIsReportedInvalid_ThenBecomesRevoked() async throws {
@@ -140,7 +153,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     verify(walletKitController).storeRevokedDocuments(with: equal(to: ["a": .revoked]))
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
   }
 
   func testCheckRevocation_WhenTwoDocumentsWithTheSameNameAreRevoked_ThenTheNoticeListsBoth() async throws {
@@ -189,7 +202,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     verify(walletKitController).storeRevokedDocuments(with: equal(to: ["a": .unrecognised]))
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
   }
 
   func testCheckRevocation_WhenAnUnrecognisedDocumentIsReportedValid_ThenClearsTheRecord() async throws {
@@ -200,7 +213,7 @@ final class TestRevocationWorkManager: EudiTest {
     try await workManager.checkRevocation()
 
     // Then
-    verify(walletKitController).removeRevokedDocument(with: equal(to: "a"))
+    verify(walletKitController).removeRevokedDocuments(with: equal(to: ["a"]))
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
   }
 
@@ -229,7 +242,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     verify(walletKitController).storeRevokedDocuments(with: equal(to: ["a": .revoked, "c": .suspended]))
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
     verify(walletKitController).storeStatusRefreshFailures(ids: equal(to: ["b"]))
   }
 
@@ -368,7 +381,7 @@ final class TestRevocationWorkManager: EudiTest {
       XCTFail("Expected the sweep to stop")
     } catch {
       verify(walletKitController, never()).storeRevokedDocuments(with: any())
-      verify(walletKitController, never()).removeRevokedDocument(with: any())
+      verify(walletKitController, never()).removeRevokedDocuments(with: any())
     }
   }
 
@@ -414,7 +427,7 @@ final class TestRevocationWorkManager: EudiTest {
     // Given
     stubSweep(stored: ["b": .suspended], statuses: ["a": .invalid, "b": .valid])
     stub(walletKitController) { mock in
-      when(mock.removeRevokedDocument(with: equal(to: "b"))).thenThrow(RuntimeError.genericError)
+      when(mock.removeRevokedDocuments(with: equal(to: ["b"]))).thenThrow(RuntimeError.genericError)
     }
 
     // When
@@ -437,7 +450,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     verify(walletKitController, never()).getDocumentStatus(for: any(), docType: any())
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
   }
 
@@ -449,7 +462,7 @@ final class TestRevocationWorkManager: EudiTest {
     try await workManager.checkRevocation()
 
     // Then
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
   }
 
@@ -464,7 +477,7 @@ final class TestRevocationWorkManager: EudiTest {
 
     // Then
     await fulfillment(of: [notified], timeout: 0.5)
-    verify(walletKitController, never()).removeRevokedDocument(with: any())
+    verify(walletKitController, never()).removeRevokedDocuments(with: any())
     verify(walletKitController, never()).storeRevokedDocuments(with: any())
   }
 

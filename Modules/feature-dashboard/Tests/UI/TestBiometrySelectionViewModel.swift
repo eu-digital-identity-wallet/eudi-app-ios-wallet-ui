@@ -78,9 +78,9 @@ final class TestBiometrySelectionViewModel: EudiTest {
   }
 
   @MainActor
-  func testSwitchBiometricUnlock_WhenTheBiometricIsCancelledOrNotMatched_ThenReturnsWithNoError() async {
+  func testSwitchBiometricUnlock_WhenTheBiometricIsCancelled_ThenReturnsWithNoError() async {
     // Given
-    let fixture = makeFixture(isBiometryEnabled: false, isEnabled: true, outcome: .failure(.biometricError))
+    let fixture = makeFixture(isBiometryEnabled: false, isEnabled: true, outcome: .failure(.cancelled))
 
     // When
     await fixture.viewModel.switchBiometricUnlock()
@@ -88,6 +88,19 @@ final class TestBiometrySelectionViewModel: EudiTest {
     // Then
     verify(fixture.router).popTo(with: any())
     XCTAssertNil(fixture.viewModel.biometryError)
+  }
+
+  @MainActor
+  func testSwitchBiometricUnlock_WhenTheBiometricIsNotMatched_ThenShowsTheError() async {
+    // Given
+    let fixture = makeFixture(isBiometryEnabled: false, isEnabled: true, outcome: .failure(.biometricError))
+
+    // When
+    await fixture.viewModel.switchBiometricUnlock()
+
+    // Then
+    XCTAssertEqual(fixture.viewModel.biometryError, .biometricError)
+    verify(fixture.router, never()).popTo(with: any())
   }
 
   @MainActor

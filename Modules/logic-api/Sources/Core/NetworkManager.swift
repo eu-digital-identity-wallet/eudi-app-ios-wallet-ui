@@ -27,7 +27,7 @@ protocol NetworkManager: Sendable {
     request: R,
     parameters: [NetworkParameter]?,
     baseHost: String
-  ) async -> URLRequest
+  ) async throws -> URLRequest
   func log(request: URLRequest, responseData: Data?)
 }
 
@@ -44,7 +44,7 @@ actor NetworkManagerImpl: NetworkManager {
     parameters: [NetworkParameter]?
   ) async throws -> T {
 
-    let urlRequest = await self.prepare(
+    let urlRequest = try await self.prepare(
       request: request,
       parameters: parameters,
       baseHost: request.host
@@ -77,10 +77,10 @@ actor NetworkManagerImpl: NetworkManager {
     request: R,
     parameters: [NetworkParameter]?,
     baseHost: String
-  ) async -> URLRequest {
+  ) async throws -> URLRequest {
 
     guard let baseAPI = baseHost.toCompatibleUrl() else {
-      fatalError("No base url provided")
+      throw NetworkError.invalidUrl
     }
 
     let endpoint = baseAPI.appendingPathComponent(request.path)
@@ -92,7 +92,7 @@ actor NetworkManagerImpl: NetworkManager {
     }
 
     guard let url = components?.url else {
-      fatalError("No base url components provided")
+      throw NetworkError.invalidUrl
     }
 
     var urlRequest = URLRequest(url: url)
@@ -103,6 +103,9 @@ actor NetworkManagerImpl: NetworkManager {
       "application/json",
       forHTTPHeaderField: "Content-Type"
     )
+    request.additionalHeaders.forEach { name, value in
+      urlRequest.setValue(value, forHTTPHeaderField: name)
+    }
 
     return urlRequest
   }

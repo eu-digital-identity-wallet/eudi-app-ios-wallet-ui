@@ -19,7 +19,7 @@ import SwiftUI
 import logic_assembly
 
 @main
-struct DocumentProviderExtension: IdentityDocumentProvider {
+struct DocumentProviderExtension: @MainActor IdentityDocumentProvider {
 
   private let screenCaptureController: ScreenCaptureController
 

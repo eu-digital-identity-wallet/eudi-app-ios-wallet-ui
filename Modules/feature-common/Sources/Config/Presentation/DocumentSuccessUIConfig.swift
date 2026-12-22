@@ -26,8 +26,7 @@ public struct DocumentSuccessUIConfig: UIConfigType, Equatable {
   public let notIssuedDocumentNames: [String]
 
   public var log: String {
-    return "onSuccessNav: \(successNavigation.type)" +
-    " relyingParty: \(relyingParty ?? "")"
+    return "onSuccessNav: \(successNavigation.type)"
   }
 
   public init(

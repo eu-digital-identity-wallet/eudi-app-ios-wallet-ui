@@ -179,7 +179,8 @@ extension TestWalletKitControllerOffer {
   /// Clearing or deleting documents updates the Digital Credential API registrations; none are offered here.
   static func makeController(
     issuer: String,
-    deferredIssuanceStorageController: any DeferredIssuanceStorageController
+    deferredIssuanceStorageController: any DeferredIssuanceStorageController,
+    documentRegistrationManager: MockDocumentRegistrationManager = MockDocumentRegistrationManager()
   ) -> WalletKitControllerImpl {
     let walletKitConfig = MockWalletKitConfig()
     stub(walletKitConfig) { mock in
@@ -215,7 +216,6 @@ extension TestWalletKitControllerOffer {
     stub(prefsController) { mock in
       when(mock.getBool(forKey: any())).thenReturn(false)
     }
-    let documentRegistrationManager = MockDocumentRegistrationManager()
     stub(documentRegistrationManager) { mock in
       when(mock.reconcile(desired: any())).thenDoNothing()
     }

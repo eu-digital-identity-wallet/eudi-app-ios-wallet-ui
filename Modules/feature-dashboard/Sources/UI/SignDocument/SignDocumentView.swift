@@ -26,6 +26,7 @@ struct SignDocumentView<Router: RouterHost>: View {
 
   var body: some View {
     ContentScreenView(
+      errorConfig: viewModel.viewState.error,
       navigationTitle: .signDocument,
       toolbarContent: viewModel.toolbarContent()
     ) {
@@ -41,7 +42,7 @@ struct SignDocumentView<Router: RouterHost>: View {
             case .success(let url):
               viewModel.onFileSelection(with: url)
             case .failure:
-              break
+              viewModel.onFileSelectionFailure()
           }
         }
       )
@@ -89,7 +90,8 @@ private struct SignDocumentViewContainer: View {
         listItem: .init(
           mainContent: .text(.selectDocument),
           trailingContent: .icon(Theme.shared.image.plus)
-        )
+        ),
+        error: nil
       ),
       action: {}
     )

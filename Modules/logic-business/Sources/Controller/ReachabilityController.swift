@@ -13,144 +13,45 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import Foundation
-import Combine
-import Network
-import BluetoothKit
+import CoreBluetooth
 import UIKit
 
 public protocol ReachabilityController: Sendable {
-  func hasInternet() -> Bool
-  func getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never>
+  /// Whether the wallet can use Bluetooth now. The first call asks the user for the permission.
+  func getBleAvailibity() async -> Reachability.BleAvailibity
   @MainActor func openBleSettings()
 }
 
-final class ReachabilityControllerImpl: ReachabilityController, BKAvailabilityObserver, ObservableObject, @unchecked Sendable {
+final actor ReachabilityControllerImpl: ReachabilityController {
 
-  @Published private var networkPath: NWPath
-  @Published private var bleAvailibity: Reachability.BleAvailibity = .unavailable
-
-  private let sendableAnyCancellable: SendableAnyCancellable = .init()
-
-  private let monitor: NWPathMonitor
-  private let central = BKCentral()
-
-  init(
-    requiredInterfaceType: NWInterface.InterfaceType? = nil,
-    prohibitedInterfaceTypes: [NWInterface.InterfaceType]? = nil,
-    queue: DispatchQueue = .main
-  ) {
-
-    // Network Reachability
-    precondition(!(requiredInterfaceType != nil && prohibitedInterfaceTypes != nil), "Parameter combination not supported")
-
-    if let requiredInterfaceType = requiredInterfaceType {
-      monitor = NWPathMonitor(requiredInterfaceType: requiredInterfaceType)
-    } else if let prohibitedInterfaceTypes = prohibitedInterfaceTypes {
-      monitor = NWPathMonitor(prohibitedInterfaceTypes: prohibitedInterfaceTypes)
-    } else {
-      monitor = NWPathMonitor()
+  func getBleAvailibity() async -> Reachability.BleAvailibity {
+    let (states, continuation) = AsyncStream.makeStream(of: CBManagerState.self)
+    let delegate = BluetoothStateDelegate(continuation: continuation)
+    let central = CBCentralManager(delegate: delegate, queue: nil)
+    let state = await states.first { $0 != .unknown && $0 != .resetting }
+    return withExtendedLifetime((central, delegate)) {
+      Reachability.BleAvailibity(state: state ?? .unknown)
     }
-
-    networkPath = monitor.currentPath
-
-    monitor.pathUpdateHandler = { [weak self] path in
-      self?.networkPath = path
-    }
-
-    monitor.start(queue: queue)
   }
 
-  deinit {
-    monitor.cancel()
-    sendableAnyCancellable.cancel()
-    stopCentral()
-  }
-
-  func hasInternet() -> Bool {
-    return networkPath.status == .satisfied
-  }
-
-  public func getBleAvailibity() -> AnyPublisher<Reachability.BleAvailibity, Never> {
-    return Deferred { [weak self] in
-      Future { promise in
-
-        guard let self else { return }
-
-        self.$bleAvailibity
-          .dropFirst()
-          .sink(
-            receiveValue: { [weak self] value in
-              guard let self = self else { return }
-              self.stopCentral()
-              promise(.success(value))
-            }
-          )
-          .store(in: &self.sendableAnyCancellable.cancellables)
-
-        self.startCentral()
-      }
-    }.eraseToAnyPublisher()
-  }
-
-  public func openBleSettings() {
-
-    let address = self.bleAvailibity == .disabled
-    ? "App-Prefs:root=General"
-    : UIApplication.openSettingsURLString
-
-    if let settings = URL(string: address) {
+  @MainActor func openBleSettings() {
+    if let settings = URL(string: UIApplication.openSettingsURLString) {
       UIApplication.shared.open(settings, options: [:])
-    }
-  }
-
-  private func stopCentral() {
-    _ = try? central.stop()
-  }
-
-  private func startCentral() {
-    do {
-      central.addAvailabilityObserver(self)
-      try central.startWithConfiguration(
-        BKConfiguration(
-          dataServiceUUID: UUID(),
-          dataServiceCharacteristicUUID: UUID()
-        )
-      )
-    } catch let error {
-      error.log()
     }
   }
 }
 
-extension ReachabilityControllerImpl {
+/// Passes on the states of a `CBCentralManager`, which holds its delegate weakly.
+private final class BluetoothStateDelegate: NSObject, CBCentralManagerDelegate {
 
-  func availabilityObserver(
-    _ availabilityObservable: BluetoothKit.BKAvailabilityObservable,
-    availabilityDidChange availability: BluetoothKit.BKAvailability
-  ) {
-    self.bleAvailibity = mapAvailability(availability)
+  private let continuation: AsyncStream<CBManagerState>.Continuation
+
+  init(continuation: AsyncStream<CBManagerState>.Continuation) {
+    self.continuation = continuation
   }
 
-  func availabilityObserver(
-    _ availabilityObservable: BluetoothKit.BKAvailabilityObservable,
-    unavailabilityCauseDidChange unavailabilityCause: BluetoothKit.BKUnavailabilityCause
-  ) {
-    self.bleAvailibity = mapAvailability(.unavailable(cause: unavailabilityCause))
-  }
-
-  private func mapAvailability(_ availability: BKAvailability?) -> Reachability.BleAvailibity {
-    guard let availability = availability else {
-      return .unavailable
-    }
-    return switch availability {
-    case .available: .available
-    case .unavailable(cause: .poweredOff): .disabled
-    case .unavailable(cause: .resetting): .unavailable
-    case .unavailable(cause: .unsupported): .unavailable
-    case .unavailable(cause: .unauthorized): .noPermission
-    case .unavailable(cause: .any): .unavailable
-    }
+  func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    continuation.yield(central.state)
   }
 }
 
@@ -162,5 +63,17 @@ public extension Reachability {
     case noPermission
     case disabled
     case unavailable
+  }
+}
+
+extension Reachability.BleAvailibity {
+  init(state: CBManagerState) {
+    self = switch state {
+    case .poweredOn: .available
+    case .poweredOff: .disabled
+    case .unauthorized: .noPermission
+    case .unknown, .resetting, .unsupported: .unavailable
+    @unknown default: .unavailable
+    }
   }
 }

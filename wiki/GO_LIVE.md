@@ -230,6 +230,7 @@ Keep these files under strict review:
 | `Modules/logic-business/Sources/Controller/KeyChainController.swift` | Keychain access with its accessibility class, and the biometric probe. The service name and access group come from `Bundle+Extensions.swift` and are worked out once in `ConfigLogicImpl.keyChainConfig`. |
 | `Modules/logic-storage/Sources/Config/StorageConfig.swift` | Defines SwiftData store location, App Group container selection, and local storage schema, and excludes the store's folder from backup (`StorageConfigImpl.storeURL`). |
 | `Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift` | Defines the shared network session used by app network calls. |
+| `Modules/logic-api/Sources/Config/NetworkConfig.swift` | Defines the time limits of the shared network session. |
 | `Modules/logic-analytics/Sources/Config/AnalyticsConfig.swift` | Defines analytics provider configuration. |
 | `.github/workflows/*.yml` | Defines the SAST workflow (`sonar.yml`, SonarCloud). No SCA or secret-scanning workflow is included; `security/gitleaks/gitleaks.toml` holds secret-scanning rules for a pipeline that adds one. |
 | `security/gitleaks/gitleaks.toml` | Defines local secret scanning rules. |
@@ -552,7 +553,7 @@ For the complete lane usage notes, see [../fastlane/USAGE.md](../fastlane/USAGE.
 
 * Use released versions, not snapshots or branch dependencies, unless formally approved.
 * Subscribe to security advisories for WalletKit, RQES UI, OpenID4VCI, OpenID4VP, ISO18013
-  libraries, Wallet Storage, KeychainAccess, BluetoothKit, Swinject, and the Swift/Xcode toolchain.
+  libraries, Wallet Storage, KeychainAccess, Swinject, and the Swift/Xcode toolchain.
 * Keep a dependency update SLA.
 * Keep `Package.resolved` committed and reviewed.
 * Avoid branch dependencies for production unless the commit is pinned and approved.
@@ -1526,10 +1527,11 @@ creation, never at launch; see [Revocation And Status Checking](#revocation-and-
 credential and one device key for its whole validity. Every presentation of it, to every verifier, carries the same
 issuer signature and is signed with the same device key, so verifiers who compare notes can link the presentations of
 a multi-year mDL or diploma to one holder. The app sets no maximum key age or presentation count of its own:
-`ReIssuanceWorkManager` re-issues a `.rotateUse` document only by its remaining validity and a `.oneTimeUse` document
-only by its remaining unused credentials, with thresholds from the document's stored credential options, else the
-configuration's, else a default, and no floor or ceiling of the wallet's own. Nothing rotates keys after a suspected
-compromise. The issuer's `validUntil` is the effective bound on a device key's life.
+`ReIssuanceWorkManager` re-issues a `.rotateUse` document only by its remaining validity (one without an end of validity
+only when no usable credential is left) and a `.oneTimeUse` document only by its remaining unused credentials, with
+thresholds from the document's stored credential options, else the configuration's, else a default, and no floor or
+ceiling of the wallet's own. Nothing rotates keys after a suspected compromise. The issuer's `validUntil` is the
+effective bound on a device key's life.
 
 WalletKit offers a document for remote or proximity presentation only while it is valid. A document past its
 `validUntil` stays in the list but is not offered. A `.oneTimeUse` document whose credentials are all used is not
@@ -1948,7 +1950,7 @@ Production review areas:
 | Keychain groups | Main and extension entitlements | Confirm the runtime access group matches app and extension needs. |
 | Mobile document types | Main app entitlements | Include only production-supported document types. |
 | Encryption export flag | `ITSAppUsesNonExemptEncryption` in `Wallet.plist` | Confirm with legal/export compliance. Do not assume the sample value applies. |
-| Privacy manifest | Not present — add `PrivacyInfo.xcprivacy` | No privacy manifest ships in the repo today. Add and audit one for required-reason APIs, tracking domains, data collection, and SDK declarations. |
+| Privacy manifest | `Wallet/PrivacyInfo.xcprivacy` and `EudiReferenceWalletIDProvider/PrivacyInfo.xcprivacy` | They declare the use of `UserDefaults` by the app and in its App Group, the file timestamps that the PDF library linked for remote signing reads in the app's own container, no tracking and no collected data. Extend them when you add an SDK, analytics or another required-reason API. |
 
 Privacy manifest note:
 
@@ -1960,7 +1962,7 @@ before App Store submission, and keep declarations aligned with App Store privac
 ## Network Security
 
 The app uses one ephemeral `URLSession` that keeps no cookies and no response cache, also handed to WalletKit
-(`NetworkSessionProviderImpl.makeConfiguration()`):
+(`NetworkSessionProviderImpl.makeConfiguration(networkConfig:)`):
 
 ```text
 Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift
@@ -1969,6 +1971,9 @@ Modules/logic-api/Sources/Provider/NetworkSessionProvider.swift
 A cookie one relying party sets is therefore never sent to another through that session. WalletKit
 uses the session to fetch SD-JWT issuer keys when the credential carries no `x5c` chain. Issuer sign-in
 and RQES use separate sessions.
+
+A request fails after 30 seconds without data, or after 60 seconds in all, as on Android. The limits
+are in `NetworkConfigImpl` (`Modules/logic-api/Sources/Config/NetworkConfig.swift`).
 
 * WalletKit's sign-in sheet for issuers (`ASWebAuthenticationSession`, used unless `OpenId4VciConfiguration` is given
   an `authorizationFlowHandler`) is not ephemeral, so it shares Safari's cookies: an issuer can recognise the browser

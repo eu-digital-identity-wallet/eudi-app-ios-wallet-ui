@@ -38,12 +38,15 @@ struct StubDocument: DocClaimsDecodable {
   var credentialPolicy: MdocDataModel18013.CredentialPolicy
   var ageOverXX: [Int: Bool]
 
-  /// A PID named "Document `id`" whose status list URI ends with `id`.
+  /// A PID named "Document `id`" whose status list URI ends with `id`. It has expired unless told
+  /// otherwise, so that the re-issuance worker finds it due.
   static func make(
     id: String,
     hasStatusList: Bool = true,
     displayName: String? = nil,
-    docType: String = "eu.europa.ec.eudi.pid.1"
+    docType: String = "eu.europa.ec.eudi.pid.1",
+    validUntil: Date? = .distantPast,
+    credentialsUsageCounts: MdocDataModel18013.CredentialsUsageCounts? = nil
   ) -> any DocClaimsDecodable {
     StubDocument(
       id: id,
@@ -52,7 +55,9 @@ struct StubDocument: DocClaimsDecodable {
       docType: docType,
       docClaims: [],
       docDataFormat: .cbor,
+      validUntil: validUntil,
       statusList: hasStatusList ? MdocDataModel18013.StatusList(idx: 0, uri: "https://status.example/\(id)") : nil,
+      credentialsUsageCounts: credentialsUsageCounts,
       credentialPolicy: .rotateUse,
       ageOverXX: [:]
     )

@@ -480,10 +480,17 @@ struct WalletKitConfigImpl: WalletKitConfig {
 }
 
 private extension WalletKitConfigImpl {
+  /// The certificate `name`, or `nil` when the app does not hold it or it cannot be read. A debug build prints which
+  /// one is missing, as the wallet runs on without it and only its trust checks fail.
   func loadCertificate(_ name: String) -> Data? {
-    guard let url = Bundle.main.url(forResource: name, withExtension: "der") else {
+    do {
+      guard let url = Bundle.main.url(forResource: name, withExtension: "der") else {
+        throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: "\(name).der"])
+      }
+      return try Data(contentsOf: url)
+    } catch {
+      error.log()
       return nil
     }
-    return try? Data(contentsOf: url)
   }
 }

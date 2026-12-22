@@ -16,8 +16,15 @@
 import logic_business
 import EudiRQESUi
 
+public enum DocumentSignPartialState: Sendable {
+  case success
+  case failure(Error)
+}
+
 public protocol DocumentSignInteractor: Sendable {
-  func initiateSigning(url: URL) async
+  /// Hands the chosen file to the signing SDK. The access to the file stays open once the SDK has started, because the
+  /// SDK reads the file later, also when the user returns from the signing service, and does not say when it is done.
+  func initiateSigning(url: URL) async -> DocumentSignPartialState
 }
 
 final actor DocumentSignInteractorImpl: DocumentSignInteractor {
@@ -28,7 +35,11 @@ final actor DocumentSignInteractorImpl: DocumentSignInteractor {
     self.configLogic = configLogic
   }
 
-  func initiateSigning(url: URL) async {
+  func initiateSigning(url: URL) async -> DocumentSignPartialState {
+
+    guard url.startAccessingSecurityScopedResource() else {
+      return .failure(RuntimeError.genericError)
+    }
 
     let eudiRQESUi: EudiRQESUi
 
@@ -39,12 +50,19 @@ final actor DocumentSignInteractorImpl: DocumentSignInteractor {
     }
 
     guard let controller = await UIApplication.shared.topViewController() else {
-      return
+      url.stopAccessingSecurityScopedResource()
+      return .failure(RuntimeError.genericError)
     }
 
-    try? await eudiRQESUi.initiate(
-      on: controller,
-      fileUrl: url
-    )
+    do {
+      try await eudiRQESUi.initiate(
+        on: controller,
+        fileUrl: url
+      )
+      return .success
+    } catch {
+      url.stopAccessingSecurityScopedResource()
+      return .failure(error)
+    }
   }
 }

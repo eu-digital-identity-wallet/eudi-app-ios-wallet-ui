@@ -362,11 +362,11 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
 
     var subTitle: LocalizableStringKey {
       if documentName.isEmpty {
-        return .scopedIssuanceSuccessDeferredCaptionDocName([documentName])
-      } else if !documentName.isEmpty, !issuerName.isEmpty {
-        return .scopedIssuanceSuccessDeferredCaptionDocNameAndIssuer([documentName, issuerName])
-      } else {
         return .scopedIssuanceSuccessDeferredCaption
+      } else if issuerName.isEmpty {
+        return .scopedIssuanceSuccessDeferredCaptionDocName([documentName])
+      } else {
+        return .scopedIssuanceSuccessDeferredCaptionDocNameAndIssuer([documentName, issuerName])
       }
     }
 

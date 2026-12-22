@@ -14,6 +14,4 @@
  * governing permissions and limitations under the Licence.
  */
 
-public protocol Routable: Sendable {
-  var log: String { get }
-}
+public protocol Routable: Sendable {}

@@ -28,17 +28,20 @@ final class NetworkSessionProviderImpl: NetworkSessionProvider {
 
   let urlSession: URLSession
 
-  init() {
-    self.urlSession = URLSession(configuration: Self.makeConfiguration())
+  init(networkConfig: NetworkConfig) {
+    self.urlSession = URLSession(configuration: Self.makeConfiguration(networkConfig: networkConfig))
   }
 
-  /// An ephemeral configuration that neither stores nor sends cookies and keeps no response cache.
-  static func makeConfiguration() -> URLSessionConfiguration {
+  /// An ephemeral configuration that neither stores nor sends cookies, keeps no response cache and ends a request at
+  /// the time limits of `networkConfig`.
+  static func makeConfiguration(networkConfig: NetworkConfig) -> URLSessionConfiguration {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.httpCookieStorage = nil
     configuration.httpCookieAcceptPolicy = .never
     configuration.httpShouldSetCookies = false
     configuration.urlCache = nil
+    configuration.timeoutIntervalForRequest = networkConfig.requestTimeout
+    configuration.timeoutIntervalForResource = networkConfig.resourceTimeout
     return configuration
   }
 }

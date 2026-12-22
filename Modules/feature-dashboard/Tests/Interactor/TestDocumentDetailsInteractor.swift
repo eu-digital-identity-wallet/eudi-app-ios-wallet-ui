@@ -238,7 +238,7 @@ final class TestDocumentDetailsInteractor: EudiTest {
     switch result {
     case .success(_, let issuerDocumentDetailsCard, _, _, _):
       XCTAssertNotNil(issuerDocumentDetailsCard)
-      XCTAssertEqual(issuerDocumentDetailsCard?.dateText, .documentDetailsExpiresOn([""]))
+      XCTAssertNil(issuerDocumentDetailsCard?.dateText)
       XCTAssertEqual(
         issuerDocumentDetailsCard?.expandedMessageText,
         .documentDetailsIssuerCardIssuedMessageText

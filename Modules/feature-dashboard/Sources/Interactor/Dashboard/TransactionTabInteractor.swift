@@ -24,6 +24,7 @@ public enum TransactionsPartialState: Sendable {
     minStartDate: Date,
     maxEndDate: Date
   )
+  case noTransactions
   case failure(Error)
 }
 
@@ -83,10 +84,16 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
       return lastRead.state
     }
 
-    let transactions: FilterableList? = try await fetchFilteredTransactions()
+    let transactions: FilterableList
 
-    guard let transactions = transactions else {
+    do {
+      transactions = try await fetchFilteredTransactions()
+    } catch {
       return .failure(WalletCoreError.unableToFetchTransactionLog)
+    }
+
+    guard !transactions.items.isEmpty else {
+      return .noTransactions
     }
 
     let state = TransactionsPartialState.success(
@@ -172,7 +179,7 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
   func onFilterChangeState() -> AsyncStream<TransactionFiltersPartialState> {
     return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
       self.filtersStateAsync = continuation
-      Task {
+      let task = Task {
         for await state in filterValidator.getFilterResultStream() {
           switch state {
           case .success(let filterResult):
@@ -195,6 +202,9 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
             continuation.finish()
           }
         }
+      }
+      continuation.onTermination = { _ in
+        task.cancel()
       }
     }
   }
@@ -365,18 +375,8 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     )
   }
 
-  private func fetchFilteredTransactions() async throws -> FilterableList? {
-    let transactions: [TransactionLogDomain]
-
-    do {
-      transactions = try await self.walletKitController.fetchTransactionLogs()
-    } catch {
-      return nil
-    }
-
-    guard !transactions.isEmpty else {
-      return nil
-    }
+  private func fetchFilteredTransactions() async throws -> FilterableList {
+    let transactions = try await self.walletKitController.fetchTransactionLogs()
 
     let filterableItems: [FilterableItem] = transactions.compactMap { transaction in
 
@@ -397,7 +397,7 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
       )
     }
 
-    return !filterableItems.isEmpty ? FilterableList(items: filterableItems) : nil
+    return FilterableList(items: filterableItems)
   }
 
   private func filterUISection(filters: Filters) -> [FilterUISection] {

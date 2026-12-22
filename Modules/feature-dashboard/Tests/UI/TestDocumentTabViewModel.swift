@@ -260,6 +260,123 @@ final class TestDocumentTabViewModel: EudiTest {
     XCTAssertTrue(viewModel.isDeleteDeferredModalShowing)
     XCTAssertEqual(viewModel.viewState.pendingDeletionDocument?.id, "a")
   }
+
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheDeletionFails_ThenShowsTheErrorAndTryAgainDeletesTheSameDocument() async {
+    // Given
+    let viewModel = makeViewModel()
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any()))
+        .thenReturn(.failure(WalletCoreError.unableFetchDocument), .success)
+    }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+
+    // When
+    viewModel.deleteDeferredDocument()
+    await waitUntil { viewModel.viewState.error != nil }
+
+    // Then
+    XCTAssertFalse(viewModel.viewState.isLoading)
+    XCTAssertEqual(
+      viewModel.viewState.error?.description,
+      .custom(WalletCoreError.unableFetchDocument.errorMessage)
+    )
+
+    // When
+    viewModel.viewState.error?.action?()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+    verify(interactor, times(2)).deleteDeferredDocument(with: "a")
+  }
+
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheErrorIsClosed_ThenTheListIsReadAgain() async {
+    // Given
+    let viewModel = makeViewModel()
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any())).thenReturn(.failure(WalletCoreError.unableFetchDocument))
+    }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await waitUntil { viewModel.viewState.error != nil }
+
+    // When
+    viewModel.viewState.error?.cancelAction()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+    verify(interactor, times(1)).deleteDeferredDocument(with: any())
+    verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
+  }
+
+  @MainActor
+  func testOnDisappear_WhenADeletionErrorIsShown_ThenItIsGoneOnReturn() async {
+    // Given
+    let viewModel = makeViewModel()
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any())).thenReturn(.failure(WalletCoreError.unableFetchDocument))
+    }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await waitUntil { viewModel.viewState.error != nil }
+
+    // When
+    viewModel.onDisappear()
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+  }
+
+  @MainActor
+  func testDeinit_WhenADeletionErrorIsShown_ThenTheTabDoesNotStayInMemory() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any())).thenReturn(.failure(WalletCoreError.unableFetchDocument))
+    }
+    var viewModel: DocumentTabViewModel<MockRouterHost>? = makeViewModel()
+    viewModel?.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel?.deleteDeferredDocument()
+    await waitUntil { viewModel?.viewState.error != nil }
+    XCTAssertNotNil(viewModel?.viewState.error)
+    weak let releasedViewModel = viewModel
+
+    // When
+    viewModel = nil
+    await waitUntil { releasedViewModel == nil }
+
+    // Then
+    XCTAssertNil(releasedViewModel)
+  }
+
+  @MainActor
+  func testDeinit_WhenTheTabIsGone_ThenNeitherItNorItsInteractorStaysInMemory() async {
+    // Given
+    var tabInteractor: DocumentTabInteractorImpl? = DocumentTabInteractorImpl(
+      walletKitController: MockWalletKitController(),
+      prefsController: MockPrefsController(),
+      filterValidator: FilterValidatorImpl(),
+      configLogic: MockConfigLogic()
+    )
+    var viewModel = tabInteractor.map {
+      DocumentTabViewModel(router: MockRouterHost(), interactor: $0, onUpdateToolbar: { _, _ in })
+    }
+    weak let releasedInteractor = tabInteractor
+    weak let releasedViewModel = viewModel
+    try? await Task.sleep(seconds: 0.1)
+
+    // When
+    tabInteractor = nil
+    viewModel = nil
+    await waitUntil { releasedInteractor == nil }
+
+    // Then
+    XCTAssertNil(viewModel)
+    XCTAssertNil(releasedViewModel)
+    XCTAssertNil(releasedInteractor)
+  }
 }
 
 private extension TestDocumentTabViewModel {

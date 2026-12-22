@@ -74,7 +74,8 @@ final class TransactionDetailsViewModel<Router: RouterHost>: ViewModel<Router, T
           isLoading: false,
           error: .init(
             description: .custom(error.errorMessage),
-            cancelAction: self.router.pop()
+            cancelAction: self.router.pop(),
+            action: { self.onRetry() }
           )
         )
       }
@@ -156,6 +157,10 @@ final class TransactionDetailsViewModel<Router: RouterHost>: ViewModel<Router, T
 
   func pop() {
     router.popTo(with: .featureDashboardModule(.dashboard))
+  }
+
+  private func onRetry() {
+    Task { await getTransactionDetails() }
   }
 
   private func dismissError() {

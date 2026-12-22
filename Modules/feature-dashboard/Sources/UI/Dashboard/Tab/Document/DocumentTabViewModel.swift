@@ -28,6 +28,7 @@ struct DocumentTabState: ViewState {
   let pendingDeletionDocument: DocumentTabUIModel?
   let highlightedDocumentIds: Set<String>
   let hasDefaultFilters: Bool
+  let error: ContentErrorView.Config?
 
   var pendingDocumentTitle: String {
     pendingDeletionDocument?.value.title ?? ""
@@ -65,6 +66,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   @ObservationIgnored
+  private var filtersTask: Task<Void, Never>?
+  @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
   @ObservationIgnored
   private var didApplyFilters = false
@@ -88,12 +91,17 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
         lifecycle: .tabNotActivePaused,
         pendingDeletionDocument: nil,
         highlightedDocumentIds: [],
-        hasDefaultFilters: true
+        hasDefaultFilters: true,
+        error: nil
       )
     )
 
     subscribeToSearch()
     onFiltersChangeState()
+  }
+
+  deinit {
+    filtersTask?.cancel()
   }
 
   func onAppear() {
@@ -104,7 +112,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
   func onDisappear() {
     isOnScreen = false
-    self.setState { $0.copy(lifecycle: .tabNotActivePaused) }
+    self.setState { $0.copy(lifecycle: .tabNotActivePaused).copy(error: nil) }
   }
 
   func fetch() {
@@ -199,21 +207,47 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
       return
     }
 
-    setState { $0.copy(isLoading: true).copy(pendingDeletionDocument: nil) }
+    setState { $0.copy(pendingDeletionDocument: nil) }
+    deleteDeferredDocument(with: document.value.id)
+  }
+
+  private func deleteDeferredDocument(with documentId: String) {
+
+    setState { $0.copy(isLoading: true).copy(error: nil) }
 
     Task {
 
-      let state = await interactor.deleteDeferredDocument(with: document.value.id)
+      let state = await interactor.deleteDeferredDocument(with: documentId)
 
       switch state {
       case .success:
         fetch()
       case .noDocuments:
         router.popTo(with: .featureStartupModule(.startup))
-      case .failure:
-        setState { $0.copy(isLoading: false) }
+      case .failure(let error):
+        showDeletionError(error, documentId: documentId)
       }
     }
+  }
+
+  private func showDeletionError(_ error: Error, documentId: String) {
+    let onDismiss: () -> Void = { [weak self] in self?.dismissError() }
+    setState {
+      $0.copy(
+        isLoading: false,
+        error: .init(
+          description: .custom(error.errorMessage),
+          cancelAction: onDismiss(),
+          action: { [weak self] in self?.deleteDeferredDocument(with: documentId) }
+        )
+      )
+    }
+  }
+
+  /// Reads the list again: the document may be gone although its deletion failed.
+  private func dismissError() {
+    setState { $0.copy(error: nil) }
+    fetch()
   }
 
   func onAdd() {
@@ -263,30 +297,34 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   private func onFiltersChangeState() {
-    Task {
+    filtersTask = Task { [weak self, interactor] in
       for await state in await interactor.onFilterChangeState() {
-        switch state {
-        case .filterApplyResult(let documents, let filterSections, let hasDefaultFilters):
-          setState {
-            $0.copy(
-              isLoading: false,
-              documents: documents,
-              filterUIModel: filterSections,
-              hasDefaultFilters: hasDefaultFilters
-            )
-          }
-          closeDeletionDialogIfNoLongerDeferred(in: documents)
-          highlightIssuedDocuments(in: documents)
-          updateToolBar()
-        case .filterUpdateResult(let filterSections):
-          setState {
-            $0.copy(
-              filterUIModel: filterSections
-            )
-          }
-        case .cancelled: break
-        }
+        self?.onFiltersChanged(state)
       }
+    }
+  }
+
+  private func onFiltersChanged(_ state: DocumentFiltersPartialState) {
+    switch state {
+    case .filterApplyResult(let documents, let filterSections, let hasDefaultFilters):
+      setState {
+        $0.copy(
+          isLoading: false,
+          documents: documents,
+          filterUIModel: filterSections,
+          hasDefaultFilters: hasDefaultFilters
+        )
+      }
+      closeDeletionDialogIfNoLongerDeferred(in: documents)
+      highlightIssuedDocuments(in: documents)
+      updateToolBar()
+    case .filterUpdateResult(let filterSections):
+      setState {
+        $0.copy(
+          filterUIModel: filterSections
+        )
+      }
+    case .cancelled: break
     }
   }
 

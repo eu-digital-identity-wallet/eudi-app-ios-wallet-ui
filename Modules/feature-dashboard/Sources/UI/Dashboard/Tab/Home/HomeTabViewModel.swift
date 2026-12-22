@@ -32,6 +32,9 @@ final class HomeTabViewModel<Router: RouterHost>: ViewModel<Router, HomeTabState
   @ObservationIgnored
   private let onUpdateToolbar: (ToolBarContent, LocalizableStringKey) -> Void
 
+  @ObservationIgnored
+  private var shareTask: Task<Void, Never>?
+
   var isAuthenticateAlertShowing: Bool = false
   var isAuthenticateModalShowing: Bool = false
   var isSignDocumentAlertShowing: Bool = false
@@ -99,9 +102,15 @@ final class HomeTabViewModel<Router: RouterHost>: ViewModel<Router, HomeTabState
   }
 
   func onShare() {
-    Task {
+
+    guard shareTask == nil else { return }
+
+    shareTask = Task { [weak self, interactor] in
 
       let state = await interactor.getBleAvailability()
+
+      guard let self else { return }
+      defer { shareTask = nil }
 
       switch state {
       case .available:
@@ -113,10 +122,8 @@ final class HomeTabViewModel<Router: RouterHost>: ViewModel<Router, HomeTabState
             )
           )
         )
-      case .noPermission, .disabled:
+      case .noPermission, .disabled, .unavailable:
         self.toggleBleModal()
-      default:
-        break
       }
     }
   }

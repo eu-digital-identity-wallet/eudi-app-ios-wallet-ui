@@ -160,6 +160,93 @@ final class TestIssuanceCancellation: EudiTest {
     XCTAssertFalse(viewModel.viewState.isLoading)
     XCTAssertNil(viewModel.viewState.error)
   }
+
+  @MainActor
+  func testOfferCodeDisappearance_WhenIssuing_ThenCancelsAndIgnoresSuccess() async {
+    // Given
+    let issuance = RecordingIssuance()
+    let unexpectedNavigation = expectation(description: "The issuance that was left navigated")
+    unexpectedNavigation.isInverted = true
+    let router = MockRouterHost()
+    stub(router) { mock in
+      when(mock.push(with: any())).then { _ in unexpectedNavigation.fulfill() }
+    }
+    let viewModel = OfferCodeViewModel(
+      router: router,
+      interactor: StubDocumentOfferInteractor(issuance: issuance),
+      config: makeCodeConfig()
+    )
+
+    // When
+    viewModel.codeInput = "1234"
+    await fulfillment(of: [issuance.started], timeout: 5)
+    viewModel.onDisappear()
+    issuance.finish()
+
+    // Then
+    await fulfillment(of: [issuance.cancelled], timeout: 2)
+    await fulfillment(of: [unexpectedNavigation], timeout: 0.5)
+    XCTAssertFalse(viewModel.viewState.isLoading)
+    XCTAssertNil(viewModel.viewState.error)
+  }
+
+  @MainActor
+  func testOfferCodeDisappearance_WhenDynamicIssuanceReturnsLate_ThenClearsAndStopsSession() async {
+    // Given
+    let issuance = RecordingIssuance()
+    let presentation = RecordingDynamicIssuanceSession()
+    let viewModel = OfferCodeViewModel(
+      router: PreviewRouter(),
+      interactor: StubDocumentOfferInteractor(issuance: issuance, issueResult: .dynamicIssuance(presentation.session)),
+      config: makeCodeConfig()
+    )
+
+    // When
+    viewModel.codeInput = "1234"
+    await fulfillment(of: [issuance.started], timeout: 5)
+    viewModel.onDisappear()
+    issuance.finish()
+
+    // Then
+    await fulfillment(of: [presentation.stopped], timeout: 2)
+    presentation.assertClearedAndStopped()
+  }
+
+  @MainActor
+  func testOfferCode_WhenAnotherCodeIsEnteredWhileIssuing_ThenIssuesOnce() async {
+    // Given
+    let issuance = RecordingIssuance()
+    let secondIssuance = expectation(description: "A second issuance started")
+    secondIssuance.expectedFulfillmentCount = 2
+    secondIssuance.isInverted = true
+    let viewModel = OfferCodeViewModel(
+      router: PreviewRouter(),
+      interactor: StubDocumentOfferInteractor(issuance: issuance, issueCalled: secondIssuance),
+      config: makeCodeConfig()
+    )
+
+    // When
+    viewModel.codeInput = "1234"
+    await fulfillment(of: [issuance.started], timeout: 5)
+    viewModel.codeInput = "5678"
+
+    // Then
+    await fulfillment(of: [secondIssuance], timeout: 1)
+    XCTAssertTrue(viewModel.viewState.isLoading)
+  }
+}
+
+private extension TestIssuanceCancellation {
+  func makeCodeConfig() -> IssuanceCodeUiConfig {
+    IssuanceCodeUiConfig(
+      offerUri: "offer",
+      issuerName: "Issuer",
+      txCodeLength: 4,
+      docOffers: [],
+      successNavigation: .push(.featureDashboardModule(.dashboard)),
+      navigationCancelType: .pop
+    )
+  }
 }
 
 private struct RecordingIssuance: Sendable {
@@ -184,6 +271,7 @@ private struct RecordingIssuance: Sendable {
 private struct StubDocumentOfferInteractor: DocumentOfferInteractor {
   let issuance: RecordingIssuance
   var issueResult: OfferResultPartialState = .success(.featureDashboardModule(.dashboard))
+  var issueCalled: XCTestExpectation?
 
   func processOfferRequest(with uri: String) async -> OfferRequestPartialState {
     .failure(WalletCoreError.unableToIssueAndStore)
@@ -196,6 +284,7 @@ private struct StubDocumentOfferInteractor: DocumentOfferInteractor {
     successNavigation: UIConfig.TwoWayNavigationType,
     txCodeValue: String?
   ) async -> OfferResultPartialState {
+    issueCalled?.fulfill()
     await issuance.run()
     return issueResult
   }

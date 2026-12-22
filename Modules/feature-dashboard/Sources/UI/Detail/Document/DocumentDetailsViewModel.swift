@@ -209,7 +209,20 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
           }
         }
         self.showBookmarkAlert = true
-      } catch {}
+      } catch {
+        self.setState {
+          $0.copy(
+            error: .init(
+              description: .custom(error.errorMessage),
+              cancelAction: self.setState { $0.copy(error: nil) },
+              action: {
+                self.setState { $0.copy(error: nil) }
+                self.saveBookmark(identifier)
+              }
+            )
+          )
+        }
+      }
     }
   }
 

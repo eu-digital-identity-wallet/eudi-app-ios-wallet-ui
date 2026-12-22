@@ -36,6 +36,7 @@ final class LogicIDPModule: Assembly {
 
     container.register(RequestAuthorizationInteractor.self) { r in
       RequestAuthorizationInteractorImpl(
+        walletKitController: r.force(WalletKitController.self),
         dcApiHandler: r.force(DcApiHandler.self),
         configUiLogic: r.force(ConfigUiLogic.self),
         prefsController: r.force(PrefsController.self)
@@ -54,6 +55,7 @@ extension LogicIDPModule {
   }
 }
 
+@MainActor
 final class DocumentProviderDIContainer {
   static let shared = DocumentProviderDIContainer()
 

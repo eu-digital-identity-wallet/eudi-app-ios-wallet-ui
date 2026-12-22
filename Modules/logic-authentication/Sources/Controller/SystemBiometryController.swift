@@ -104,6 +104,8 @@ final actor SystemBiometryControllerImpl: SystemBiometryController {
         throw SystemBiometryError.biometricError
       }
       try onSuccess(evaluationContext)
+    } catch let error as LAError {
+      throw error.toSystemBiometryError(biometryType: context.biometryType)
     } catch {
       throw SystemBiometryError.biometricError
     }
@@ -129,6 +131,8 @@ final actor SystemBiometryControllerImpl: SystemBiometryController {
           } else {
             throw SystemBiometryError.noFingerprintEnrolled
           }
+        case LAError.biometryLockout.rawValue:
+          throw SystemBiometryError.biometryLockedOut
         default:
           throw SystemBiometryError.biometricError
         }

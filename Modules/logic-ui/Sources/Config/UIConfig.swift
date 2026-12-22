@@ -18,6 +18,7 @@ import Foundation
 import logic_resources
 
 public protocol UIConfigType: Sendable {
+  /// What the analytics providers learn about the screen: only fixed facts, as in `AppRouteModule.info`.
   var log: String { get }
 }
 
@@ -52,9 +53,9 @@ public extension UIConfig {
     public var key: String {
       return switch self {
       case .popTo(let appRoute):
-        "pop to \(appRoute)"
+        "pop to \(appRoute.info.key)"
       case .push(let appRoute):
-        "push to \(appRoute)"
+        "push to \(appRoute.info.key)"
       }
     }
   }
@@ -67,9 +68,9 @@ public extension UIConfig {
     public var key: String {
       return switch self {
       case .popTo(let appRoute):
-        "pop to \(appRoute)"
+        "pop to \(appRoute.info.key)"
       case .push(let appRoute):
-        "push to \(appRoute)"
+        "push to \(appRoute.info.key)"
       case .pop:
         "pop back"
       }
@@ -86,11 +87,11 @@ public extension UIConfig {
     public var type: String {
       return switch self {
       case .pop(let screen, _):
-        "pop to \(screen)"
+        "pop to \(screen.info.key)"
       case .push(let screen):
-        "push to \(screen)"
-      case .deepLink(let link, _):
-        "open \(link)"
+        "push to \(screen.info.key)"
+      case .deepLink:
+        "open link"
       case .none:
         "none"
       }
@@ -106,7 +107,7 @@ public extension UIConfig {
     public let navigationCancelType: ThreeWayNavigationType
 
     public var log: String {
-      return "arguments: '\(arguments.values.joined(separator: ","))" +
+      return "arguments: \(arguments.keys.sorted().joined(separator: ","))" +
       " onSuccessNav: \(navigationSuccessType.key)" +
       " onCancelNav: \(navigationCancelType.key)"
     }

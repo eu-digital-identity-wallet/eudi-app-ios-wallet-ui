@@ -111,6 +111,16 @@ private struct DocumentTabViewContainer: View {
   @MainActor
   @ViewBuilder
   private func content() -> some View {
+    if let error = state.error {
+      ContentErrorView(config: error)
+    } else {
+      documents()
+    }
+  }
+
+  @MainActor
+  @ViewBuilder
+  private func documents() -> some View {
     VStack {
       if state.documents.isEmpty && !searchQuery.isEmpty {
         ContentUnavailableView(
@@ -187,7 +197,8 @@ private struct DocumentTabViewContainer: View {
     lifecycle: .active,
     pendingDeletionDocument: nil,
     highlightedDocumentIds: [],
-    hasDefaultFilters: false
+    hasDefaultFilters: false,
+    error: nil
   )
   DocumentTabViewContainer(
     state: state,

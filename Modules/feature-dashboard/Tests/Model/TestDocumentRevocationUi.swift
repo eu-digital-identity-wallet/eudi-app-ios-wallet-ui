@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import SwiftUI
 @testable import logic_core
 @testable import logic_resources
 @testable import logic_test
@@ -170,6 +171,49 @@ final class TestDocumentRevocationUi: EudiTest {
       URL(string: "https://issuer.example/logo.png")
     )
   }
+
+  func testTransformToDocumentTabUi_WhenABlockedDocumentHasExpired_ThenTheBlockIsShown() {
+    // Given
+    let expired = Constants.createEuPidModel(validUntil: Date.now.addingTimeInterval(-1))
+    let blocks: [(DocumentRevocationStatus?, LocalizableStringKey)] = [
+      (.revoked, .revoked), (.suspended, .suspended), (nil, .expired)
+    ]
+
+    for (status, expected) in blocks {
+      // When
+      let model = expired.transformToDocumentTabUi(
+        categories: [:],
+        revocationStatus: status,
+        documentIsLowOnCredentials: true,
+        issuerLogoOrigins: Self.noOrigins
+      )
+
+      // Then
+      XCTAssertEqual(model.listItem.supportingText, expected)
+      XCTAssertEqual(Self.trailingColor(model), Theme.shared.color.red)
+    }
+  }
+
+  func testTransformToDocumentTabUi_WhenTheValidityEndsLaterToday_ThenItHasNotExpired() {
+    // When
+    let ended = Constants.createEuPidModel(validUntil: Date.now.addingTimeInterval(-1))
+      .transformToDocumentTabUi(categories: [:], revocationStatus: nil, issuerLogoOrigins: Self.noOrigins)
+    let ending = Constants.createEuPidModel(validUntil: Date.now.addingTimeInterval(60))
+      .transformToDocumentTabUi(categories: [:], revocationStatus: nil, issuerLogoOrigins: Self.noOrigins)
+
+    // Then
+    XCTAssertTrue(ended.value.hasExpired)
+    XCTAssertFalse(ending.value.hasExpired)
+  }
+
+  func testTransformToIssuerDetailsCardDataUi_WhenTheDocumentHasNoEndOfValidity_ThenTheCardShowsNoDate() {
+    // When
+    let card = Constants.createEuPidModel()
+      .transformToIssuerDetailsCardDataUi(revocationStatus: nil, issuerLogoOrigins: Self.noOrigins)
+
+    // Then
+    XCTAssertNil(card.dateText)
+  }
 }
 
 private extension TestDocumentRevocationUi {
@@ -179,5 +223,10 @@ private extension TestDocumentRevocationUi {
   static func listRowLogo(_ model: DocumentTabUIModel) -> URL? {
     guard case .remoteImage(let url, _) = model.listItem.leadingContent else { return nil }
     return url
+  }
+
+  static func trailingColor(_ model: DocumentTabUIModel) -> Color? {
+    guard case .textWithIcon(_, let color, _) = model.listItem.trailingContent else { return nil }
+    return color
   }
 }

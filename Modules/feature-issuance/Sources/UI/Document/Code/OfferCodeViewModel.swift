@@ -48,6 +48,9 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
   private let interactor: DocumentOfferInteractor
 
   @ObservationIgnored
+  private var issuanceTask: Task<Void, Never>?
+
+  @ObservationIgnored
   private var debouncedCodeInput = CurrentValueSubject<String, Never>("")
 
   init(
@@ -134,8 +137,24 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
     )
   }
 
+  func onDisappear() {
+    guard let issuanceTask else { return }
+    issuanceTask.cancel()
+    self.issuanceTask = nil
+    setState { $0.copy(isLoading: false).copy(error: nil) }
+  }
+
   private func onIssueDocuments() {
-    Task {
+
+    guard issuanceTask == nil else { return }
+
+    issuanceTask = Task { [weak self] in
+      guard let self, !Task.isCancelled else { return }
+      defer {
+        if !Task.isCancelled {
+          issuanceTask = nil
+        }
+      }
 
       codeIsFocused = false
       setState { $0.copy(isLoading: true).copy(error: nil) }
@@ -150,6 +169,13 @@ final class OfferCodeViewModel<Router: RouterHost>: ViewModel<Router, OfferCodeV
         successNavigation: config.successNavigation,
         txCodeValue: codeInput
       )
+
+      guard !Task.isCancelled else {
+        if case .dynamicIssuance(let session) = state {
+          await session.stopPresentation()
+        }
+        return
+      }
 
       switch state {
       case .success(let route):

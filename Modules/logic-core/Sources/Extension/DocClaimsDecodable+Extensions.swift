@@ -48,13 +48,7 @@ public extension DocClaimsDecodable {
     guard let value = expiryDateValue else {
       return false
     }
-    let order = Calendar.current.compare(value, to: Date.now, toGranularity: .day)
-    switch order {
-    case .orderedAscending:
-      return true
-    default:
-      return false
-    }
+    return value < Date.now
   }
 
   func getBearersName() -> (first: String, last: String)? {

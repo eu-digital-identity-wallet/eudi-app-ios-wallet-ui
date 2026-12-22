@@ -121,7 +121,7 @@ public extension DocClaimsDecodable {
     let issuanceDate = self.createdAt.formattedForDocumentDetails()
     let expirationDate = self.getExpiryDate(parser: {
       Locale.current.localizedDateTime(date: $0, uiFormatter: "dd MMM yyyy")
-    }) ?? ""
+    })
     if revocationStatus == .suspended {
       documentState = .suspended
     } else if revocationStatus != nil {

@@ -84,7 +84,7 @@ final actor TransactionDetailsInteractorImpl: TransactionDetailsInteractor {
     do {
       let transaction = try await walletController.fetchTransactionLog(with: transactionId)
       let actions: [TransactionLogDomain] = if case .presentation = transaction {
-        (try? await walletController.fetchPresentationActions(parentPresentationId: transactionId)) ?? []
+        try await walletController.fetchPresentationActions(parentPresentationId: transactionId)
       } else {
         []
       }
@@ -127,7 +127,7 @@ final actor TransactionDetailsInteractorImpl: TransactionDetailsInteractor {
       guard case .presentation(let presentation) = try await walletController.fetchTransactionLog(with: transactionId) else {
         return .failure(error: WalletCoreError.unableToFetchTransactionLog)
       }
-      let actions = (try? await walletController.fetchPresentationActions(parentPresentationId: transactionId)) ?? []
+      let actions = try await walletController.fetchPresentationActions(parentPresentationId: transactionId)
       return .success(ui: presentation.toActionHistoryUiModel(action: action, actions: actions))
     } catch {
       return .failure(error: error)

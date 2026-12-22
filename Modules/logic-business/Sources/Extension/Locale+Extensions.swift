@@ -27,11 +27,13 @@ public extension Locale {
     "dd/MM/yyyy"
   ]
 
+  /// Reads the formats above as they are written, whatever calendar and clock the device uses.
+  private static let serviceDateLocale = Locale(identifier: "en_US_POSIX")
+
+  /// The language is read without the dependency container, which belongs to the main actor, because dates are formatted
+  /// on other actors too. `PrefsControllerImpl` holds no state.
   var userSelectedLocale: Locale {
-    guard let identifier = DIGraph.shared.resolver.resolve(PrefsController.self)?.getUserLocale() else {
-      return Locale.current
-    }
-    return Locale(identifier: identifier)
+    Locale(identifier: PrefsControllerImpl().getUserLocale())
   }
 
   var systemLanguageCode: String? {
@@ -72,17 +74,19 @@ public extension Locale {
     date: Date,
     uiFormatter: String
   ) -> String {
-    let parseDateFormatter = DateFormatter()
-    parseDateFormatter.dateFormat = uiFormatter
-    return parseDateFormatter.string(from: date)
+    let dateFormatter = DateFormatter()
+    dateFormatter.dateFormat = uiFormatter
+    dateFormatter.locale = userSelectedLocale
+    return dateFormatter.string(from: date)
   }
 
   func parseDate(
     date: String,
     formatters: [String] = serviceDateFormatters
   ) -> Date? {
+    let parseDateFormatter = DateFormatter()
+    parseDateFormatter.locale = Self.serviceDateLocale
     for formatter in formatters {
-      let parseDateFormatter = DateFormatter()
       parseDateFormatter.dateFormat = formatter
       if let normalDate = parseDateFormatter.date(from: date) {
         return normalDate
@@ -96,16 +100,7 @@ public extension Locale {
     uiFormatter: DateFormatter,
     formatters: [String] = serviceDateFormatters
   ) -> String {
-    var current: Date?
-    for formatter in formatters {
-      let parseDateFormatter = DateFormatter()
-      parseDateFormatter.dateFormat = formatter
-      if let normalDate = parseDateFormatter.date(from: date) {
-        current = normalDate
-        break
-      }
-    }
-    guard let parsedDate = current else {
+    guard let parsedDate = parseDate(date: date, formatters: formatters) else {
       return date
     }
     return uiFormatter.string(from: parsedDate)

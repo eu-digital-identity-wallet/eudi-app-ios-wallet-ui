@@ -28,18 +28,12 @@ final actor HomeTabInteractorImpl: HomeTabInteractor {
   private let walletKitController: WalletKitController
   private let reachabilityController: ReachabilityController
 
-  private let sendableAnyCancellable: SendableAnyCancellable = .init()
-
   init(
     walletKitController: WalletKitController,
     reachabilityController: ReachabilityController
   ) {
     self.walletKitController = walletKitController
     self.reachabilityController = reachabilityController
-  }
-
-  deinit {
-    sendableAnyCancellable.cancel()
   }
 
   func fetchUsername() async -> String {
@@ -52,11 +46,7 @@ final actor HomeTabInteractorImpl: HomeTabInteractor {
   }
 
   func getBleAvailability() async -> Reachability.BleAvailibity {
-    return await withCheckedContinuation { cont in
-      reachabilityController.getBleAvailibity()
-        .sink { cont.resume(returning: $0)}
-        .store(in: &sendableAnyCancellable.cancellables)
-    }
+    await reachabilityController.getBleAvailibity()
   }
 
   func openBleSettings() async {

@@ -30,6 +30,7 @@ protocol NetworkRequest: Sendable {
   var method: NetworkMethod { get }
   var path: String { get }
   var host: String { get }
+  /// Sent with the request, for example an API key. A header the app sets itself is replaced.
   var additionalHeaders: [String: String] { get }
   var body: Data? { get }
 }

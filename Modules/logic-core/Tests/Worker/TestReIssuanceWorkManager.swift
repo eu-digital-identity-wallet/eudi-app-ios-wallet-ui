@@ -121,6 +121,52 @@ final class TestReIssuanceWorkManager: EudiTest {
     verify(walletKitController, never()).reIssueDocument(identifier: any(), isBackgroundOperation: any())
   }
 
+  func testCheckReIssuance_WhenDocumentsHaveNoExpiryDate_ThenOnlyTheOneWithoutCredentialsIsReIssued() async throws {
+    // Given
+    let documents = [
+      StubDocument.make(id: "unlimited", validUntil: nil),
+      StubDocument.make(
+        id: "unused",
+        validUntil: nil,
+        credentialsUsageCounts: try CredentialsUsageCounts(total: 1, remaining: 1)
+      ),
+      StubDocument.make(
+        id: "exhausted",
+        validUntil: nil,
+        credentialsUsageCounts: try CredentialsUsageCounts(total: 1, remaining: 0)
+      )
+    ]
+    stub(walletKitController) { mock in
+      when(mock.fetchRevokedDocumentStatuses()).thenReturn([:])
+      when(mock.fetchIssuedDocuments()).thenReturn(documents)
+    }
+
+    // When
+    try await workManager.checkReIssuance()
+
+    // Then
+    verify(walletKitController).reIssueDocument(identifier: equal(to: "exhausted"), isBackgroundOperation: equal(to: true))
+    verify(walletKitController).reIssueDocument(identifier: any(), isBackgroundOperation: any())
+  }
+
+  func testCheckReIssuance_WhenDocumentsHaveAnExpiryDate_ThenOnlyTheOneThatExpiresSoonIsReIssued() async throws {
+    // Given
+    stub(walletKitController) { mock in
+      when(mock.fetchRevokedDocumentStatuses()).thenReturn([:])
+      when(mock.fetchIssuedDocuments()).thenReturn([
+        StubDocument.make(id: "expired", validUntil: .distantPast),
+        StubDocument.make(id: "valid", validUntil: .distantFuture)
+      ])
+    }
+
+    // When
+    try await workManager.checkReIssuance()
+
+    // Then
+    verify(walletKitController).reIssueDocument(identifier: equal(to: "expired"), isBackgroundOperation: equal(to: true))
+    verify(walletKitController).reIssueDocument(identifier: any(), isBackgroundOperation: any())
+  }
+
   func testCheckReIssuance_WhenTheRevocationRecordsCannotBeRead_ThenReIssuesNothing() async {
     // Given
     stub(walletKitController) { mock in
