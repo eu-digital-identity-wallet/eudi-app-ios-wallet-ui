@@ -67,7 +67,8 @@ extension Constants {
   static func createEuPidModel(
     credentialsUsageCounts: CredentialsUsageCounts? = nil,
     issuerLogo: String? = nil,
-    credentialIssuerIdentifier: String? = nil
+    credentialIssuerIdentifier: String? = nil,
+    validUntil: Date? = nil
   ) -> any DocClaimsDecodable {
     return TestMdocModel(
       id: euPidModelId,
@@ -98,7 +99,7 @@ extension Constants {
       ],
       docDataFormat: .cbor,
       validFrom: nil,
-      validUntil: nil,
+      validUntil: validUntil,
       statusList: nil,
       secureAreaName: nil,
       credentialsUsageCounts: credentialsUsageCounts,

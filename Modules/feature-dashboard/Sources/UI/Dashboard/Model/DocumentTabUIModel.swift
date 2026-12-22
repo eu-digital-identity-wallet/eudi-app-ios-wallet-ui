@@ -141,22 +141,20 @@ extension DocClaimsDecodable {
     _ state: DocumentTabUIModel.Value.State,
     _ expiresAt: String?
   ) -> LocalizableStringKey? {
-    if hasExpired {
+    switch state {
+    case .revoked:
+      return .revoked
+    case .suspended:
+      return .suspended
+    case .issued where hasExpired:
       return .expired
-    } else {
-      switch state {
-      case .issued:
-        guard let expiresAt = expiry(expiresAt: expiresAt) else { return nil }
-        return .custom(expiresAt)
-      case .pending:
-        return .pending
-      case .failed:
-        return .issuanceFailed
-      case .revoked:
-        return .revoked
-      case .suspended:
-        return .suspended
-      }
+    case .issued:
+      guard let expiresAt = expiry(expiresAt: expiresAt) else { return nil }
+      return .custom(expiresAt)
+    case .pending:
+      return .pending
+    case .failed:
+      return .issuanceFailed
     }
   }
 
@@ -188,21 +186,17 @@ extension DocClaimsDecodable {
     _ state: DocumentTabUIModel.Value.State,
     documentIsLowOnCredentials: Bool
   ) -> Color {
-    if hasExpired {
-      return Theme.shared.color.red
-    }
-
-    if documentIsLowOnCredentials {
-      return Theme.shared.color.warning
-    }
-
     switch state {
+    case .failed, .revoked, .suspended:
+      return Theme.shared.color.red
+    case .issued where hasExpired:
+      return Theme.shared.color.red
+    case .issued where documentIsLowOnCredentials:
+      return Theme.shared.color.warning
     case .issued:
       return Theme.shared.color.accent
     case .pending:
       return Theme.shared.color.warning
-    case .failed, .revoked, .suspended:
-      return Theme.shared.color.red
     }
   }
 
