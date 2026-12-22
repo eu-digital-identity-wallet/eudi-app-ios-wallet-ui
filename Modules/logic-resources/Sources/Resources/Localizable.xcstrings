@@ -1754,7 +1754,15 @@
       }
     },
     "no" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        }
+      }
     },
     "no_results" : {
       "extractionState" : "manual",
@@ -5068,7 +5076,15 @@
       }
     },
     "yes" : {
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
