@@ -909,7 +909,6 @@ final actor WalletKitControllerImpl: WalletKitController {
   func getScopedDocuments() async -> ScopedDocumentsResult {
 
     let issuersConfig = walletKitConfig.issuersConfig
-    // Read once, so that every issuer's documents are named in the same language.
     let uiCulture = Locale.current.systemLanguageCode
 
     return await withTaskGroup(of: Result<[ScopedDocument], Error>.self) { group in

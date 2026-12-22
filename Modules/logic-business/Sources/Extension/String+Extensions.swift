@@ -192,3 +192,15 @@ public extension String {
     }
   }
 }
+
+public extension String {
+
+  /// The language of this language tag, without its region or script and lowercased: `en` for `en`, `en-US`,
+  /// `en_US` and `EN-us`, `zh` for `zh-Hant-TW`. `nil` when the tag names no language.
+  ///
+  /// `Locale` does the parsing, as wallet-kit's own lookup does, so a tag written with either separator and in any
+  /// case reaches the same language.
+  var languageCode: String? {
+    Locale(identifier: self).language.languageCode?.identifier
+  }
+}

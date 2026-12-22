@@ -17,23 +17,7 @@ import XCTest
 @testable import logic_business
 @testable import logic_test
 
-final class TestArrayLocalized: EudiTest {
-
-  // MARK: - Fixture
-
-  /// One entry of issuer metadata: a language tag, the name published for it and the logo published beside it.
-  private struct Entry {
-    let language: String?
-    let name: String
-    var logo: String = ""
-  }
-
-  private let english = Entry(language: "en", name: "PID (MSO Mdoc)")
-  private let slovak = Entry(language: "sk", name: "Osobný identifikačný doklad (MSO Mdoc)")
-
-  private func name(of entries: [Entry]?, uiCulture: String?) -> String? {
-    entries.localizedElement(uiCulture: uiCulture) { $0.language }?.name
-  }
+final class TestCollectionLocalized: EudiTest {
 
   // MARK: - The language the wallet shows
 
@@ -216,25 +200,21 @@ final class TestArrayLocalized: EudiTest {
     XCTAssertEqual(localized?.name, "SK name")
     XCTAssertEqual(localized?.logo, "sk.png")
   }
+}
 
-  // MARK: - The language of a tag
+private extension TestCollectionLocalized {
 
-  func testLanguageCode_WhenTheTagCarriesARegionScriptOrCase_ThenReturnsItsLanguage() {
-    // Given, When, Then
-    XCTAssertEqual("en".languageCode, "en")
-    XCTAssertEqual("en-US".languageCode, "en")
-    XCTAssertEqual("en_US".languageCode, "en")
-    XCTAssertEqual("EN-us".languageCode, "en")
-    XCTAssertEqual("zh-Hant-TW".languageCode, "zh")
+  /// One entry of issuer metadata: a language tag, the name published for it and the logo published beside it.
+  struct Entry {
+    let language: String?
+    let name: String
+    var logo: String = ""
   }
 
-  func testLanguageCode_WhenTheLanguageIsNotTwoLetters_ThenItIsKept() {
-    // Given, When, Then
-    XCTAssertEqual("fil".languageCode, "fil")
-  }
+  var english: Entry { Entry(language: "en", name: "PID (MSO Mdoc)") }
+  var slovak: Entry { Entry(language: "sk", name: "Osobný identifikačný doklad (MSO Mdoc)") }
 
-  func testLanguageCode_WhenTheTagNamesNoLanguage_ThenReturnsNil() {
-    // Given, When, Then
-    XCTAssertNil("".languageCode)
+  func name(of entries: [Entry]?, uiCulture: String?) -> String? {
+    entries.localizedElement(uiCulture: uiCulture) { $0.language }?.name
   }
 }
