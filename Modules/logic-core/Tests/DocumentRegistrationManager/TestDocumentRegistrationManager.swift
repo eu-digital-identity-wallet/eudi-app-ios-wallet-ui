@@ -97,17 +97,85 @@ final class TestDocumentRegistrationManager: EudiTest {
     // Then
     XCTAssertNil(mismatched)
   }
+
+  func testNeedsWrite_WhenTheStoreHoldsTheSameMdocRegistration_ThenItIsNotWrittenAgain() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("IdentityDocumentServices needs iOS 26") }
+
+    // Given
+    let registration = try XCTUnwrap(descriptor(type: "eu.europa.ec.eudi.pid.1", isSDJWT: false).registration)
+    let registered = descriptor(type: "eu.europa.ec.eudi.pid.1", isSDJWT: false).registration
+
+    // When
+    let isWriteNeeded = DocumentRegistrationManagerImpl.needsWrite(registration, registered: registered)
+
+    // Then
+    XCTAssertFalse(isWriteNeeded)
+  }
+
+  func testNeedsWrite_WhenTheMdocIsNewOrItsTypeOrExpiryChanged_ThenItIsWritten() throws {
+    guard #available(iOS 26.0, *) else { throw XCTSkip("IdentityDocumentServices needs iOS 26") }
+
+    // Given
+    let registration = try XCTUnwrap(descriptor(type: "eu.europa.ec.eudi.pid.1", isSDJWT: false).registration)
+    let otherType = try XCTUnwrap(descriptor(type: "eu.europa.ec.eudi.ehic.1", isSDJWT: false).registration)
+    let otherExpiry = try XCTUnwrap(
+      descriptor(
+        type: "eu.europa.ec.eudi.pid.1",
+        isSDJWT: false,
+        invalidationDate: Date(timeIntervalSince1970: 0)
+      ).registration
+    )
+
+    // When
+    let isWriteNeeded = [nil, otherType, otherExpiry].map { registered in
+      DocumentRegistrationManagerImpl.needsWrite(registration, registered: registered)
+    }
+
+    // Then
+    XCTAssertEqual(isWriteNeeded, [true, true, true])
+  }
+
+  func testNeedsWrite_WhenTheDocumentIsAnSdJwt_ThenOnlyAChangeOfFormatTypeOrExpiryIsWritten() throws {
+    guard #available(iOS 27.3, *) else { throw XCTSkip("Verifiable credential registration needs iOS 27.3") }
+
+    // Given
+    let registration = try XCTUnwrap(descriptor(type: "urn:eudi:pid:1", isSDJWT: true).registration)
+    let same = try XCTUnwrap(descriptor(type: "urn:eudi:pid:1", isSDJWT: true).registration)
+    let mdoc = try XCTUnwrap(descriptor(type: "eu.europa.ec.eudi.pid.1", isSDJWT: false).registration)
+    let otherType = try XCTUnwrap(descriptor(type: "urn:eudi:pid:de:1", isSDJWT: true).registration)
+    let otherExpiry = try XCTUnwrap(
+      descriptor(
+        type: "urn:eudi:pid:1",
+        isSDJWT: true,
+        invalidationDate: Date(timeIntervalSince1970: 0)
+      ).registration
+    )
+
+    // When
+    let isWriteNeeded = [same, mdoc, otherType, otherExpiry].map { registered in
+      DocumentRegistrationManagerImpl.needsWrite(registration, registered: registered)
+    }
+    let isMdocWriteNeeded = DocumentRegistrationManagerImpl.needsWrite(mdoc, registered: registration)
+
+    // Then
+    XCTAssertEqual(isWriteNeeded, [false, true, true, true])
+    XCTAssertTrue(isMdocWriteNeeded)
+  }
 }
 
 @available(iOS 26.0, *)
 private extension TestDocumentRegistrationManager {
 
-  func descriptor(type: String, isSDJWT: Bool) -> RegistrationDescriptor {
+  func descriptor(
+    type: String,
+    isSDJWT: Bool,
+    invalidationDate: Date? = nil
+  ) -> RegistrationDescriptor {
     RegistrationDescriptor(
       documentIdentifier: "id",
       documentType: type,
       isSDJWT: isSDJWT,
-      invalidationDate: nil
+      invalidationDate: invalidationDate
     )
   }
 }

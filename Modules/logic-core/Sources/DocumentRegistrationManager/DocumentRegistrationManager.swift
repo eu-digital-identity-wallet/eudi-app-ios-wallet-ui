@@ -86,7 +86,12 @@ final actor DocumentRegistrationManagerImpl: DocumentRegistrationManager {
       uniquingKeysWith: { first, _ in first }
     )
 
-    for registration in registrations where needsWrite(registration, registered: registered[registration.documentIdentifier]) {
+    for registration in registrations {
+      let isWriteNeeded = Self.needsWrite(
+        registration,
+        registered: registered[registration.documentIdentifier]
+      )
+      guard isWriteNeeded else { continue }
       try? await store.addRegistration(registration)
     }
   }
@@ -106,7 +111,7 @@ final actor DocumentRegistrationManagerImpl: DocumentRegistrationManager {
 
   /// The store holds one registration per identifier, so a document that changed its type, its format or its expiry
   /// is written again. A registration of a kind this build cannot read is replaced rather than kept.
-  private func needsWrite(
+  static func needsWrite(
     _ registration: any IdentityDocumentRegistration,
     registered: (any IdentityDocumentRegistration)?
   ) -> Bool {
