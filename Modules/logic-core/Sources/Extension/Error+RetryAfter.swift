@@ -15,18 +15,20 @@
  */
 import Foundation
 import EudiWalletKit
-import enum OpenID4VCI.PostError
+import enum OpenID4VCI.CredentialIssuerMetadataError
 import enum OpenID4VCI.FetchError
+import enum OpenID4VCI.PostError
+import enum OpenID4VCI.ValidationError
 import struct OpenID4VCI.NetworkFailure
 
 extension Error {
 
   /// How long an issuer that answered 429 asked the wallet to wait, from the `Retry-After` header: delta-seconds as
   /// sent, an HTTP-date converted to the time left. nil when the answer wasn't a 429 or carried no such header, which
-  /// is also what an issuer that rate-limits without saying for how long gives.
-  /// A `WalletError` is looked through, so a 429 WalletKit wrapped still gives its value up. The value is read as the
-  /// issuer sent it; whether it is sane, and how long is too long to honour, is for the caller to decide
-  /// (`DeferredIssuanceSchedule.cappedRetryAfter`).
+  /// is also what an issuer that rate-limits without saying for how long gives. A `WalletError` is looked through, so a
+  /// 429 WalletKit wrapped still gives its value up, and so are the errors OpenID4VCI wraps a 429 in when it reads the
+  /// issuer's or the authorization server's metadata. The value is read as the issuer sent it; whether it is sane, and
+  /// how long is too long to honour, is for the caller to decide (`DeferredIssuanceSchedule.cappedRetryAfter`).
   var retryAfter: TimeInterval? {
 
     if let postError = self as? PostError,
@@ -40,6 +42,16 @@ extension Error {
     }
 
     if let networkFailure = self as? NetworkFailure {
+      return networkFailure.retryAfter
+    }
+
+    if let metadataError = self as? CredentialIssuerMetadataError,
+       case .unableToFetchCredentialIssuerMetadata(let cause) = metadataError {
+      return cause.retryAfter
+    }
+
+    if let validationError = self as? ValidationError,
+       case .networkError(let networkFailure) = validationError {
       return networkFailure.retryAfter
     }
 

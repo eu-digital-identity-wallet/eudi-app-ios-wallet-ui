@@ -15,8 +15,10 @@
  */
 import XCTest
 import EudiWalletKit
-import enum OpenID4VCI.PostError
+import enum OpenID4VCI.CredentialIssuerMetadataError
 import enum OpenID4VCI.FetchError
+import enum OpenID4VCI.PostError
+import enum OpenID4VCI.ValidationError
 import struct OpenID4VCI.NetworkFailure
 @testable import logic_core
 @testable import logic_test
@@ -77,6 +79,24 @@ final class TestErrorRetryAfter: EudiTest {
     XCTAssertEqual(error.retryAfter, 45)
   }
 
+  func testRetryAfter_WhenTheIssuerRateLimitsItsMetadata_ThenGivesTheSecondsItAsked() {
+    // Given
+    let issuerMetadata: any Error = WalletError(
+      description: "",
+      code: .issuerMetadataResolutionFailed,
+      innerError: CredentialIssuerMetadataError.unableToFetchCredentialIssuerMetadata(
+        cause: FetchError.tooManyRequests(endpoint, retryAfter: 60, nil)
+      )
+    )
+    let serverMetadata: any Error = ValidationError.networkError(
+      NetworkFailure(stage: .GET, url: endpoint, statusCode: 429, retryAfter: 75)
+    )
+
+    // Then
+    XCTAssertEqual(issuerMetadata.retryAfter, 60)
+    XCTAssertEqual(serverMetadata.retryAfter, 75)
+  }
+
   func testRetryAfter_WhenTheWrappedErrorIsNotARateLimit_ThenGivesNothing() {
     // Given
     let error: any Error = WalletError(
@@ -95,6 +115,8 @@ final class TestErrorRetryAfter: EudiTest {
       PostError.invalidStatusCode(endpoint, 503, nil),
       PostError.requestError(404, URLError(.cannotParseResponse)),
       FetchError.networkError(URLError(.timedOut)),
+      CredentialIssuerMetadataError.missingSignedMetadata,
+      ValidationError.error(reason: ""),
       URLError(.notConnectedToInternet),
       WalletCoreError.unableFetchDocument
     ]

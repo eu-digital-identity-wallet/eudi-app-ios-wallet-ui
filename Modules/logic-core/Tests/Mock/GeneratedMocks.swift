@@ -7182,8 +7182,10 @@ import enum OpenID4VCI.CredentialIssuerMetadataError
 import Cuckoo
 import Foundation
 import EudiWalletKit
-import enum OpenID4VCI.PostError
+import enum OpenID4VCI.CredentialIssuerMetadataError
 import enum OpenID4VCI.FetchError
+import enum OpenID4VCI.PostError
+import enum OpenID4VCI.ValidationError
 import struct OpenID4VCI.NetworkFailure
 @testable import logic_business
 @testable import logic_core

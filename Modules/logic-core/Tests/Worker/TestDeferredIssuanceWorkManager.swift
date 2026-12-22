@@ -153,6 +153,20 @@ final class TestDeferredIssuanceWorkManager: EudiTest {
     XCTAssertEqual(stored?.nextAttemptAt, startDate.addingTimeInterval(45))
   }
 
+  func testCheck_WhenTheIssuerRateLimitsTheRequest_ThenAsksAgainOnlyAfterItsRetryAfter() async {
+    // Given
+    await givenDeferred(["a"], entries: [entry("a", dueIn: -10)])
+    stubRequest { _ in throw PostError.tooManyRequests(nil, retryAfter: 600, nil) }
+
+    // When
+    await workManager.checkDeferredDocuments()
+
+    // Then
+    let stored = await storage.entries["a"]
+    XCTAssertEqual(stored?.state, .pending)
+    XCTAssertEqual(stored?.nextAttemptAt, startDate.addingTimeInterval(600))
+  }
+
   func testCheck_WhenTheIssuerRefuses_ThenKeepsAskingAfterTheFailureRetryDelay() async {
     // Given
     await givenDeferred(["a"], entries: [entry("a", dueIn: -10)])
