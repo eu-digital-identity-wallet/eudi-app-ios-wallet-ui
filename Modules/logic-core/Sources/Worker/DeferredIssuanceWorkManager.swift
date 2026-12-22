@@ -187,7 +187,7 @@ final actor DeferredIssuanceWorkManagerImpl: DeferredIssuanceWorkManager {
         guard !Task.isCancelled else { break }
         guard await isStillDeferred(entry.identifier) else { continue }
         let failure = DeferredRequestFailure(error)
-        let next = schedule.after(failure, of: entry, at: now())
+        let next = schedule.after(failure, of: entry, at: now(), retryAfter: error.retryAfter)
         do {
           try await storageController.update(next)
         } catch {

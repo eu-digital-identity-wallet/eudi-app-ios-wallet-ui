@@ -271,9 +271,9 @@ private extension ClaimPathElement {
 }
 
 extension Array where Element == MultiLangString {
+  /// The content published for the language the wallet shows, or the first content published.
   var localizedContent: String? {
-    let language = Locale.current.systemLanguageCode?.lowercased()
-    return first { $0.lang.languageSubtag == language }?.content ?? first?.content
+    localizedElement(uiCulture: Locale.current.systemLanguageCode) { $0.lang }?.content
   }
 }
 
@@ -281,9 +281,5 @@ private extension String {
   var nonBlankValue: String? {
     let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.isEmpty ? nil : self
-  }
-
-  var languageSubtag: String {
-    components(separatedBy: "-").first?.lowercased() ?? lowercased()
   }
 }

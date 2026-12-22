@@ -21,13 +21,18 @@ import logic_storage
 /// `initialPollingDelaySeconds` when it sends none, with no lower or upper limit. An interval of 0 or less counts as none:
 /// OpenID4VCI reports a "still pending" answer without one as 0. An interval the issuer has just sent is waited with
 /// `issuerIntervalMargin` on top; a fallback is waited as it is.
-/// A failed request is asked again after `failureRetryDelaySeconds` or the issuer's last interval, whichever is longer,
-/// for as long as the document is deferred.
+/// A failed request is asked again after `failureRetryDelaySeconds`, the issuer's last interval, or the `Retry-After`
+/// of a 429, whichever is longest, for as long as the document is deferred.
 struct DeferredIssuanceSchedule: Sendable {
 
   /// Added to an interval the issuer has just sent: an issuer that rounds the time left down would
   /// otherwise be asked a moment too early, answer "still pending" and make the wallet wait a whole interval again.
   static let issuerIntervalMargin: TimeInterval = 1
+
+  /// The longest a `Retry-After` is honoured. An issuer asking for more than a day is answered with a day: the header
+  /// is the issuer's to set, so a wrong or hostile value would otherwise park a document for as long as it liked, and
+  /// a day is already far beyond any back-off a rate limit calls for.
+  static let maximumRetryAfter: TimeInterval = 24 * 60 * 60
 
   let config: DeferredIssuanceConfig
 
@@ -35,6 +40,12 @@ struct DeferredIssuanceSchedule: Sendable {
   static func validInterval(_ interval: TimeInterval?) -> TimeInterval? {
     guard let interval, interval.isFinite, interval > 0 else { return nil }
     return interval
+  }
+
+  /// A `Retry-After` as it is waited: valid like an interval, and never longer than `maximumRetryAfter`.
+  static func cappedRetryAfter(_ retryAfter: TimeInterval?) -> TimeInterval? {
+    guard let retryAfter = validInterval(retryAfter) else { return nil }
+    return min(retryAfter, maximumRetryAfter)
   }
 
   func wait(interval: TimeInterval?) -> TimeInterval {
@@ -92,10 +103,17 @@ struct DeferredIssuanceSchedule: Sendable {
   }
 
   /// An issuer that can't be trusted marks the entry untrusted, a transaction the issuer no longer knows marks it
-  /// failed; neither is asked again. Any other failure asks again after `failureWait` or the issuer's last interval,
-  /// whichever is longer, and keeps that interval for the answers to come. A failure of the wallet itself restores the
-  /// entry as it was before the request, and the caller waits `failureWait` in memory.
-  func after(_ failure: DeferredRequestFailure, of entry: DeferredIssuance, at date: Date) -> DeferredIssuance {
+  /// failed; neither is asked again. Any other failure asks again after `failureWait`, the issuer's last interval, or
+  /// `retryAfter`, whichever is longest, and keeps that interval for the answers to come. A failure of the wallet
+  /// itself restores the entry as it was before the request, and the caller waits `failureWait` in memory.
+  /// - Parameter retryAfter: What a rate-limited issuer asked the wallet to wait (`Error.retryAfter`), waited no
+  ///   longer than `maximumRetryAfter`. Only a request that is asked again reads it; the verdicts ignore it.
+  func after(
+    _ failure: DeferredRequestFailure,
+    of entry: DeferredIssuance,
+    at date: Date,
+    retryAfter: TimeInterval? = nil
+  ) -> DeferredIssuance {
     switch failure {
     case .untrusted:
       DeferredIssuance(
@@ -116,7 +134,13 @@ struct DeferredIssuanceSchedule: Sendable {
     case .transient:
       DeferredIssuance(
         identifier: entry.identifier,
-        nextAttemptAt: date.addingTimeInterval(max(failureWait, Self.validInterval(entry.interval) ?? 0)),
+        nextAttemptAt: date.addingTimeInterval(
+          max(
+            failureWait,
+            Self.validInterval(entry.interval) ?? 0,
+            Self.cappedRetryAfter(retryAfter) ?? 0
+          )
+        ),
         interval: entry.interval
       )
     }

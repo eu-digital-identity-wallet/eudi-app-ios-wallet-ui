@@ -291,6 +291,86 @@ final class TestDeferredIssuanceSchedule: EudiTest {
     }
   }
 
+  func testAfter_WhenTheIssuerAskedToWaitLongerThanTheFailureRetryDelay_ThenWaitsWhatItAsked() {
+    // Given
+    let entry = DeferredIssuance(identifier: "pid", nextAttemptAt: now, interval: 10)
+
+    // When
+    let next = schedule.after(.transient, of: entry, at: now, retryAfter: 600)
+
+    // Then
+    XCTAssertEqual(next.nextAttemptAt, now.addingTimeInterval(600))
+    XCTAssertEqual(next.interval, 10)
+    XCTAssertEqual(next.state, .pending)
+  }
+
+  func testAfter_WhenTheIssuerAskedToWaitLessThanTheOtherWaits_ThenWaitsTheLongestOfThem() {
+    // Given
+    struct Expected {
+      let interval: TimeInterval?
+      let retryAfter: TimeInterval?
+      let wait: TimeInterval
+    }
+    let expectedWaits: [Expected] = [
+      Expected(interval: nil, retryAfter: 5, wait: 30),
+      Expected(interval: nil, retryAfter: nil, wait: 30),
+      Expected(interval: 120, retryAfter: 5, wait: 120),
+      Expected(interval: 10, retryAfter: 300, wait: 300),
+      Expected(interval: 300, retryAfter: 120, wait: 300)
+    ]
+
+    for expected in expectedWaits {
+      let entry = DeferredIssuance(identifier: "pid", nextAttemptAt: now, interval: expected.interval)
+
+      // When
+      let next = schedule.after(.transient, of: entry, at: now, retryAfter: expected.retryAfter)
+
+      // Then
+      XCTAssertEqual(
+        next.nextAttemptAt,
+        now.addingTimeInterval(expected.wait),
+        "interval \(String(describing: expected.interval)), retryAfter \(String(describing: expected.retryAfter))"
+      )
+    }
+  }
+
+  func testAfter_WhenTheIssuerAskedToWaitAbsurdlyLong_ThenWaitsNoLongerThanTheCap() {
+    // Given
+    let entry = DeferredIssuance(identifier: "pid", nextAttemptAt: now)
+
+    // When
+    let next = schedule.after(.transient, of: entry, at: now, retryAfter: 999_999_999)
+
+    // Then
+    XCTAssertEqual(next.nextAttemptAt, now.addingTimeInterval(DeferredIssuanceSchedule.maximumRetryAfter))
+  }
+
+  func testAfter_WhenTheIssuerAskedToWaitNothingOrNonsense_ThenFallsBackToTheOtherWaits() {
+    // Given
+    let entry = DeferredIssuance(identifier: "pid", nextAttemptAt: now)
+
+    // Then
+    for retryAfter: TimeInterval? in [nil, 0, -1, .infinity, .nan] {
+      let next = schedule.after(.transient, of: entry, at: now, retryAfter: retryAfter)
+      XCTAssertEqual(
+        next.nextAttemptAt,
+        now.addingTimeInterval(30),
+        "\(String(describing: retryAfter))"
+      )
+    }
+  }
+
+  func testAfter_WhenTheIssuerAskedToWaitButTheVerdictIsFinal_ThenTheWaitIsIgnored() {
+    // Given
+    let entry = DeferredIssuance(identifier: "pid", nextAttemptAt: now, interval: 10)
+
+    // Then
+    for failure: DeferredRequestFailure in [.untrusted, .expired, .local] {
+      let next = schedule.after(failure, of: entry, at: now, retryAfter: 600)
+      XCTAssertEqual(next.nextAttemptAt, entry.nextAttemptAt, "\(failure)")
+    }
+  }
+
   func testAfter_WhenTheWalletItselfFails_ThenLeavesTheEntryAsItWas() {
     // Given
     let entry = DeferredIssuance(identifier: "pid", nextAttemptAt: now, interval: 60)

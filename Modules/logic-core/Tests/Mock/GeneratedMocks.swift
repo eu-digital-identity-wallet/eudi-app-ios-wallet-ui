@@ -1464,6 +1464,15 @@ import Security
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-business/Sources/Extension/Collection+Localized.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_business
+@testable import logic_core
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-business/Sources/Extension/ConfigLogic+Extensions.swift'
 
 import Cuckoo
@@ -6951,6 +6960,7 @@ public class SessionCoordinatorHolderStub:SessionCoordinatorHolder, @unchecked S
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/DocumentRegistrationManager/DocumentRegistrationManager.swift'
 
 import Cuckoo
+import EudiWalletKit
 import Foundation
 import IdentityDocumentServices
 @testable import logic_business
@@ -7120,6 +7130,7 @@ import Cuckoo
 
 import Cuckoo
 import SwiftUI
+import MdocDataModel18013
 import logic_resources
 @testable import logic_business
 @testable import logic_core
@@ -7161,6 +7172,21 @@ import MdocSecurity18013
 import enum OpenID4VP.ValidationError
 import enum OpenID4VCI.WRPRCError
 import enum OpenID4VCI.CredentialIssuerMetadataError
+@testable import logic_business
+@testable import logic_core
+
+
+
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Extension/Error+RetryAfter.swift'
+
+import Cuckoo
+import Foundation
+import EudiWalletKit
+import enum OpenID4VCI.CredentialIssuerMetadataError
+import enum OpenID4VCI.FetchError
+import enum OpenID4VCI.PostError
+import enum OpenID4VCI.ValidationError
+import struct OpenID4VCI.NetworkFailure
 @testable import logic_business
 @testable import logic_core
 

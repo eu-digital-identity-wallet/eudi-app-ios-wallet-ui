@@ -15,6 +15,7 @@
  */
 import Foundation
 import MdocDataModel18013
+import logic_business
 
 extension TrustMarkResource.Text {
 
@@ -23,21 +24,13 @@ extension TrustMarkResource.Text {
       .filter { !$0.value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
       .sorted { $0.key < $1.key }
 
-    let userLanguage = userLanguageCode.flatMap { Self.languageCode(of: $0) }
+    let userLanguage = userLanguageCode?.languageCode
 
     let match = translations.first { translation in
       guard let userLanguage else { return false }
-      return Self.languageCode(of: translation.key) == userLanguage
+      return translation.key.languageCode == userLanguage
     }
 
     return (match ?? translations.first)?.value
-  }
-
-  private static func languageCode(of tag: String) -> String? {
-    let identifier = tag.replacingOccurrences(of: "_", with: "-")
-    guard let code = Locale(identifier: identifier).language.languageCode?.identifier, !code.isEmpty else {
-      return nil
-    }
-    return code.lowercased()
   }
 }

@@ -1453,6 +1453,14 @@ import Security
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-business/Sources/Extension/Collection+Localized.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_business
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-business/Sources/Extension/ConfigLogic+Extensions.swift'
 
 import Cuckoo

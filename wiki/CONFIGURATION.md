@@ -286,6 +286,12 @@ whose signer chain is not trusted is refused and not stored, and the issuance en
 context in either trust source cannot be validated, so under `.enforce` it is refused even when
 its issuer is legitimate. Map every doc type the wallet issues before enforcing.
 
+`sdJwtMetadataKeyIssuers` lists, per doc type, the issuers allowed to sign an SD-JWT with a key published
+in their own JWT VC Issuer Metadata instead of an `x5c` chain, which no trusted list can check. It is
+empty here: both development PID issuers send an `x5c` chain, so the signer is checked. An issuer that
+sends none is refused under `.enforce` and only logged under `.warning`. See GO_LIVE
+[Trust Store](GO_LIVE.md#trust-store).
+
 The app enforces signer trust for the PID only and warns for every other
 attestation: those doc types, apart from the mDL that the static fallback maps by default, have no
 verification context, so enforcing them would refuse every EAA. `revocationPolicy: .disabled` turns off PKIX revocation checks for the dev trust lists, as
@@ -556,7 +562,7 @@ production values for every config surface listed below.
 | Remote presentation ephemeral key handling | `WalletKitConfig.swift`, `WalletKitController.startSameDevicePresentation(deepLink:)` and `startCrossDevicePresentation(urlString:)`, WalletKit OpenID4VP integration | Ephemeral protocol key material must be generated per transaction, not reused across verifiers, and not persisted beyond the protocol flow. If WalletKit exposes a dedicated ephemeral key-storage option, configure it in the production integration and document the exact SDK API. |
 | Document issuance | `WalletKitConfig.swift` | Production credential policy, batch size, and reissuance thresholds. |
 | Revocation/status | `WalletKitConfig.swift` | Production status-check interval and failure behavior, and `workerStopTimeoutSeconds` (30 s): how long the factory reset waits for a background check under way before it gives up without deleting anything. |
-| Deferred issuance | `WalletKitConfig.swift` (`deferredIssuanceConfig`) | `initialPollingDelaySeconds` (5 s): the wait when the issuer sends no interval; `failureRetryDelaySeconds` (30 s): the shortest wait after a failed request, the issuer's last interval being waited when it is longer. Both must be above 0; agree them with the issuers' capacity. See [Deferred Issuance](GO_LIVE.md#deferred-issuance). |
+| Deferred issuance | `WalletKitConfig.swift` (`deferredIssuanceConfig`) | `initialPollingDelaySeconds` (5 s): the wait when the issuer sends no interval; `failureRetryDelaySeconds` (30 s): the shortest wait after a failed request, the issuer's last interval or a 429's `Retry-After` (at most a day) being waited when it is longer. Both must be above 0; agree them with the issuers' capacity. See [Deferred Issuance](GO_LIVE.md#deferred-issuance). |
 | Trust Mark | `WalletKitConfig.swift` (`trustMarkSource`) | Production Trust Mark resource URL, list of certified wallets URL, and the wallet's certification page URL. See [Trust Mark configuration](#trust-mark-configuration). |
 | RQES | `RQESConfig.swift` | Production QTSP/RSSP endpoint, TSA, client ID, redirect URI, hash policy, and logging policy. Do not hardcode production secrets. |
 | Deep links | `Wallet/Wallet.plist`, deep-link parsing code | Production URI schemes and strict validation. |
@@ -1176,7 +1182,27 @@ At startup it initializes `DocumentProviderDIContainer`, which assembles `LogicI
 
 In `Modules/logic-core/Sources/Controller/WalletKitController.swift`, documents are registered to `IdentityDocumentProviderRegistrationStore` (iOS 26+) through `DocumentRegistrationManager`.
 
-Only CBOR documents without a revocation record are registered (`document.docDataFormat == .cbor`), which controls what the extension can serve for Identity Document requests. While "Allow document requests from apps and websites (DC API)" is off in Settings (`Prefs.Key.offerDocumentsToApps`, on by default), nothing is registered.
+Every issued mdoc is registered, whatever its doc type, and a document with a revocation record is left out. An
+SD-JWT is registered through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS
+(`verifiableCredentialTypes`) and needs iOS 27.3; below that, and for any other `vct`, nothing is registered.
+Together this controls what the extension can serve for Identity Document requests. While "Allow document requests
+from apps and websites (DC API)" is off in Settings (`Prefs.Key.offerDocumentsToApps`, on by default), nothing is
+registered.
+
+This repository offers only its mdoc documents through the Digital Credentials API. Offering an SD-JWT needs three
+more things, none of which it includes:
+
+- The Verifiable Credential Provider capability on the App IDs of the main app and the extension, with regenerated
+  profiles.
+- `com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` in the entitlements
+  of both, since both write registrations. Enable the capability first: with the entitlement alone they do not sign.
+- An `OpenID4VPRawRequestScene` (iOS 27.3) in `DocumentProviderExtension`, with the code that shows the request and
+  answers it. The extension declares only an `ISO18013MobileDocumentRequestScene`, which serves mdoc requests.
+
+Add the entitlements only together with the scene: once they are there, iOS can accept the registration and offer an
+SD-JWT that the extension cannot present. Until then the wallet still writes the registration on iOS 27.3, and iOS
+rejects it because the app is not entitled to that document type. The user sees nothing and the mdoc registrations
+are not affected.
 
 The wallet registers while iOS reports its authorisation as `authorized` or `notDetermined`: iOS stays at `notDetermined` until the app's first registration, which is what authorises it. A user who turns the wallet off as a document provider (`notAuthorized`) gets no registrations.
 
@@ -1198,7 +1224,9 @@ revocation records cannot be read.
   provisioning profiles.
 - `SHARED_APP_GROUP_IDENTIFIER` is present for all extension configurations.
 - Main app and extension resolve to the same runtime keychain access group.
-- On iOS 26.0 and later, registered CBOR documents appear in the extension request flow.
+- On iOS 26.0 and later, registered mdoc documents appear in the extension request flow. Only a type the provider
+  entitlements declare can be asked for, so confirm the five declared types rather than the documents the wallet
+  happens to hold.
 - With the wallet closed, turn "Allow on Websites" off and back on in iOS Settings and verify a web request
   offers the document. Repeat with the wallet's own DC API switch off and check that no document is offered.
 - The extension asks for the PIN or biometrics before it shows a request, and again on Accept.

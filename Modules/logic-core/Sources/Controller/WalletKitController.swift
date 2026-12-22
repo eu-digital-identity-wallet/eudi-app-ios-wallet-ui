@@ -909,6 +909,7 @@ final actor WalletKitControllerImpl: WalletKitController {
   func getScopedDocuments() async -> ScopedDocumentsResult {
 
     let issuersConfig = walletKitConfig.issuersConfig
+    let uiCulture = Locale.current.systemLanguageCode
 
     return await withTaskGroup(of: Result<[ScopedDocument], Error>.self) { group in
       for (issuerName, orderedVciConfig) in issuersConfig {
@@ -921,7 +922,7 @@ final actor WalletKitControllerImpl: WalletKitController {
                 case .msoMdoc(let config):
                   let id = DocumentTypeIdentifier(rawValue: config.docType)
                   return ScopedDocument(
-                    name: config.credentialMetadata?.display.getName(fallback: credential.key.value) ?? credential.key.value,
+                    name: config.credentialMetadata?.display.getName(uiCulture: uiCulture, fallback: credential.key.value) ?? credential.key.value,
                     issuer: metadata.credentialIssuerIdentifier.url.host.ifNilOrEmpty { issuerName },
                     order: orderedVciConfig.order,
                     configId: credential.key.value,
@@ -933,7 +934,7 @@ final actor WalletKitControllerImpl: WalletKitController {
                   guard let vct = config.vct else { return nil }
                   let id = DocumentTypeIdentifier(rawValue: vct)
                   return ScopedDocument(
-                    name: config.credentialMetadata?.display.getName(fallback: credential.key.value) ?? credential.key.value,
+                    name: config.credentialMetadata?.display.getName(uiCulture: uiCulture, fallback: credential.key.value) ?? credential.key.value,
                     issuer: metadata.credentialIssuerIdentifier.url.host.ifNilOrEmpty { issuerName },
                     order: orderedVciConfig.order,
                     configId: credential.key.value,
@@ -1324,7 +1325,7 @@ extension WalletKitControllerImpl {
     try? FileManager.default.removeItem(at: url)
   }
 
-  /// Registers the issued CBOR documents for the Digital Credential API, leaving out every document with a
+  /// Registers the issued documents for the Digital Credential API, leaving out every document with a
   /// revocation record (revoked, suspended or unrecognised), as the Android wallet does. When the records cannot be
   /// read, or the user has turned the offering off, nothing is registered.
   /// Each process serializes its passes. After applying a snapshot, it rereads the shared state so a concurrent
@@ -1355,13 +1356,13 @@ extension WalletKitControllerImpl {
   private func registrationCandidates() async throws -> [RegistrationDescriptor] {
     let documents = try await documentStorageService.loadDocuments(status: .issued) ?? []
     return documents.compactMap { document -> RegistrationDescriptor? in
-      guard document.docDataFormat == .cbor,
-            let model = StorageManager.toCborMdocModel(doc: document, uiCulture: wallet.eudiWalletConfig.uiCulture) else {
+      guard let model = StorageManager.toClaimsModel(doc: document, uiCulture: wallet.eudiWalletConfig.uiCulture) else {
         return nil
       }
       return RegistrationDescriptor(
         documentIdentifier: model.id,
-        mobileDocumentType: model.docType,
+        documentType: model.docType,
+        isSDJWT: document.docDataFormat == .sdjwt,
         invalidationDate: model.validUntil
       )
     }

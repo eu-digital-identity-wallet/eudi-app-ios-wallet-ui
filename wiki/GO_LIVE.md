@@ -1054,7 +1054,23 @@ Current registration behavior:
   (`DocumentRegistrationManagerImpl.mayRegister(with:)`). Waiting for `authorized` meant a new install never
   registered, and websites reported "no eligible IDs". While `notDetermined` the store is touched only to register a
   document: reading its registrations in that state did not return on the simulator.
-* Only CBOR documents are registered (`document.docDataFormat == .cbor`).
+* Every issued mdoc is registered, whatever its doc type. iOS routes a request only for a type the provider
+  entitlements declare under
+  `com.apple.developer.identity-document-services.document-provider.mobile-document-types`, five of them here, so a
+  document of any other type is registered but never asked for. Narrowing the registrations to those five has not
+  been shown to be safe, so the wallet registers them all, as it has since it first supported the API.
+* An SD-JWT is registered through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS
+  (`verifiableCredentialTypes`) and needs iOS 27.3. Below iOS 27.3, and for any other `vct`, it describes none and
+  nothing is registered, which is what the wallet did for every SD-JWT before.
+* The reference app offers only its mdoc documents. Offering an SD-JWT also needs the
+  `com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` entitlement and the
+  Verifiable Credential Provider capability, each for both the main app and the extension, and an
+  `OpenID4VPRawRequestScene` (iOS 27.3) in the extension that shows the request and answers it. The reference app has
+  none of the three: its extension declares only an `ISO18013MobileDocumentRequestScene`. On iOS 27.3 the wallet
+  still writes the registration, and iOS rejects it because the app is not entitled to that document type; the user
+  sees nothing. Add the entitlements only together with the capability, since neither target can sign with an
+  entitlement its provisioning profile does not grant, and with the scene, since iOS could otherwise offer an SD-JWT
+  the extension cannot present.
 * When the user re-enables the wallet as a document provider in iOS Settings, the extension loads shared wallet
   documents and reconciles registrations through `performRegistrationUpdates()`. The same offering and
   eligibility checks apply while the main app is closed.
@@ -1105,7 +1121,7 @@ Current request handling:
 Production validation:
 
 * Install the signed production build on a supported iOS version.
-* Issue a supported CBOR document.
+* Issue a supported mdoc document.
 * Confirm the document is registered with the system.
 * Trigger a web presentment request.
 * Confirm the extension appears and can authorize or deny the request.
@@ -1135,6 +1151,11 @@ var staticRootCertificates: [Data] {
   ].compactMap { loadCertificate($0) }
 }
 ```
+
+Each development PID issuer sends an `x5c` chain whose signer is issued by one of these CAs: the Kotlin
+issuer (`dev.issuer-backend.eudiw.dev`) under `pidissuerca02_eu`, and the Python issuer
+(`ec.dev.issuer.eudiw.dev`) under `pidissuerca02_lu`. Both CA certificates carry the subject common name
+`PID Issuer CA 02` and differ only by country, so neither can be dropped as a duplicate of the other.
 
 The trusted lists are authenticated by their signer. `EtsiTrustSource` requires
 `loteSignerTrustAnchors`, and WalletKit accepts a list only when the first certificate of its `x5c`
@@ -1166,9 +1187,12 @@ A `customJwtSignatureVerifier` on `EtsiTrustSource` replaces this check; the ref
   for the PID only (`mDocPid` and `sdJwtPid`) and warns for every other attestation, because only the
   PID doc types are classified (`contextTypeMappings`): a doc type with no verification context
   cannot be validated, so enforcing it would refuse every issuance of it.
-* An SD-JWT whose header carries no `x5c` chain is not checked against the trusted lists, even under
-  `.enforce`. WalletKit takes the signing key from the issuer's published metadata by `kid` instead.
-  This holds for the SD-JWT PID as well.
+* An SD-JWT whose header carries no `x5c` chain cannot be checked against the trusted lists: WalletKit
+  takes the signing key from the issuer's published JWT VC Issuer Metadata by `kid` instead. Under
+  `.enforce` that path is refused unless the issuer is listed for that doc type in
+  `sdJwtMetadataKeyIssuers`, so an SD-JWT PID carrying no chain fails with `.trustError` and is not
+  stored; under `.warning` WalletKit only logs it. The reference app lists no issuer, because both
+  development PID issuers send an `x5c` chain (see [Trust Store](#trust-store)).
 * `requireSignedMetadata: true` requires signed issuer metadata and validates its signing
   certificate against the access-certificate list (`wrpacProviders`). It authenticates the metadata
   document, not the certificate that signs the issued documents, which is the `defaultPolicy` check.
@@ -1214,7 +1238,9 @@ Production guidance:
 * Keep the PID at `.enforce`. Classify every other doc type your trust framework covers and enforce
   it too, or record why it stays at `.warning`.
 * Confirm that every SD-JWT PID issuer sends an `x5c` chain, since only then is the signer checked
-  against the trusted lists.
+  against the trusted lists, and since the PID is at `.enforce` an SD-JWT PID without one is refused.
+  Listing the issuer in `sdJwtMetadataKeyIssuers` accepts its metadata keys instead and establishes no
+  trusted-list check, so fix the issuer rather than add the entry.
 * Keep `requireSignedMetadata` at `true`. Set `statusTrustPolicy` to `.enforce` once every doc type
   that carries a status list is classified in a trust source and its status-list signers
   validate against its status context; until then, the status check of an unclassified type fails.
@@ -1697,10 +1723,12 @@ Timing (`DeferredIssuanceSchedule`):
 How a failed request is handled (`DeferredRequestFailure`):
 
 * A failed request, a refusal by the issuer, an HTTP error, a lost connection or an answer WalletKit cannot read, is
-  asked again after `failureRetryDelaySeconds` or the issuer's last interval, whichever is longer, with no limit,
-  unless one of the cases below applies. The documents tab shows the document as "Issuance failed" until an answer
-  that it is still pending, or the credential, clears it. This is kept in memory only: after a new launch the document
-  shows as pending until a request fails again.
+  asked again after `failureRetryDelaySeconds`, the issuer's last interval or, when the issuer answered 429, its
+  `Retry-After`, whichever is longest, with no limit on how often, unless one of the cases below applies. A
+  `Retry-After` longer than a day is waited as a day (`DeferredIssuanceSchedule.maximumRetryAfter`), and a 429 does
+  not make WalletKit refresh the access token. The documents tab shows the document as "Issuance failed" until an
+  answer that it is still pending, or the credential, clears it. This is kept in memory only: after a new launch the
+  document shows as pending until a request fails again.
 * Issuer metadata that cannot be verified (unsigned or untrusted signed metadata) is asked again in the same way. It
   fails before the issuer is asked, and an unreachable trust list, a wrong device clock or stale signed metadata
   fail the same way as an untrusted issuer.
@@ -1738,11 +1766,11 @@ Production decisions:
 
 * Agree `initialPollingDelaySeconds` and `failureRetryDelaySeconds` with the issuers' capacity; both must be above 0,
   and short values increase the load on the deferred credential endpoint.
-* Confirm the issuers send an `interval` with deferred and pending answers.
+* Confirm the issuers send an `interval` with deferred and pending answers, and a `Retry-After` when they answer 429.
 * Decide how users are told about a deferred document that can no longer be issued; the reference app shows it as
   failed and leaves its deletion to the user.
-* Include deferred issuance in test plans: pending answers, issuance, failures, an untrusted issuer, an expired
-  access token, and deletion while a request is under way.
+* Include deferred issuance in test plans: pending answers, issuance, failures, a rate-limited (429) answer, an
+  untrusted issuer, an expired access token, and deletion while a request is under way.
 
 ## RQES Configuration
 
