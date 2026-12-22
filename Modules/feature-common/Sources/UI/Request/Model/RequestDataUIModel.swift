@@ -36,10 +36,6 @@ public struct RequestDataUiModel: Identifiable, Equatable, Sendable, Routable {
   /// a `multiple: true` query (none is chosen at first); nil for every other document, which is shared with its option.
   public let isChosen: Bool?
 
-  public var log: String {
-    "id: \(section.id), title: \(section.title)"
-  }
-
   public init(
     id: String = UUID().uuidString,
     section: PresentationListItemSection,

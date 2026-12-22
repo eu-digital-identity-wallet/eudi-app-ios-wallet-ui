@@ -13941,26 +13941,12 @@ public class MockRoutable: Routable, Cuckoo.ProtocolMock, @unchecked Sendable {
         cuckoo_manager.enableDefaultStubImplementation()
     }
 
-    public var log: String {
-        get {
-            return cuckoo_manager.getter(
-                "log",
-                superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-                defaultCall: __defaultImplStub!.log
-            )
-        }
-    }
-
 
     public struct __StubbingProxy_Routable: Cuckoo.StubbingProxy {
         private let cuckoo_manager: Cuckoo.MockManager
     
         public init(manager: Cuckoo.MockManager) {
             self.cuckoo_manager = manager
-        }
-        
-        var log: Cuckoo.ProtocolToBeStubbedReadOnlyProperty<MockRoutable,String> {
-            return .init(manager: cuckoo_manager, name: "log")
         }
     }
 
@@ -13974,20 +13960,10 @@ public class MockRoutable: Routable, Cuckoo.ProtocolMock, @unchecked Sendable {
             self.callMatcher = callMatcher
             self.sourceLocation = sourceLocation
         }
-        
-        var log: Cuckoo.VerifyReadOnlyProperty<String> {
-            return .init(manager: cuckoo_manager, name: "log", callMatcher: callMatcher, sourceLocation: sourceLocation)
-        }
     }
 }
 
 public class RoutableStub:Routable, @unchecked Sendable {
-    
-    public var log: String {
-        get {
-            return DefaultValueRegistry.defaultValue(for: (String).self)
-        }
-    }
 
 
 }

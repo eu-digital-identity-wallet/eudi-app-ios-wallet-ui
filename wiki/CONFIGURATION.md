@@ -1048,6 +1048,8 @@ protocol AnalyticsConfig: Sendable {
 
 You can implement the *AnalyticsProvider* protocol and add it to your *AnalyticsConfigImpl* `analyticsProviders` variable (the value typically carries the provider's token/key). You do **not** register `AnalyticsConfigImpl` in the DI graph yourself: `LogicAnalyticsAssembly` discovers it at runtime by name via the Objective-C runtime (`NSClassFromString("AnalyticsConfigImpl")`) and registers it automatically. For this to work, `AnalyticsConfigImpl` **must be an `NSObject` subclass that the Objective-C runtime knows as `AnalyticsConfigImpl`**: declare it `@objc(AnalyticsConfigImpl)`, since `NSClassFromString` does not find a Swift class by its unqualified name. Without the attribute, or as a `struct`, the lookup or the runtime cast fails and analytics is silently skipped. `AnalyticsConfig` and `AnalyticsProvider` are internal to the logic-analytics module, so `AnalyticsConfigImpl` and your provider must live in that module.
 
+Your provider receives the key of every screen the user opens, with arguments that hold only fixed facts, such as the flow and the key of the next screen. Keep it so when you add a route or a configuration: `AppRouteModule.info` and `UIConfigType.log` must not return a document, a name, an identifier or a link.
+
 Implementation Example:
 
 ```swift

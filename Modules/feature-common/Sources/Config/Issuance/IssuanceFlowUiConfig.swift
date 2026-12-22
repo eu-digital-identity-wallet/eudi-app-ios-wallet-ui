@@ -24,8 +24,8 @@ public struct IssuanceFlowUiConfig: UIConfigType, Equatable {
     switch flow {
     case .noDocument:
       return "flow: noDocument"
-    case .extraDocument(let identifier):
-      return "flow: extraDocument(\(identifier?.rawValue ?? ""))"
+    case .extraDocument:
+      return "flow: extraDocument"
     }
   }
 

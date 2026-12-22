@@ -15,6 +15,8 @@
  */
 
 public protocol AppRouteModule: Hashable, Identifiable, Sendable {
+  /// The screen's key, and the arguments that go with it to the analytics providers. The arguments hold only fixed facts,
+  /// such as the flow, and never a document, a name, an identifier or a link.
   var info: (key: String, arguments: [String: String]) { get }
   var id: String { get }
 }

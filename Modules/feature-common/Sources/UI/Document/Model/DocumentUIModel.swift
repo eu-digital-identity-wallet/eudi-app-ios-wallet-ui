@@ -28,10 +28,6 @@ public struct DocumentUIModel: Equatable, Identifiable, Routable {
   public let hasExpired: Bool
   public let documentFields: [GenericExpandableItem]
 
-  public var log: String {
-    "id: \(id), type: \(type.rawValue), name: \(documentName)"
-  }
-
   public init(
     id: String,
     type: DocumentTypeIdentifier,

@@ -80,14 +80,14 @@ public enum FeatureDashboardRouteModule: AppRouteModule {
       (key: "settingsMenu", arguments: [:])
     case .issuanceOption:
       (key: "issuanceOption", arguments: [:])
-    case .documentDetails(let id):
-      (key: "DocumentDetails", arguments: ["id": id])
-    case .transactionDetails(let id):
-      (key: "TransactionDetails", arguments: ["id": id])
-    case .transactionAction(let id, let action):
-      (key: "TransactionAction", arguments: ["id": id, "action": action.rawValue])
-    case .transactionActionHistory(let id, let action):
-      (key: "TransactionActionHistory", arguments: ["id": id, "action": action.rawValue])
+    case .documentDetails:
+      (key: "DocumentDetails", arguments: [:])
+    case .transactionDetails:
+      (key: "TransactionDetails", arguments: [:])
+    case .transactionAction(_, let action):
+      (key: "TransactionAction", arguments: ["action": action.rawValue])
+    case .transactionActionHistory(_, let action):
+      (key: "TransactionActionHistory", arguments: ["action": action.rawValue])
     case .walletReset:
       (key: "WalletReset", arguments: [:])
     case .biometrySelection(let isEnabled):
@@ -116,15 +116,8 @@ public indirect enum FeaturePresentationRouteModule: AppRouteModule {
 
   public var info: (key: String, arguments: [String: String]) {
     return switch self {
-    case .presentationLoader(let relyingParty, _, _, let originator, let items):
-      (
-        key: "PresentationLoader",
-        arguments: [
-          "relyingParty": relyingParty,
-          "originator": originator.info.key,
-          "items": items.map { $0.log }.joined(separator: "|")
-        ]
-      )
+    case .presentationLoader(_, _, _, let originator, _):
+      (key: "PresentationLoader", arguments: ["originator": originator.info.key])
     case .presentationRequest(_, let originator):
       (key: "PresentationRequest", arguments: ["originator": originator.info.key])
     case .presentationSuccess(let config, _):
@@ -161,15 +154,8 @@ public indirect enum FeatureProximityRouteModule: AppRouteModule {
       (key: "ProximityConnection", arguments: ["originator": originator.info.key])
     case .proximityRequest(_, let originator):
       (key: "ProximityRequest", arguments: ["originator": originator.info.key])
-    case .proximityLoader(let relyingParty, _, _, let originator, let items):
-      (
-        key: "ProximityLoader",
-        arguments: [
-          "relyingParty": relyingParty,
-          "originator": originator.info.key,
-          "items": items.map { $0.log }.joined(separator: "|")
-        ]
-      )
+    case .proximityLoader(_, _, _, let originator, _):
+      (key: "ProximityLoader", arguments: ["originator": originator.info.key])
     case .proximitySuccess:
       (key: "ProximitySuccess", arguments: [:])
     }
