@@ -260,6 +260,75 @@ final class TestDocumentTabViewModel: EudiTest {
     XCTAssertTrue(viewModel.isDeleteDeferredModalShowing)
     XCTAssertEqual(viewModel.viewState.pendingDeletionDocument?.id, "a")
   }
+
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheDeletionFails_ThenShowsTheErrorAndTryAgainDeletesTheSameDocument() async {
+    // Given
+    let viewModel = makeViewModel()
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any()))
+        .thenReturn(.failure(WalletCoreError.unableFetchDocument), .success)
+    }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+
+    // When
+    viewModel.deleteDeferredDocument()
+    await waitUntil { viewModel.viewState.error != nil }
+
+    // Then
+    XCTAssertFalse(viewModel.viewState.isLoading)
+    XCTAssertEqual(
+      viewModel.viewState.error?.description,
+      .custom(WalletCoreError.unableFetchDocument.errorMessage)
+    )
+
+    // When
+    viewModel.viewState.error?.action?()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+    verify(interactor, times(2)).deleteDeferredDocument(with: "a")
+  }
+
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheErrorIsClosed_ThenTheListIsReadAgain() async {
+    // Given
+    let viewModel = makeViewModel()
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any())).thenReturn(.failure(WalletCoreError.unableFetchDocument))
+    }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await waitUntil { viewModel.viewState.error != nil }
+
+    // When
+    viewModel.viewState.error?.cancelAction()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+    verify(interactor, times(1)).deleteDeferredDocument(with: any())
+    verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
+  }
+
+  @MainActor
+  func testOnDisappear_WhenADeletionErrorIsShown_ThenItIsGoneOnReturn() async {
+    // Given
+    let viewModel = makeViewModel()
+    stub(interactor) { mock in
+      when(mock.deleteDeferredDocument(with: any())).thenReturn(.failure(WalletCoreError.unableFetchDocument))
+    }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await waitUntil { viewModel.viewState.error != nil }
+
+    // When
+    viewModel.onDisappear()
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+  }
 }
 
 private extension TestDocumentTabViewModel {
