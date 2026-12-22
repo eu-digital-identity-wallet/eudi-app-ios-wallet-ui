@@ -16,6 +16,7 @@
 		9F87022A2F6D55C700A865A9 /* logic-core in Frameworks */ = {isa = PBXBuildFile; productRef = 9F8702292F6D55C700A865A9 /* logic-core */; };
 		F02AE3912BA6E59600C25C59 /* logic-assembly in Frameworks */ = {isa = PBXBuildFile; productRef = F02AE3902BA6E59600C25C59 /* logic-assembly */; };
 		F0394F632EE9FD3100098E43 /* r45_staging.der in Resources */ = {isa = PBXBuildFile; fileRef = F0394F622EE9FD3100098E43 /* r45_staging.der */; };
+		F0A5C1E02F9B6D1000C3A7E1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F0A5C1DF2F9B6D1000C3A7E1 /* PrivacyInfo.xcprivacy */; };
 		F0A984762DA917130051A4DB /* pidissuerca02_ut.der in Resources */ = {isa = PBXBuildFile; fileRef = F0A984752DA917130051A4DB /* pidissuerca02_ut.der */; };
 		F0A984772DA917130051A4DB /* pidissuerca02_nl.der in Resources */ = {isa = PBXBuildFile; fileRef = F0A984732DA917130051A4DB /* pidissuerca02_nl.der */; };
 		F0A984782DA917130051A4DB /* pidissuerca02_cz.der in Resources */ = {isa = PBXBuildFile; fileRef = F0A9846F2DA917130051A4DB /* pidissuerca02_cz.der */; };
@@ -73,6 +74,7 @@
 		F0A013942AC35ECA00065EAD /* feature-startup */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "feature-startup"; path = "Modules/feature-startup"; sourceTree = "<group>"; };
 		F0A013962AC35ECA00065EAD /* logic-ui */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = "logic-ui"; path = "Modules/logic-ui"; sourceTree = "<group>"; };
 		F0A0BE922AC35925002BE0F5 /* EudiWallet.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = EudiWallet.xctestplan; sourceTree = "<group>"; };
+		F0A5C1DF2F9B6D1000C3A7E1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F0A9846F2DA917130051A4DB /* pidissuerca02_cz.der */ = {isa = PBXFileReference; lastKnownFileType = file; path = pidissuerca02_cz.der; sourceTree = "<group>"; };
 		F0A984702DA917130051A4DB /* pidissuerca02_ee.der */ = {isa = PBXFileReference; lastKnownFileType = file; path = pidissuerca02_ee.der; sourceTree = "<group>"; };
 		F0A984712DA917130051A4DB /* pidissuerca02_eu.der */ = {isa = PBXFileReference; lastKnownFileType = file; path = pidissuerca02_eu.der; sourceTree = "<group>"; };
@@ -191,6 +193,7 @@
 				F14907BF2ABAF55000DDFE56 /* Assets.xcassets */,
 				F14907C12ABAF55000DDFE56 /* Preview Content */,
 				F09E1EA22AC3443000779C25 /* Wallet.plist */,
+				F0A5C1DF2F9B6D1000C3A7E1 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Wallet;
 			sourceTree = "<group>";
@@ -350,6 +353,7 @@
 				F0A9847A2DA917130051A4DB /* pidissuerca02_ee.der in Resources */,
 				F0A9847B2DA917130051A4DB /* pidissuerca02_lu.der in Resources */,
 				F0A9847C2DA917130051A4DB /* pidissuerca02_eu.der in Resources */,
+				F0A5C1E02F9B6D1000C3A7E1 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1950,7 +1950,7 @@ Production review areas:
 | Keychain groups | Main and extension entitlements | Confirm the runtime access group matches app and extension needs. |
 | Mobile document types | Main app entitlements | Include only production-supported document types. |
 | Encryption export flag | `ITSAppUsesNonExemptEncryption` in `Wallet.plist` | Confirm with legal/export compliance. Do not assume the sample value applies. |
-| Privacy manifest | Not present — add `PrivacyInfo.xcprivacy` | No privacy manifest ships in the repo today. Add and audit one for required-reason APIs, tracking domains, data collection, and SDK declarations. |
+| Privacy manifest | `Wallet/PrivacyInfo.xcprivacy` and `EudiReferenceWalletIDProvider/PrivacyInfo.xcprivacy` | They declare the use of `UserDefaults` by the app and in its App Group, the file timestamps that the PDF library linked for remote signing reads in the app's own container, no tracking and no collected data. Extend them when you add an SDK, analytics or another required-reason API. |
 
 Privacy manifest note:
 
