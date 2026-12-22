@@ -353,16 +353,66 @@ final class TestSystemBiometryController: EudiTest {
     XCTAssertEqual(contextProvider.records.map(\.isInvalidated), [true])
   }
 
-  func testRequestBiometricUnlock_WhenPolicyEvaluationIsCancelled_ThenBiometricErrorWithoutKeychainProbe() async {
+  func testRequestBiometricUnlock_WhenThePromptIsEndedWithoutAnAnswer_ThenCancelledWithoutKeychainProbe() async {
+    // Given
+    stubCanEvaluateBiometrics()
+
+    for code in [LAError.Code.userCancel, .systemCancel, .appCancel, .userFallback, .notInteractive] {
+      contextProvider.evaluatePolicyResult = (false, NSError(domain: LAErrorDomain, code: code.rawValue, userInfo: nil))
+
+      // When
+      await assertUnlockFails(with: .cancelled)
+    }
+
+    // Then
+    verify(keyChainController, never()).validateKeyChainBiometry(with: any())
+  }
+
+  func testRequestBiometricUnlock_WhenTheBiometricIsNotMatched_ThenBiometricErrorWithoutKeychainProbe() async {
     // Given
     stubCanEvaluateBiometrics()
     contextProvider.evaluatePolicyResult = (
       false,
-      NSError(domain: LAErrorDomain, code: LAError.Code.userCancel.rawValue, userInfo: nil)
+      NSError(domain: LAErrorDomain, code: LAError.Code.authenticationFailed.rawValue, userInfo: nil)
     )
 
     // When
     await assertUnlockFails(with: .biometricError)
+
+    // Then
+    verify(keyChainController, never()).validateKeyChainBiometry(with: any())
+  }
+
+  func testRequestBiometricUnlock_WhenThePromptFindsNoUsableBiometric_ThenTheReasonIsReported() async {
+    // Given
+    let notAvailable = LAError.Code.biometryNotAvailable
+    let notEnrolled = LAError.Code.biometryNotEnrolled
+
+    // When
+    await assertUnlockFails(whenThePromptReports: notAvailable, biometryType: .faceID, with: .deniedAccess)
+    await assertUnlockFails(whenThePromptReports: notEnrolled, biometryType: .faceID, with: .noFaceIdEnrolled)
+    await assertUnlockFails(whenThePromptReports: notEnrolled, biometryType: .touchID, with: .noFingerprintEnrolled)
+
+    // Then
+    verify(keyChainController, never()).validateKeyChainBiometry(with: any())
+  }
+
+  func testRequestBiometricUnlock_WhenBiometricsAreLockedOutBeforeOrInThePrompt_ThenBiometryLockedOut() async {
+    // Given
+    let lockout = NSError(domain: LAErrorDomain, code: LAError.Code.biometryLockout.rawValue, userInfo: nil)
+    context.canEvaluateReturn = false
+    context.evaluateError = lockout
+    context.stubBiometryType = .faceID
+
+    // When
+    await assertUnlockFails(with: .biometryLockedOut)
+
+    // Given
+    stubCanEvaluateBiometrics()
+    contextProvider.evaluatePolicyResult = (false, lockout)
+
+    // When
+    await assertUnlockFails(with: .biometryLockedOut)
 
     // Then
     verify(keyChainController, never()).validateKeyChainBiometry(with: any())
@@ -489,7 +539,8 @@ final class TestSystemBiometryController: EudiTest {
       .noFaceIdEnrolled,
       .noFingerprintEnrolled,
       .biometricError,
-      .biometryNotSupported
+      .biometryNotSupported,
+      .biometryLockedOut
     ]
 
     // Then
@@ -560,5 +611,16 @@ private extension TestSystemBiometryController {
     } catch {
       XCTFail("Unexpected error: \(error)")
     }
+  }
+
+  func assertUnlockFails(
+    whenThePromptReports code: LAError.Code,
+    biometryType: LABiometryType,
+    with expectedError: SystemBiometryError
+  ) async {
+    stubCanEvaluateBiometrics()
+    context.stubBiometryType = biometryType
+    contextProvider.evaluatePolicyResult = (false, NSError(domain: LAErrorDomain, code: code.rawValue, userInfo: nil))
+    await assertUnlockFails(with: expectedError)
   }
 }

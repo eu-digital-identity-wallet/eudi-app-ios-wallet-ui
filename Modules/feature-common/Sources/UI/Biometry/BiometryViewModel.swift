@@ -160,7 +160,7 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
         stopLockoutTick()
         await self.authenticated()
       case .failure(let error):
-        if error != .biometricError {
+        if error != .cancelled {
           self.biometryError = error
         }
       }

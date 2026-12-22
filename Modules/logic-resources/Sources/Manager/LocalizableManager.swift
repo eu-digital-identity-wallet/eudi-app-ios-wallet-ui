@@ -60,6 +60,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "biometry_not_recognized_error")
     case .biometryNotSupportedError:
       bundle.localizedString(forKey: "biometry_not_supported_error")
+    case .biometryLockedOutError:
+      bundle.localizedString(forKey: "biometry_locked_out_error")
     case .invalidQuickPin:
       bundle.localizedString(forKey: "invalid_quick_pin")
     case .pinNotFoundError:

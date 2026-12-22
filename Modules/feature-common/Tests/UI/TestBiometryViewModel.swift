@@ -15,6 +15,7 @@
  */
 import XCTest
 import logic_business
+import logic_authentication
 @testable import feature_common
 @testable import feature_test
 @testable import logic_test
@@ -73,6 +74,33 @@ final class TestBiometryViewModel: EudiTest {
 
     // Then
     verify(interactor).unlockSession()
+  }
+
+  @MainActor
+  func testOnBiometry_WhenItFails_ThenOnlyACancelledPromptShowsNoError() async {
+    // Given
+    let expected: [(SystemBiometryError, SystemBiometryError?)] = [
+      (.biometryLockedOut, .biometryLockedOut), (.biometricError, .biometricError), (.cancelled, nil)
+    ]
+    for (failure, shown) in expected {
+      let asked = expectation(description: "asked for \(failure)")
+      stub(interactor) { mock in
+        when(mock.authenticate()).then {
+          asked.fulfill()
+          return .failure(failure)
+        }
+      }
+      let viewModel = makeViewModel(isPreAuthorization: true)
+
+      // When
+      viewModel.onBiometry()
+      await fulfillment(of: [asked], timeout: 2)
+      try? await Task.sleep(seconds: 0.05)
+
+      // Then
+      XCTAssertEqual(viewModel.biometryError, shown)
+    }
+    verify(interactor, never()).unlockSession()
   }
 
   @MainActor

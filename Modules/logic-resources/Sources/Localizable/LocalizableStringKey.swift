@@ -32,6 +32,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case biometryNoFingerprintEnrolledError
   case biometryNotRecognizedError
   case biometryNotSupportedError
+  case biometryLockedOutError
   case biometryUnlockOffCaption
   case biometryUnlockOnCaption
   case invalidQuickPin

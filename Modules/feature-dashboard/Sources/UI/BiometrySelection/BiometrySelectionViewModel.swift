@@ -47,8 +47,8 @@ final class BiometrySelectionViewModel<Router: RouterHost>: ViewModel<Router, Bi
   /// Turns biometric unlock off with nothing more, or on through a biometric prompt, so that the biometric enrolled is
   /// known to work before the wallet relies on it; the screen calls it when it appears. It runs once, and only when
   /// the setting is not already what the user asked for, so a screen pushed twice cannot switch it back. A prompt
-  /// cancelled or not matched leaves the setting as it was. An error the user can act on, such as biometrics locked
-  /// out, is shown with a way to the device settings.
+  /// that was cancelled leaves the setting as it was. Any other error, such as biometrics locked out, is shown with a
+  /// way to the device settings.
   func switchBiometricUnlock() async {
     guard !isSwitchStarted else { return }
     isSwitchStarted = true
@@ -60,7 +60,7 @@ final class BiometrySelectionViewModel<Router: RouterHost>: ViewModel<Router, Bi
     case .authenticated:
       returnToSettings()
     case .failure(let error):
-      guard error != .biometricError else {
+      guard error != .cancelled else {
         returnToSettings()
         return
       }
