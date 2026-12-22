@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import os
 import logic_authentication
 import logic_business
 @testable import feature_common
@@ -116,6 +117,7 @@ final class TestQuickPinInteractor: EudiTest {
       when(mock.isPinValid(with: any())).thenReturn(true)
       when(mock.setPin(with: any())).thenThrow(KeyChainError.writeFailed(status: errSecNotAvailable))
     }
+    stubRecordedAttempt(.idle)
 
     // When
     let state = await interactor.changePin(currentPin: "1234", newPin: "2468")
@@ -146,6 +148,7 @@ final class TestQuickPinInteractor: EudiTest {
     
     // Given
     let pin = "1234"
+    stubRecordedAttempt(.idle)
     stub(pinStorageController) { mock in
       when(mock.isPinValid(with: any())).thenReturn(true)
     }
@@ -166,6 +169,7 @@ final class TestQuickPinInteractor: EudiTest {
     
     // Given
     let pin = "1234"
+    stubRecordedAttempt(.idle)
     stub(pinStorageController) { mock in
       when(mock.isPinValid(with: any())).thenReturn(false)
     }
@@ -215,6 +219,7 @@ final class TestQuickPinInteractor: EudiTest {
     // Given
     let newPin = "2468"
     let currentPin = "1234"
+    stubRecordedAttempt(.idle)
     stub(pinStorageController) { mock in
       when(mock.isPinValid(with: any())).thenReturn(true)
     }
@@ -240,6 +245,7 @@ final class TestQuickPinInteractor: EudiTest {
 
     // Given
     let newPin = "2468"
+    stubRecordedAttempt(.idle)
     stub(pinStorageController) { mock in
       when(mock.isPinValid(with: any())).thenReturn(false)
     }
@@ -290,32 +296,110 @@ final class TestQuickPinInteractor: EudiTest {
     verify(pinThrottleController).getState()
   }
 
-  func testRecordPinFailure_WhenThrottleControllerReturnsLockout_ThenForwardsLockout() async {
+  func testIsPinValid_WhenTheAttemptCannotBeStored_ThenFailsAndDoesNotCheckThePin() async {
     // Given
-    let expected: PinLockoutState = .active(remaining: 60, total: 300)
+    stub(pinStorageController) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(true)
+    }
     stub(pinThrottleController) { mock in
-      when(mock.recordFailure()).thenReturn(expected)
+      when(mock.recordAttempt()).thenThrow(KeyChainError.writeFailed(status: errSecDiskFull))
     }
 
     // When
-    let state = await interactor.recordPinFailure()
+    let state = await interactor.isPinValid(pin: "135792")
 
     // Then
-    XCTAssertEqual(state, expected)
-    verify(pinThrottleController).recordFailure()
+    guard case .failure(let error) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(error as? KeyChainError, .writeFailed(status: errSecDiskFull))
+    verify(pinStorageController, never()).isPinValid(with: any())
+    verify(pinThrottleController, never()).recordSuccess()
   }
 
-  func testResetPinThrottle_WhenCalled_ThenDelegatesToThrottleController() async {
+  func testIsPinValid_WhenTheLastAttemptAllowedIsRight_ThenCountsItBeforeTheCheckAndClearsItAfter() async {
     // Given
+    let calls = OSAllocatedUnfairLock(initialState: [String]())
+    stub(pinStorageController) { mock in
+      when(mock.isPinValid(with: any())).then { _ in
+        calls.withLock { $0.append("check") }
+        return true
+      }
+    }
     stub(pinThrottleController) { mock in
-      when(mock.recordSuccess()).thenDoNothing()
+      when(mock.recordAttempt()).then {
+        calls.withLock { $0.append("count") }
+        return .active(remaining: 30, total: 30)
+      }
+      when(mock.recordSuccess()).then { calls.withLock { $0.append("clear") } }
     }
 
     // When
-    await interactor.resetPinThrottle()
+    let state = await interactor.isPinValid(pin: "135792")
 
     // Then
-    verify(pinThrottleController).recordSuccess()
+    guard case .success = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(calls.withLock { $0 }, ["count", "check", "clear"])
+  }
+
+  func testIsPinValid_WhenTheLastAttemptAllowedIsWrong_ThenReturnsTheLockoutAndKeepsTheCount() async {
+    // Given
+    stub(pinStorageController) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(false)
+    }
+    stubRecordedAttempt(.active(remaining: 60, total: 300))
+
+    // When
+    let state = await interactor.isPinValid(pin: "135792")
+
+    // Then
+    guard case .lockedOut(let remaining) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(remaining, 60)
+    verify(pinThrottleController, never()).recordSuccess()
+  }
+
+  func testChangePin_WhenTheAttemptCannotBeStored_ThenFailsAndStoresNothing() async {
+    // Given
+    stub(pinStorageController) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(true)
+      when(mock.setPin(with: any())).thenDoNothing()
+    }
+    stub(pinThrottleController) { mock in
+      when(mock.recordAttempt()).thenThrow(KeyChainError.writeFailed(status: errSecDiskFull))
+    }
+
+    // When
+    let state = await interactor.changePin(currentPin: "135792", newPin: "246813")
+
+    // Then
+    guard case .failure(let error) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(error as? KeyChainError, .writeFailed(status: errSecDiskFull))
+    verify(pinStorageController, never()).setPin(with: any())
+  }
+
+  func testChangePin_WhenTheLastAttemptAllowedIsWrong_ThenFailsAndStoresNothing() async {
+    // Given
+    stub(pinStorageController) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(false)
+      when(mock.setPin(with: any())).thenDoNothing()
+    }
+    stubRecordedAttempt(.active(remaining: 30, total: 30))
+
+    // When
+    let state = await interactor.changePin(currentPin: "135792", newPin: "246813")
+
+    // Then
+    guard case .failure(let error) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(error as? AuthenticationError, .quickPinInvalid)
+    verify(pinStorageController, never()).setPin(with: any())
   }
 
   func testSetPin_WhenThePinIsEasyToGuess_ThenRefusesItWithoutStoringIt() async {
@@ -399,6 +483,7 @@ final class TestQuickPinInteractor: EudiTest {
       when(mock.isPinValid(with: any())).thenReturn(true)
       when(mock.setPin(with: any())).thenDoNothing()
     }
+    stubRecordedAttempt(.idle)
 
     // When
     let state = await interactor.changePin(currentPin: "1357", newPin: "2468")
@@ -441,6 +526,13 @@ final class TestQuickPinInteractor: EudiTest {
     }
     XCTAssertEqual(error.localizedDescription, AuthenticationError.quickPinWeak.localizedDescription)
     verify(pinStorageController, never()).setPin(with: any())
+  }
+
+  private func stubRecordedAttempt(_ state: PinLockoutState) {
+    stub(pinThrottleController) { mock in
+      when(mock.recordAttempt()).thenReturn(state)
+      when(mock.recordSuccess()).thenDoNothing()
+    }
   }
 
   private func stubDeviceLock(isSecure: Bool, isRequired: Bool) {

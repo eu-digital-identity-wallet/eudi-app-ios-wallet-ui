@@ -13,11 +13,20 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
+import Foundation
 import logic_authentication
 
 public enum QuickPinPartialState: Sendable {
   case success
   case failure(Error)
+}
+
+/// The result of checking the current PIN, whose attempt is counted first.
+public enum QuickPinValidationPartialState: Sendable {
+  case success
+  case failure(Error)
+  /// The PIN was wrong and was the last attempt allowed before a lockout, which runs now.
+  case lockedOut(remaining: TimeInterval)
 }
 
 /// Whether the device has a passcode, for PIN setup and login: `missing` warns, `required` waits until one is set
@@ -40,13 +49,13 @@ public protocol QuickPinInteractor: Sendable {
   /// Refuses a new PIN that is easy to guess with `AuthenticationError.quickPinWeak`, when it is entered.
   func checkNewPin(_ pin: String) async -> QuickPinPartialState
   func getDeviceLockState() async -> DeviceLockState
-  func isPinValid(pin: String) async -> QuickPinPartialState
+  /// Counts the attempt, then checks the PIN, and clears the count when it is right. When the attempt cannot be
+  /// stored, the PIN is not checked and the result is `failure`, for the right PIN too.
+  func isPinValid(pin: String) async -> QuickPinValidationPartialState
   func changePin(currentPin: String, newPin: String) async -> QuickPinPartialState
   func hasPin() async throws -> Bool
 
   func getPinLockoutState() async -> PinLockoutState
-  func recordPinFailure() async -> PinLockoutState
-  func resetPinThrottle() async
 
   /// Unlocks the wallet's session, after login or PIN creation.
   func unlockSession() async
@@ -115,19 +124,30 @@ final actor QuickPinInteractorImpl: QuickPinInteractor {
     }
   }
 
-  public func isPinValid(pin: String) -> QuickPinPartialState {
-    if self.isCurrentPinValid(pin: pin) {
+  public func isPinValid(pin: String) -> QuickPinValidationPartialState {
+    do {
+      let lockoutState = try pinThrottleController.recordAttempt()
+      guard pinStorageController.isPinValid(with: pin) else {
+        return switch lockoutState {
+        case .active(let remaining, _): .lockedOut(remaining: remaining)
+        case .idle: .failure(AuthenticationError.quickPinInvalid)
+        }
+      }
+      pinThrottleController.recordSuccess()
       return .success
-    } else {
-      return .failure(AuthenticationError.quickPinInvalid)
+    } catch {
+      return .failure(error)
     }
   }
 
   public func changePin(currentPin: String, newPin: String) -> QuickPinPartialState {
-    if self.isCurrentPinValid(pin: currentPin) {
-      return self.storePin(newPin)
-    } else {
-      return .failure(AuthenticationError.quickPinInvalid)
+    switch isPinValid(pin: currentPin) {
+    case .success:
+      storePin(newPin)
+    case .failure(let error):
+      .failure(error)
+    case .lockedOut:
+      .failure(AuthenticationError.quickPinInvalid)
     }
   }
 
@@ -137,17 +157,5 @@ final actor QuickPinInteractorImpl: QuickPinInteractor {
 
   public func getPinLockoutState() -> PinLockoutState {
     pinThrottleController.getState()
-  }
-
-  public func recordPinFailure() -> PinLockoutState {
-    pinThrottleController.recordFailure()
-  }
-
-  public func resetPinThrottle() {
-    pinThrottleController.recordSuccess()
-  }
-
-  private func isCurrentPinValid(pin: String) -> Bool {
-    pinStorageController.isPinValid(with: pin)
   }
 }

@@ -157,6 +157,22 @@ final class TestBiometryInteractor: EudiTest {
     }
   }
   
+  func testIsPinValid_WhenQuickPinInteractorReturnsALockout_ThenForwardsIt() async {
+    // Given
+    stub(quickPinInteractor) { mock in
+      when(mock.isPinValid(pin: any())).thenReturn(.lockedOut(remaining: 30))
+    }
+
+    // When
+    let state = await interactor.isPinValid(with: "1234")
+
+    // Then
+    guard case .lockedOut(let remaining) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(remaining, 30)
+  }
+
   // MARK: - setBiometrySelection
   
   func testSetBiometrySelection_WhenTurnedOnAndTheCheckPasses_ThenBindsAndStoresTheChoice() async {
@@ -459,21 +475,6 @@ final class TestBiometryInteractor: EudiTest {
     // Then
     XCTAssertEqual(state, expected)
     verify(pinThrottleController).getState()
-  }
-
-  func testRecordPinFailure_WhenCalled_ThenForwardsThrottleControllerResult() async {
-    // Given
-    let expected: PinLockoutState = .active(remaining: 30, total: 90)
-    stub(pinThrottleController) { mock in
-      when(mock.recordFailure()).thenReturn(expected)
-    }
-
-    // When
-    let state = await interactor.recordPinFailure()
-
-    // Then
-    XCTAssertEqual(state, expected)
-    verify(pinThrottleController).recordFailure()
   }
 
   func testResetPinThrottle_WhenCalled_ThenDelegatesToThrottleController() async {

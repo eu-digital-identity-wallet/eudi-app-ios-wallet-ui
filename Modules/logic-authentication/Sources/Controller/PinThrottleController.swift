@@ -16,7 +16,7 @@
 
 public protocol PinThrottleController: Sendable {
   func getState() -> PinLockoutState
-  func recordFailure() -> PinLockoutState
+  func recordAttempt() throws -> PinLockoutState
   func recordSuccess()
 }
 
@@ -32,8 +32,8 @@ final class PinThrottleControllerImpl: PinThrottleController {
     provider.getState()
   }
 
-  public func recordFailure() -> PinLockoutState {
-    provider.recordFailure()
+  public func recordAttempt() throws -> PinLockoutState {
+    try provider.recordAttempt()
   }
 
   public func recordSuccess() {

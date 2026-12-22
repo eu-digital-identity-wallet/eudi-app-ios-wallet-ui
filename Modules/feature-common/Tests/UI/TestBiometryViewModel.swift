@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import logic_business
 @testable import feature_common
 @testable import feature_test
 @testable import logic_test
@@ -93,6 +94,55 @@ final class TestBiometryViewModel: EudiTest {
 
     // Then
     verify(interactor, never()).unlockSession()
+  }
+
+  @MainActor
+  func testPinEntry_WhenThePinIsRefused_ThenShowsTheErrorAndDoesNotUnlock() async {
+    // Given
+    let error = KeyChainError.writeFailed(status: errSecDiskFull)
+    stub(interactor) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(.failure(error))
+    }
+    let viewModel = makeViewModel(isPreAuthorization: true)
+    let refused = expectation(description: "error shown")
+    withObservationTracking { _ = viewModel.viewState.pinError } onChange: { refused.fulfill() }
+
+    // When
+    viewModel.uiPinInputField = "135792"
+
+    await fulfillment(of: [refused], timeout: 2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.pinError, .custom(error.errorMessage))
+    XCTAssertEqual(viewModel.uiPinInputField, "")
+    XCTAssertFalse(viewModel.viewState.isLockedOut)
+    verify(interactor, never()).unlockSession()
+    verify(router, never()).push(with: any())
+  }
+
+  @MainActor
+  func testPinEntry_WhenTheLastAttemptAllowedIsWrong_ThenTheLockoutStartsAndDoesNotUnlock() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(.lockedOut(remaining: 30))
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+      when(mock.maxFailedPinAttempts.get).thenReturn(3)
+    }
+    let viewModel = makeViewModel(isPreAuthorization: true)
+    let lockedOut = expectation(description: "lockout shown")
+    withObservationTracking { _ = viewModel.viewState.isLockedOut } onChange: { lockedOut.fulfill() }
+
+    // When
+    viewModel.uiPinInputField = "135792"
+
+    await fulfillment(of: [lockedOut], timeout: 2)
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:30"]))
+    XCTAssertNil(viewModel.viewState.pinError)
+    verify(interactor, never()).unlockSession()
+    verify(router, never()).push(with: any())
   }
 
   @MainActor

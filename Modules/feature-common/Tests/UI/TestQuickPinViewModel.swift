@@ -97,7 +97,6 @@ final class TestQuickPinViewModel: EudiTest {
     let shown = expectation(description: "success screen")
     stub(interactor) { mock in
       when(mock.isPinValid(pin: any())).thenReturn(.success)
-      when(mock.resetPinThrottle()).thenDoNothing()
       when(mock.updatePin(newPin: any())).thenReturn(.success)
     }
     stub(router) { mock in
@@ -115,6 +114,49 @@ final class TestQuickPinViewModel: EudiTest {
     verify(interactor).updatePin(newPin: "246813")
     verify(interactor, never()).setPin(newPin: any())
     verify(interactor, never()).unlockSession()
+  }
+
+  @MainActor
+  func testPinChange_WhenTheCurrentPinIsRefused_ThenShowsTheErrorAndAsksAgain() async throws {
+    // Given
+    let error = KeyChainError.writeFailed(status: errSecDiskFull)
+    stub(interactor) { mock in
+      when(mock.isPinValid(pin: any())).thenReturn(.failure(error))
+    }
+    let viewModel = makeViewModel(flow: .update)
+
+    // When
+    try await enter("135792", in: viewModel)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.pinError, .custom(error.errorMessage))
+    XCTAssertFalse(viewModel.viewState.isLockedOut)
+    XCTAssertEqual(viewModel.uiPinInputField, "")
+    guard case .validate = viewModel.viewState.step else {
+      return XCTFail("Moved past the current PIN")
+    }
+  }
+
+  @MainActor
+  func testPinChange_WhenTheLastAttemptAllowedIsWrong_ThenTheLockoutStarts() async throws {
+    // Given
+    stub(interactor) { mock in
+      when(mock.isPinValid(pin: any())).thenReturn(.lockedOut(remaining: 30))
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+      when(mock.maxFailedPinAttempts.get).thenReturn(3)
+    }
+    let viewModel = makeViewModel(flow: .update)
+
+    // When
+    try await enter("135792", in: viewModel)
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:30"]))
+    XCTAssertNil(viewModel.viewState.pinError)
+    guard case .validate = viewModel.viewState.step else {
+      return XCTFail("Moved past the current PIN")
+    }
   }
 
   @MainActor
