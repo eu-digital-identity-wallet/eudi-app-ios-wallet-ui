@@ -32,7 +32,7 @@ The project builds against:
 | Component | Requirement |
 | --- | --- |
 | Swift toolchain | 6.4 |
-| Swift language mode | Swift 6 for the main app and the packages; Swift 5 for the extension |
+| Swift language mode | Swift 6 for the main app, the extension and the packages |
 | Main app (`EudiWallet`) deployment target | iOS 17.0 |
 | Identity Document Provider extension | iOS 26.0 |
 
