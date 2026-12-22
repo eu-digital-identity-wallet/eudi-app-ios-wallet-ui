@@ -49,6 +49,9 @@ struct OfferCodeView<Router: RouterHost>: View {
     .task {
       await viewModel.checkPendingIssuance()
     }
+    .onDisappear {
+      viewModel.onDisappear()
+    }
   }
 }
 
