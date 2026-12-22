@@ -1189,13 +1189,20 @@ Together this controls what the extension can serve for Identity Document reques
 from apps and websites (DC API)" is off in Settings (`Prefs.Key.offerDocumentsToApps`, on by default), nothing is
 registered.
 
-Offering a registered SD-JWT also needs
-`com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` in the extension's
-entitlements, with the Verifiable Credential Provider capability on its App ID. This repository declares neither, so
-iOS cannot ask the wallet for an SD-JWT and only its mdoc documents are offered. On iOS 27.3 the wallet still writes
-the registration, and ignores whether the store takes it, as it does for every registration write. Adding the
-entitlement without the capability stops the extension from signing, so enable the capability and regenerate the
-profiles first.
+This repository offers only its mdoc documents through the Digital Credentials API. Offering an SD-JWT needs three
+more things, none of which it includes:
+
+- The Verifiable Credential Provider capability on the App IDs of the main app and the extension, with regenerated
+  profiles.
+- `com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` in the entitlements
+  of both, since both write registrations. Enable the capability first: with the entitlement alone they do not sign.
+- An `OpenID4VPRawRequestScene` (iOS 27.3) in `DocumentProviderExtension`, with the code that shows the request and
+  answers it. The extension declares only an `ISO18013MobileDocumentRequestScene`, which serves mdoc requests.
+
+Add the entitlements only together with the scene: once they are there, iOS can accept the registration and offer an
+SD-JWT that the extension cannot present. Until then the wallet still writes the registration on iOS 27.3, and iOS
+rejects it because the app is not entitled to that document type. The user sees nothing and the mdoc registrations
+are not affected.
 
 The wallet registers while iOS reports its authorisation as `authorized` or `notDetermined`: iOS stays at `notDetermined` until the app's first registration, which is what authorises it. A user who turns the wallet off as a document provider (`notAuthorized`) gets no registrations.
 

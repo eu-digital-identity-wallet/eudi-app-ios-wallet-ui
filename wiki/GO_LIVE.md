@@ -1062,14 +1062,15 @@ Current registration behavior:
 * An SD-JWT is registered through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS
   (`verifiableCredentialTypes`) and needs iOS 27.3. Below iOS 27.3, and for any other `vct`, it describes none and
   nothing is registered, which is what the wallet did for every SD-JWT before.
-* Offering a registered SD-JWT also needs the
+* The reference app offers only its mdoc documents. Offering an SD-JWT also needs the
   `com.apple.developer.identity-document-services.document-provider.verifiable-credential-types` entitlement and the
-  Verifiable Credential Provider capability on the extension's App ID. The reference app declares neither, so iOS
-  cannot ask it for an SD-JWT and only its mdoc documents are offered. On iOS 27.3 the wallet still builds the
-  registration and writes it; whether the store takes it or rejects it without the entitlement has not been
-  established, and the wallet ignores the outcome either way, as it does for every registration write. Add the
-  entitlement only together with the capability, since the extension cannot sign with an entitlement its
-  provisioning profile does not grant.
+  Verifiable Credential Provider capability, each for both the main app and the extension, and an
+  `OpenID4VPRawRequestScene` (iOS 27.3) in the extension that shows the request and answers it. The reference app has
+  none of the three: its extension declares only an `ISO18013MobileDocumentRequestScene`. On iOS 27.3 the wallet
+  still writes the registration, and iOS rejects it because the app is not entitled to that document type; the user
+  sees nothing. Add the entitlements only together with the capability, since neither target can sign with an
+  entitlement its provisioning profile does not grant, and with the scene, since iOS could otherwise offer an SD-JWT
+  the extension cannot present.
 * When the user re-enables the wallet as a document provider in iOS Settings, the extension loads shared wallet
   documents and reconciles registrations through `performRegistrationUpdates()`. The same offering and
   eligibility checks apply while the main app is closed.
@@ -1187,8 +1188,8 @@ A `customJwtSignatureVerifier` on `EtsiTrustSource` replaces this check; the ref
   PID doc types are classified (`contextTypeMappings`): a doc type with no verification context
   cannot be validated, so enforcing it would refuse every issuance of it.
 * An SD-JWT whose header carries no `x5c` chain cannot be checked against the trusted lists: WalletKit
-  takes the signing key from the issuer's published JWT VC Issuer Metadata by `kid` instead. Since
-  WalletKit 1.4.3 that path is refused under `.enforce` unless the issuer is listed for that doc type in
+  takes the signing key from the issuer's published JWT VC Issuer Metadata by `kid` instead. Under
+  `.enforce` that path is refused unless the issuer is listed for that doc type in
   `sdJwtMetadataKeyIssuers`, so an SD-JWT PID carrying no chain fails with `.trustError` and is not
   stored; under `.warning` WalletKit only logs it. The reference app lists no issuer, because both
   development PID issuers send an `x5c` chain (see [Trust Store](#trust-store)).

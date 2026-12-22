@@ -137,7 +137,9 @@ extension RegistrationDescriptor {
   /// provider entitlements declare, so the rest are never asked for, but they have been registered since this wallet
   /// first supported the Digital Credential API and withdrawing them has not been shown to be safe, so they stay.
   /// An SD-JWT goes through WalletKit's `IdentityDocument`, which holds the `vct` values it can describe to iOS and
-  /// needs iOS 27.3; below that, and for any other `vct`, it describes none and nothing is registered.
+  /// needs iOS 27.3; below that, and for any other `vct`, it describes none and nothing is registered. iOS rejects
+  /// the registration while the app lacks the verifiable credential entitlement, which this repository does not
+  /// declare because its extension cannot answer an SD-JWT request (see wiki/CONFIGURATION.md).
   var registration: (any IdentityDocumentRegistration)? {
     guard !isSDJWT else {
       return IdentityDocument(
