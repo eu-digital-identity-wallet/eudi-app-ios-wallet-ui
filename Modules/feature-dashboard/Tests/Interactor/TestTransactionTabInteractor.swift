@@ -60,22 +60,17 @@ final class TestTransactionTabInteractor: EudiTest {
     }
   }
   
-  func testFetchTransactions_WhenWalletKitControllerReturnsEmptyTransactions_ThenReturnsExpectedError() async throws {
+  func testFetchTransactions_WhenWalletKitControllerReturnsEmptyTransactions_ThenReturnsNoTransactions() async throws {
     // Given
     stubFetchTransactions(with: [])
-    
+
     // When
     let state = try await interactor.fetchTransactions()
-    
+
     // Then
-    switch state {
-    case .failure(let error):
-      XCTAssertEqual(error.localizedDescription, WalletCoreError.unableToFetchTransactionLog.localizedDescription)
-    default:
-      XCTFail("Wrong state: \(state)")
-    }
+    guard case .noTransactions = state else { return XCTFail("Wrong state: \(state)") }
   }
-  
+
   func testFetchTransactions_WhenWalletKitControllerReturnsData_ThenReturnsExpectedUIModels() async throws {
     // Given
     stubFetchTransactions(with: [

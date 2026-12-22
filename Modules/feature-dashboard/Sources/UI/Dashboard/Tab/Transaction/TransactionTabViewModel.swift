@@ -29,6 +29,7 @@ struct TransactionTabState: ViewState {
   let sortIsDescending: Bool
   let minStartDate: Date
   let maxEndDate: Date
+  let error: ContentErrorView.Config?
 }
 
 extension TransactionTabState {
@@ -77,7 +78,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
         dateHasChanged: false,
         sortIsDescending: false,
         minStartDate: Date(),
-        maxEndDate: Date()
+        maxEndDate: Date(),
+        error: nil
       )
     )
 
@@ -126,23 +128,22 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
               minStartDate: minStartDate,
               maxEndDate: maxEndDate
             )
+            .copy(error: nil)
           }
-        case .failure:
+        case .noTransactions:
           setState {
             $0.copy(
               isLoading: false,
               transactions: [:],
               lifecycle: .active
             )
+            .copy(error: nil)
           }
+        case .failure(let error):
+          showError(error)
         }
       } catch {
-        setState {
-          $0.copy(
-            isLoading: false,
-            transactions: [:]
-          )
-        }
+        showError(error)
       }
     }
   }
@@ -210,6 +211,29 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   private func onbackground() {
     self.setState { $0.copy(lifecycle: .tabActivePaused) }
+  }
+
+  private func showError(_ error: Error) {
+    let onDismiss: () -> Void = { [weak self] in self?.dismissError() }
+    setState {
+      $0.copy(
+        isLoading: false,
+        error: .init(
+          description: .custom(error.errorMessage),
+          cancelAction: onDismiss(),
+          action: { [weak self] in self?.onRetry() }
+        )
+      )
+    }
+  }
+
+  private func onRetry() {
+    setState { $0.copy(isLoading: true).copy(error: nil) }
+    fetch()
+  }
+
+  private func dismissError() {
+    setState { $0.copy(error: nil) }
   }
 
   private func onMyWallet() {

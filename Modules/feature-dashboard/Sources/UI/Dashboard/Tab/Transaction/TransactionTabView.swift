@@ -79,6 +79,16 @@ private struct TransactionTabViewContainer: View {
   @MainActor
   @ViewBuilder
   private func content() -> some View {
+    if let error = state.error {
+      ContentErrorView(config: error)
+    } else {
+      transactions()
+    }
+  }
+
+  @MainActor
+  @ViewBuilder
+  private func transactions() -> some View {
     VStack {
       if state.transactions.isEmpty && !searchQuery.isEmpty {
         ContentUnavailableView(
@@ -161,7 +171,8 @@ private struct TransactionTabViewContainer: View {
     dateHasChanged: false,
     sortIsDescending: true,
     minStartDate: Date(),
-    maxEndDate: Date()
+    maxEndDate: Date(),
+    error: nil
   )
   TransactionTabViewContainer(
     state: state,
