@@ -1722,10 +1722,12 @@ Timing (`DeferredIssuanceSchedule`):
 How a failed request is handled (`DeferredRequestFailure`):
 
 * A failed request, a refusal by the issuer, an HTTP error, a lost connection or an answer WalletKit cannot read, is
-  asked again after `failureRetryDelaySeconds` or the issuer's last interval, whichever is longer, with no limit,
-  unless one of the cases below applies. The documents tab shows the document as "Issuance failed" until an answer
-  that it is still pending, or the credential, clears it. This is kept in memory only: after a new launch the document
-  shows as pending until a request fails again.
+  asked again after `failureRetryDelaySeconds`, the issuer's last interval or, when the issuer answered 429, its
+  `Retry-After`, whichever is longest, with no limit on how often, unless one of the cases below applies. A
+  `Retry-After` longer than a day is waited as a day (`DeferredIssuanceSchedule.maximumRetryAfter`), and a 429 does
+  not make WalletKit refresh the access token. The documents tab shows the document as "Issuance failed" until an
+  answer that it is still pending, or the credential, clears it. This is kept in memory only: after a new launch the
+  document shows as pending until a request fails again.
 * Issuer metadata that cannot be verified (unsigned or untrusted signed metadata) is asked again in the same way. It
   fails before the issuer is asked, and an unreachable trust list, a wrong device clock or stale signed metadata
   fail the same way as an untrusted issuer.
@@ -1763,11 +1765,11 @@ Production decisions:
 
 * Agree `initialPollingDelaySeconds` and `failureRetryDelaySeconds` with the issuers' capacity; both must be above 0,
   and short values increase the load on the deferred credential endpoint.
-* Confirm the issuers send an `interval` with deferred and pending answers.
+* Confirm the issuers send an `interval` with deferred and pending answers, and a `Retry-After` when they answer 429.
 * Decide how users are told about a deferred document that can no longer be issued; the reference app shows it as
   failed and leaves its deletion to the user.
-* Include deferred issuance in test plans: pending answers, issuance, failures, an untrusted issuer, an expired
-  access token, and deletion while a request is under way.
+* Include deferred issuance in test plans: pending answers, issuance, failures, a rate-limited (429) answer, an
+  untrusted issuer, an expired access token, and deletion while a request is under way.
 
 ## RQES Configuration
 
