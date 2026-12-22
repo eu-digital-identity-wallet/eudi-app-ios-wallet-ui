@@ -100,6 +100,23 @@ final class TestNetworkManager: EudiTest {
       XCTFail("Unexpected error: \(error)")
     }
   }
+
+  func testExecute_WhenTheHostIsNoAddress_ThenThrowsAndSendsNothing() async {
+    // Given
+    let request = StubRequest(additionalHeaders: [:], host: "%")
+
+    // When
+    do {
+      let _: StubResponse = try await networkManager.execute(with: request, parameters: nil)
+
+      // Then
+      XCTFail("Expected execute to throw")
+    } catch NetworkError.invalidUrl {
+      XCTAssertNil(RecordingURLProtocol.sent)
+    } catch {
+      XCTFail("Unexpected error: \(error)")
+    }
+  }
 }
 
 private extension TestNetworkManager {

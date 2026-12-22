@@ -1057,16 +1057,6 @@ public class MockScannerInteractor: ScannerInteractor, Cuckoo.ProtocolMock, @unc
         )
     }
 
-    public func validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult {
-        return await cuckoo_manager.call(
-            "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
-            parameters: (p0),
-            escapingParameters: (p0),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.validateForms(forms: p0)
-        )
-    }
-
     public struct __StubbingProxy_ScannerInteractor: Cuckoo.StubbingProxy {
         private let cuckoo_manager: Cuckoo.MockManager
     
@@ -1086,14 +1076,6 @@ public class MockScannerInteractor: ScannerInteractor, Cuckoo.ProtocolMock, @unc
             let matchers: [Cuckoo.ParameterMatcher<(ValidatableForm)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockScannerInteractor.self,
                 method: "validateForm(form p0: ValidatableForm) async -> FormValidationResult",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func validateForms<M1: Cuckoo.Matchable>(forms p0: M1) -> Cuckoo.ProtocolStubFunction<([ValidatableForm]), FormsValidationResult> where M1.MatchedType == [ValidatableForm] {
-            let matchers: [Cuckoo.ParameterMatcher<([ValidatableForm])>] = [wrap(matchable: p0) { $0 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockScannerInteractor.self,
-                method: "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
                 parameterMatchers: matchers
             ))
         }
@@ -1133,18 +1115,6 @@ public class MockScannerInteractor: ScannerInteractor, Cuckoo.ProtocolMock, @unc
                 sourceLocation: sourceLocation
             )
         }
-        
-        
-        @discardableResult
-        func validateForms<M1: Cuckoo.Matchable>(forms p0: M1) -> Cuckoo.__DoNotUse<([ValidatableForm]), FormsValidationResult> where M1.MatchedType == [ValidatableForm] {
-            let matchers: [Cuckoo.ParameterMatcher<([ValidatableForm])>] = [wrap(matchable: p0) { $0 }]
-            return cuckoo_manager.verify(
-                "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
     }
 }
 
@@ -1158,10 +1128,6 @@ public class ScannerInteractorStub:ScannerInteractor, @unchecked Sendable {
     
     public func validateForm(form p0: ValidatableForm) async -> FormValidationResult {
         return DefaultValueRegistry.defaultValue(for: (FormValidationResult).self)
-    }
-    
-    public func validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult {
-        return DefaultValueRegistry.defaultValue(for: (FormsValidationResult).self)
     }
 }
 
@@ -2852,11 +2818,12 @@ class MockNetworkManager: NetworkManager, Cuckoo.ProtocolMock, @unchecked Sendab
         )
     }
 
-    func prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async -> URLRequest {
-        return await cuckoo_manager.call(
-            "prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async -> URLRequest",
+    func prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async throws -> URLRequest {
+        return try await cuckoo_manager.callThrows(
+            "prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async throws -> URLRequest",
             parameters: (p0, p1, p2),
             escapingParameters: (p0, p1, p2),
+            errorType: Swift.Error.self,
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
             defaultCall: await __defaultImplStub!.prepare(request: p0, parameters: p1, baseHost: p2)
         )
@@ -2887,10 +2854,10 @@ class MockNetworkManager: NetworkManager, Cuckoo.ProtocolMock, @unchecked Sendab
             ))
         }
         
-        func prepare<M1: Cuckoo.Matchable, M2: Cuckoo.OptionalMatchable, M3: Cuckoo.Matchable, R: NetworkRequest>(request p0: M1, parameters p1: M2, baseHost p2: M3) -> Cuckoo.ProtocolStubFunction<(R, [NetworkParameter]?, String), URLRequest> where M1.MatchedType == R, M2.OptionalMatchedType == [NetworkParameter], M3.MatchedType == String {
+        func prepare<M1: Cuckoo.Matchable, M2: Cuckoo.OptionalMatchable, M3: Cuckoo.Matchable, R: NetworkRequest>(request p0: M1, parameters p1: M2, baseHost p2: M3) -> Cuckoo.ProtocolStubThrowingFunction<(R, [NetworkParameter]?, String), URLRequest,Swift.Error> where M1.MatchedType == R, M2.OptionalMatchedType == [NetworkParameter], M3.MatchedType == String {
             let matchers: [Cuckoo.ParameterMatcher<(R, [NetworkParameter]?, String)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }, wrap(matchable: p2) { $0.2 }]
             return .init(stub: cuckoo_manager.createStub(for: MockNetworkManager.self,
-                method: "prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async -> URLRequest",
+                method: "prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async throws -> URLRequest",
                 parameterMatchers: matchers
             ))
         }
@@ -2932,7 +2899,7 @@ class MockNetworkManager: NetworkManager, Cuckoo.ProtocolMock, @unchecked Sendab
         func prepare<M1: Cuckoo.Matchable, M2: Cuckoo.OptionalMatchable, M3: Cuckoo.Matchable, R: NetworkRequest>(request p0: M1, parameters p1: M2, baseHost p2: M3) -> Cuckoo.__DoNotUse<(R, [NetworkParameter]?, String), URLRequest> where M1.MatchedType == R, M2.OptionalMatchedType == [NetworkParameter], M3.MatchedType == String {
             let matchers: [Cuckoo.ParameterMatcher<(R, [NetworkParameter]?, String)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }, wrap(matchable: p2) { $0.2 }]
             return cuckoo_manager.verify(
-                "prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async -> URLRequest",
+                "prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async throws -> URLRequest",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -2961,7 +2928,7 @@ class NetworkManagerStub:NetworkManager, @unchecked Sendable {
         return DefaultValueRegistry.defaultValue(for: (T).self)
     }
     
-    func prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async -> URLRequest {
+    func prepare<R: NetworkRequest> (request p0: R, parameters p1: [NetworkParameter]?, baseHost p2: String) async throws -> URLRequest {
         return DefaultValueRegistry.defaultValue(for: (URLRequest).self)
     }
     
@@ -7422,8 +7389,6 @@ public class FilterValidatorStub:FilterValidator, @unchecked Sendable {
 
 import Cuckoo
 import Foundation
-import Peppermint
-import PhoneNumberKit
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics
@@ -7460,16 +7425,6 @@ public class MockFormValidator: FormValidator, Cuckoo.ProtocolMock, @unchecked S
         )
     }
 
-    public func validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult {
-        return await cuckoo_manager.call(
-            "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
-            parameters: (p0),
-            escapingParameters: (p0),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.validateForms(forms: p0)
-        )
-    }
-
     public struct __StubbingProxy_FormValidator: Cuckoo.StubbingProxy {
         private let cuckoo_manager: Cuckoo.MockManager
     
@@ -7481,14 +7436,6 @@ public class MockFormValidator: FormValidator, Cuckoo.ProtocolMock, @unchecked S
             let matchers: [Cuckoo.ParameterMatcher<(ValidatableForm)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockFormValidator.self,
                 method: "validateForm(form p0: ValidatableForm) async -> FormValidationResult",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func validateForms<M1: Cuckoo.Matchable>(forms p0: M1) -> Cuckoo.ProtocolStubFunction<([ValidatableForm]), FormsValidationResult> where M1.MatchedType == [ValidatableForm] {
-            let matchers: [Cuckoo.ParameterMatcher<([ValidatableForm])>] = [wrap(matchable: p0) { $0 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockFormValidator.self,
-                method: "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
                 parameterMatchers: matchers
             ))
         }
@@ -7516,18 +7463,6 @@ public class MockFormValidator: FormValidator, Cuckoo.ProtocolMock, @unchecked S
                 sourceLocation: sourceLocation
             )
         }
-        
-        
-        @discardableResult
-        func validateForms<M1: Cuckoo.Matchable>(forms p0: M1) -> Cuckoo.__DoNotUse<([ValidatableForm]), FormsValidationResult> where M1.MatchedType == [ValidatableForm] {
-            let matchers: [Cuckoo.ParameterMatcher<([ValidatableForm])>] = [wrap(matchable: p0) { $0 }]
-            return cuckoo_manager.verify(
-                "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
     }
 }
 
@@ -7537,10 +7472,6 @@ public class FormValidatorStub:FormValidator, @unchecked Sendable {
     
     public func validateForm(form p0: ValidatableForm) async -> FormValidationResult {
         return DefaultValueRegistry.defaultValue(for: (FormValidationResult).self)
-    }
-    
-    public func validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult {
-        return DefaultValueRegistry.defaultValue(for: (FormsValidationResult).self)
     }
 }
 
@@ -7572,16 +7503,6 @@ public class MockFormValidatorInteractor: FormValidatorInteractor, Cuckoo.Protoc
         )
     }
 
-    public func validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult {
-        return await cuckoo_manager.call(
-            "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
-            parameters: (p0),
-            escapingParameters: (p0),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.validateForms(forms: p0)
-        )
-    }
-
     public struct __StubbingProxy_FormValidatorInteractor: Cuckoo.StubbingProxy {
         private let cuckoo_manager: Cuckoo.MockManager
     
@@ -7593,14 +7514,6 @@ public class MockFormValidatorInteractor: FormValidatorInteractor, Cuckoo.Protoc
             let matchers: [Cuckoo.ParameterMatcher<(ValidatableForm)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockFormValidatorInteractor.self,
                 method: "validateForm(form p0: ValidatableForm) async -> FormValidationResult",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func validateForms<M1: Cuckoo.Matchable>(forms p0: M1) -> Cuckoo.ProtocolStubFunction<([ValidatableForm]), FormsValidationResult> where M1.MatchedType == [ValidatableForm] {
-            let matchers: [Cuckoo.ParameterMatcher<([ValidatableForm])>] = [wrap(matchable: p0) { $0 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockFormValidatorInteractor.self,
-                method: "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
                 parameterMatchers: matchers
             ))
         }
@@ -7628,18 +7541,6 @@ public class MockFormValidatorInteractor: FormValidatorInteractor, Cuckoo.Protoc
                 sourceLocation: sourceLocation
             )
         }
-        
-        
-        @discardableResult
-        func validateForms<M1: Cuckoo.Matchable>(forms p0: M1) -> Cuckoo.__DoNotUse<([ValidatableForm]), FormsValidationResult> where M1.MatchedType == [ValidatableForm] {
-            let matchers: [Cuckoo.ParameterMatcher<([ValidatableForm])>] = [wrap(matchable: p0) { $0 }]
-            return cuckoo_manager.verify(
-                "validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
     }
 }
 
@@ -7649,10 +7550,6 @@ public class FormValidatorInteractorStub:FormValidatorInteractor, @unchecked Sen
     
     public func validateForm(form p0: ValidatableForm) async -> FormValidationResult {
         return DefaultValueRegistry.defaultValue(for: (FormValidationResult).self)
-    }
-    
-    public func validateForms(forms p0: [ValidatableForm]) async -> FormsValidationResult {
-        return DefaultValueRegistry.defaultValue(for: (FormsValidationResult).self)
     }
 }
 
@@ -9309,14 +9206,14 @@ return await cuckoo_manager.call(
         )
     }
 
-    public func removeRevokedDocument(with p0: String) async throws {
+    public func removeRevokedDocuments(with p0: [String]) async throws {
         return try await cuckoo_manager.callThrows(
-            "removeRevokedDocument(with p0: String) async throws",
+            "removeRevokedDocuments(with p0: [String]) async throws",
             parameters: (p0),
             escapingParameters: (p0),
             errorType: Swift.Error.self,
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.removeRevokedDocument(with: p0)
+            defaultCall: await __defaultImplStub!.removeRevokedDocuments(with: p0)
         )
     }
 
@@ -9873,10 +9770,10 @@ return await cuckoo_manager.call(
             ))
         }
         
-        func removeRevokedDocument<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.ProtocolStubNoReturnThrowingFunction<(String),Swift.Error> where M1.MatchedType == String {
-            let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
+        func removeRevokedDocuments<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.ProtocolStubNoReturnThrowingFunction<([String]),Swift.Error> where M1.MatchedType == [String] {
+            let matchers: [Cuckoo.ParameterMatcher<([String])>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockWalletKitController.self,
-                method: "removeRevokedDocument(with p0: String) async throws",
+                method: "removeRevokedDocuments(with p0: [String]) async throws",
                 parameterMatchers: matchers
             ))
         }
@@ -10567,10 +10464,10 @@ return await cuckoo_manager.call(
         
         
         @discardableResult
-        func removeRevokedDocument<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.__DoNotUse<(String), Void> where M1.MatchedType == String {
-            let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
+        func removeRevokedDocuments<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.__DoNotUse<([String]), Void> where M1.MatchedType == [String] {
+            let matchers: [Cuckoo.ParameterMatcher<([String])>] = [wrap(matchable: p0) { $0 }]
             return cuckoo_manager.verify(
-                "removeRevokedDocument(with p0: String) async throws",
+                "removeRevokedDocuments(with p0: [String]) async throws",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -10989,7 +10886,7 @@ public class WalletKitControllerStub:WalletKitController, @unchecked Sendable {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
-    public func removeRevokedDocument(with p0: String) async throws {
+    public func removeRevokedDocuments(with p0: [String]) async throws {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     

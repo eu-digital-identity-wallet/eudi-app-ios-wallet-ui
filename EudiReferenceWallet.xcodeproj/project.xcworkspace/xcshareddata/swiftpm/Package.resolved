@@ -1,5 +1,5 @@
 {
-  "originHash" : "aac8da707c310ad7d3e4892d2812cac8343eef02ec9cc10d272f2160c4633339",
+  "originHash" : "9d3df12bbfb727607f70c8e5c0dd008cb7a8437a90258d3c27b7ea29579f0a0a",
   "pins" : [
     {
       "identity" : "activityindicatorview",
@@ -260,24 +260,6 @@
       "state" : {
         "revision" : "3bfd2737b700b9a36565a8c94f4ad2b050a5e574",
         "version" : "1.0.1"
-      }
-    },
-    {
-      "identity" : "peppermint",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/nsagora/peppermint",
-      "state" : {
-        "revision" : "9e3db637fbf8041c23a1b7f71e4ef16ac54f833f",
-        "version" : "1.2.0"
-      }
-    },
-    {
-      "identity" : "phonenumberkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/PhoneNumberKit/PhoneNumberKit",
-      "state" : {
-        "revision" : "e0eaae6fff43e215888d3ff39aec5c76b9353813",
-        "version" : "5.1.0"
       }
     },
     {

@@ -168,7 +168,7 @@ final actor RevocationWorkManagerImpl: RevocationWorkManager {
     }
 
     if !cleared.isEmpty {
-      try await removeRevokedDocuments(with: cleared)
+      try await walletKitController.removeRevokedDocuments(with: cleared)
     }
 
     let newFailures = failed.filter { !previousFailures.contains($0) }
@@ -188,12 +188,6 @@ final actor RevocationWorkManagerImpl: RevocationWorkManager {
 
   private func storeRevokedDocuments(with statuses: [String: DocumentRevocationStatus]) async throws {
     try await walletKitController.storeRevokedDocuments(with: statuses)
-  }
-
-  private func removeRevokedDocuments(with ids: [String]) async throws {
-    for id in ids {
-      try await walletKitController.removeRevokedDocument(with: id)
-    }
   }
 
   /// Tells the dashboard which documents were newly revoked and which newly suspended, and refreshes

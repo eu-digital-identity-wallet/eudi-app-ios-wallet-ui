@@ -71,6 +71,34 @@ final class TestDocumentDetailsViewModel: EudiTest {
   }
 
   @MainActor
+  func testSaveBookmark_WhenItCannotBeStored_ThenTheErrorOffersARetry() async {
+    // Given
+    let interactor = MockDocumentDetailsInteractor()
+    let retried = expectation(description: "stored again")
+    stub(interactor) { mock in
+      when(mock.save(any()))
+        .thenThrow(WalletCoreError.unableFetchDocument)
+        .then { _ in retried.fulfill() }
+    }
+    let viewModel = DocumentDetailsViewModel(router: MockRouterHost(), interactor: interactor, documentId: "pid")
+
+    // When
+    viewModel.saveBookmark("pid")
+    let error = await waitForError(in: viewModel)
+
+    // Then
+    XCTAssertFalse(viewModel.showBookmarkAlert)
+    XCTAssertFalse(viewModel.viewState.isBookmarked)
+
+    // When
+    error?.action?()
+
+    // Then
+    await fulfillment(of: [retried], timeout: 5)
+    XCTAssertNil(viewModel.viewState.error)
+  }
+
+  @MainActor
   func testToggleIsVisible_WhenTheDataIsHidden_ThenItIsShown() async {
     // Given
     let viewModel = await viewModelShowingHiddenData()

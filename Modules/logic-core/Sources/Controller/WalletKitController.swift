@@ -121,8 +121,9 @@ public protocol WalletKitController: Sendable {
   /// Stores or replaces the revocation record of each document, and takes the documents out of the Digital
   /// Credential API registrations.
   func storeRevokedDocuments(with statuses: [String: DocumentRevocationStatus]) async throws
-  /// Removes a document's revocation record, and offers it through the Digital Credential API again.
-  func removeRevokedDocument(with id: String) async throws
+  /// Removes the revocation record of each document, and offers the documents through the Digital Credential API
+  /// again.
+  func removeRevokedDocuments(with ids: [String]) async throws
   /// The revocation record of one document, or `nil` if it has none.
   func getDocumentRevocationStatus(with id: String) async -> DocumentRevocationStatus?
 
@@ -209,6 +210,9 @@ final actor WalletKitControllerImpl: WalletKitController {
   /// The OpenID4VP configuration built at launch, so every remote presentation applies the registration-check setting
   /// read then, as the app's own decisions do (`isRegistrationChecked`), until the app restarts.
   private let openID4VpConfig: OpenId4VpConfiguration
+  /// The issuers WalletKit was configured with at launch, for what every offer and every list of documents asks. Each
+  /// reading of the configuration loads its certificates again.
+  private let issuersConfig: [String: VciConfig]
   /// The app's HTTP session, the one WalletKit also uses, through which the app fetches an offer passed by reference.
   private let urlSession: URLSession
   /// The link WalletKit got for each offer resolved, by the link the wallet received, so the issuance that follows
@@ -256,6 +260,8 @@ final actor WalletKitControllerImpl: WalletKitController {
     self.isRegistrationChecked = walletKitConfig.validateIssuerRegistrationCertificate
     let openID4VpConfig = walletKitConfig.vpConfig
     self.openID4VpConfig = openID4VpConfig
+    let issuersConfig = walletKitConfig.issuersConfig
+    self.issuersConfig = issuersConfig
     self.urlSession = networkSessionProvider.urlSession
 
     let documentStorageService = KeyChainStorageService(
@@ -264,27 +270,27 @@ final actor WalletKitControllerImpl: WalletKitController {
     )
     self.documentStorageService = documentStorageService
 
-    guard let walletKit = try? EudiWallet(
-      eudiWalletConfig: EudiWalletConfiguration(
-        serviceName: configLogic.keyChainConfig.documentStorageServiceName,
-        accessGroup: configLogic.keyChainConfig.keychainAccessGroup,
-        userAuthenticationRequired: walletKitConfig.userAuthenticationRequired,
-        deviceAuthMethod: .deviceSignature,
-        uiCulture: Locale.current.systemLanguageCode,
-        logFileName: walletKitConfig.logFileName
-      ),
-      trustConfig: walletKitConfig.trustConfiguration,
-      storageService: documentStorageService,
-      openID4VpConfig: openID4VpConfig,
-      openID4VciConfigurations: walletKitConfig.issuersConfig.mapValues { $0.config },
-      networking: networkSessionProvider.urlSession,
-      transactionLogger: walletKitConfig.transactionLogger,
-      trustMarkSource: walletKitConfig.trustMarkSource
-    ) else {
-      fatalError("Unable to Initialize WalletKit")
+    do {
+      wallet = try EudiWallet(
+        eudiWalletConfig: EudiWalletConfiguration(
+          serviceName: configLogic.keyChainConfig.documentStorageServiceName,
+          accessGroup: configLogic.keyChainConfig.keychainAccessGroup,
+          userAuthenticationRequired: walletKitConfig.userAuthenticationRequired,
+          deviceAuthMethod: .deviceSignature,
+          uiCulture: Locale.current.systemLanguageCode,
+          logFileName: walletKitConfig.logFileName
+        ),
+        trustConfig: walletKitConfig.trustConfiguration,
+        storageService: documentStorageService,
+        openID4VpConfig: openID4VpConfig,
+        openID4VciConfigurations: issuersConfig.mapValues { $0.config },
+        networking: networkSessionProvider.urlSession,
+        transactionLogger: walletKitConfig.transactionLogger,
+        trustMarkSource: walletKitConfig.trustMarkSource
+      )
+    } catch {
+      fatalError("Unable to Initialize WalletKit: \(error)")
     }
-
-    wallet = walletKit
   }
 
   /// Resolves the offer behind `offerUri` only if the offer itself names a configured issuer as its
@@ -350,7 +356,7 @@ final actor WalletKitControllerImpl: WalletKitController {
 
   /// The `credential_issuer` of every configured issuer.
   private var configuredIssuers: [String] {
-    walletKitConfig.issuersConfig.values.compactMap(\.config.credentialIssuerURL)
+    issuersConfig.values.compactMap(\.config.credentialIssuerURL)
   }
 
   private func resolveCredentialOptions(
@@ -548,10 +554,8 @@ final actor WalletKitControllerImpl: WalletKitController {
     wallet.storage.getDocumentModel(id: id)
   }
 
-  func fetchDocuments(with ids: [String]) async -> [any DocClaimsDecodable] {
-    let documents = fetchIssuedDocuments().filter { ids.contains($0.id) }
-    await reconcileRegistrations()
-    return documents
+  func fetchDocuments(with ids: [String]) -> [any DocClaimsDecodable] {
+    fetchIssuedDocuments().filter { ids.contains($0.id) }
   }
 
   func issueDocuments(
@@ -1224,8 +1228,16 @@ final actor WalletKitControllerImpl: WalletKitController {
     await reconcileRegistrations()
   }
 
-  func removeRevokedDocument(with id: String) async throws {
-    try await revokedDocumentStorageController.delete(id)
+  /// The registrations are brought in line once, also when a record in between could not be removed.
+  func removeRevokedDocuments(with ids: [String]) async throws {
+    do {
+      for id in ids {
+        try await revokedDocumentStorageController.delete(id)
+      }
+    } catch {
+      await reconcileRegistrations()
+      throw error
+    }
     await reconcileRegistrations()
   }
 
@@ -1298,7 +1310,7 @@ extension WalletKitControllerImpl {
   func issuerLogoOrigins() -> IssuerLogoOrigins {
     IssuerLogoOrigins(
       logoOriginsByIssuer: Dictionary(
-        walletKitConfig.issuersConfig.values.compactMap { vciConfig in
+        issuersConfig.values.compactMap { vciConfig in
           vciConfig.config.credentialIssuerURL.map { ($0, vciConfig.logoOrigins) }
         },
         uniquingKeysWith: +
@@ -1317,10 +1329,13 @@ extension WalletKitControllerImpl {
   /// read, or the user has turned the offering off, nothing is registered.
   /// Each process serializes its passes. After applying a snapshot, it rereads the shared state so a concurrent
   /// update from the app or extension can be applied before the pass finishes.
+  /// The pass has a task of its own: an issuance the user left may have stored a document before it was cancelled.
   func reconcileRegistrations() async {
     guard #available(iOS 26.0, *) else { return }
-    await registrationRunner.run { await self.reconcileRegistrationsOnce() }
-    await registrationRunner.waitUntilIdle()
+    await Task {
+      await registrationRunner.run { await self.reconcileRegistrationsOnce() }
+      await registrationRunner.waitUntilIdle()
+    }.value
   }
 
   private func reconcileRegistrationsOnce() async {

@@ -16,6 +16,7 @@
 import Foundation
 
 enum NetworkError: Error {
+  case invalidUrl
   case invalidResponse
   case httpStatus(code: Int, data: Data?)
   case decoding(Error)

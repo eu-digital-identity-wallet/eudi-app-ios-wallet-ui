@@ -18,14 +18,6 @@ let package = Package(
       from: "4.0.0"
     ),
     .package(
-      url: "https://github.com/PhoneNumberKit/PhoneNumberKit",
-      from: "5.0.0"
-    ),
-    .package(
-      url: "https://github.com/nsagora/peppermint",
-      from: "1.2.0"
-    ),
-    .package(
       name: "logic-resources",
       path: "./logic-resources"
     ),
@@ -54,11 +46,6 @@ let package = Package(
         "logic-resources",
         "KeychainAccess",
         "Swinject",
-        "PhoneNumberKit",
-        .product(
-          name: "Peppermint",
-          package: "peppermint"
-        ),
         .product(
           name: "Copyable",
           package: "SwiftCopyableMacro"

@@ -34,10 +34,6 @@ final actor ScannerInteractorImpl: ScannerInteractor {
     return await formValidator.validateForm(form: form)
   }
 
-  func validateForms(forms: [ValidatableForm]) async -> FormsValidationResult {
-    return await formValidator.validateForms(forms: forms)
-  }
-
   func startCrossDevicePresentation(scanResult: String) async -> RemoteSessionCoordinator {
     return await walletKitController.startCrossDevicePresentation(
       urlString: scanResult
