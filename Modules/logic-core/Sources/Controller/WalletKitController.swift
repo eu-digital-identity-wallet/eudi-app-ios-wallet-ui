@@ -493,10 +493,7 @@ final actor WalletKitControllerImpl: WalletKitController {
     await self.stopPresentation()
     await wallet.wrpRegistrationValidator.resetValidations()
     let session = await wallet.beginPresentation(flow: .ble)
-    let proximitySessionCoordinator = DIGraph.shared.resolver.force(
-      ProximitySessionCoordinator.self,
-      argument: session
-    )
+    let proximitySessionCoordinator = await makeProximitySessionCoordinator(with: session)
     await self.sessionCoordinatorHolder.setActiveProximityCoordinator(proximitySessionCoordinator)
     return proximitySessionCoordinator
   }
@@ -1370,11 +1367,18 @@ private extension WalletKitControllerImpl {
     wallet.openID4VpConfig = openID4VpConfig
 
     let session = await wallet.beginPresentation(flow: .openid4vp(qrCode: data))
-    let remoteSessionCoordinator = DIGraph.shared.resolver.force(
-      RemoteSessionCoordinator.self,
-      argument: session
-    )
+    let remoteSessionCoordinator = await makeRemoteSessionCoordinator(with: session)
     await self.sessionCoordinatorHolder.setActiveRemoteCoordinator(remoteSessionCoordinator)
     return remoteSessionCoordinator
+  }
+
+  @MainActor
+  func makeRemoteSessionCoordinator(with session: PresentationSession) -> RemoteSessionCoordinator {
+    DIGraph.shared.resolver.force(RemoteSessionCoordinator.self, argument: session)
+  }
+
+  @MainActor
+  func makeProximitySessionCoordinator(with session: PresentationSession) -> ProximitySessionCoordinator {
+    DIGraph.shared.resolver.force(ProximitySessionCoordinator.self, argument: session)
   }
 }

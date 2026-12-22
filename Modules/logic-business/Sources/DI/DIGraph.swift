@@ -15,12 +15,15 @@
  */
 import Swinject
 
-public protocol DIGraphType: Sendable {
-  var resolver: Resolver { get }
-  var assembler: Assembler { get }
-  func lazyLoad(with assemblies: [Assembly])
+/// The dependency container. Swinject does not allow it to be used from several threads at once, so it belongs to the main
+/// actor.
+public protocol DIGraphType {
+  @MainActor var resolver: Resolver { get }
+  @MainActor var assembler: Assembler { get }
+  @MainActor func lazyLoad(with assemblies: [Assembly])
 }
 
+@MainActor
 public final class DIGraph: DIGraphType {
 
   public let assembler: Assembler

@@ -30,11 +30,10 @@ public extension Locale {
   /// Reads the formats above as they are written, whatever calendar and clock the device uses.
   private static let serviceDateLocale = Locale(identifier: "en_US_POSIX")
 
+  /// The language is read without the dependency container, which belongs to the main actor, because dates are formatted
+  /// on other actors too. `PrefsControllerImpl` holds no state.
   var userSelectedLocale: Locale {
-    guard let identifier = DIGraph.shared.resolver.resolve(PrefsController.self)?.getUserLocale() else {
-      return Locale.current
-    }
-    return Locale(identifier: identifier)
+    Locale(identifier: PrefsControllerImpl().getUserLocale())
   }
 
   var systemLanguageCode: String? {
