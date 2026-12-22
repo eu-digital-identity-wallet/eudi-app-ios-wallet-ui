@@ -1526,10 +1526,11 @@ creation, never at launch; see [Revocation And Status Checking](#revocation-and-
 credential and one device key for its whole validity. Every presentation of it, to every verifier, carries the same
 issuer signature and is signed with the same device key, so verifiers who compare notes can link the presentations of
 a multi-year mDL or diploma to one holder. The app sets no maximum key age or presentation count of its own:
-`ReIssuanceWorkManager` re-issues a `.rotateUse` document only by its remaining validity and a `.oneTimeUse` document
-only by its remaining unused credentials, with thresholds from the document's stored credential options, else the
-configuration's, else a default, and no floor or ceiling of the wallet's own. Nothing rotates keys after a suspected
-compromise. The issuer's `validUntil` is the effective bound on a device key's life.
+`ReIssuanceWorkManager` re-issues a `.rotateUse` document only by its remaining validity (one without an end of validity
+only when no usable credential is left) and a `.oneTimeUse` document only by its remaining unused credentials, with
+thresholds from the document's stored credential options, else the configuration's, else a default, and no floor or
+ceiling of the wallet's own. Nothing rotates keys after a suspected compromise. The issuer's `validUntil` is the
+effective bound on a device key's life.
 
 WalletKit offers a document for remote or proximity presentation only while it is valid. A document past its
 `validUntil` stays in the list but is not offered. A `.oneTimeUse` document whose credentials are all used is not

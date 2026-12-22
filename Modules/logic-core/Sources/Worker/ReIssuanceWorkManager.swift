@@ -165,11 +165,15 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
     }
   }
 
+  /// A document without an end of validity is due only when no usable credential is left. WalletKit also reports no end
+  /// of validity for a document whose credentials are all used.
   private func isDueForLifetimeReIssue(
     _ document: any DocClaimsDecodable,
     reissueTriggerLifetimeLeft seconds: Int
   ) -> Bool {
-    guard let validUntil = document.validUntil else { return true }
+    guard let validUntil = document.validUntil else {
+      return document.credentialsUsageCounts?.remaining == 0
+    }
     let expirationLimit = Date().addingTimeInterval(TimeInterval(seconds))
     return validUntil <= expirationLimit
   }
