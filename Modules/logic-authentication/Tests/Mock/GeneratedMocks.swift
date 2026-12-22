@@ -1710,6 +1710,17 @@ import logic_resources
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-authentication/Sources/Extension/LAError+Extensions.swift'
+
+import Cuckoo
+import LocalAuthentication
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_authentication
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-authentication/Sources/Provider/PinStorageProvider.swift'
 
 import Cuckoo
