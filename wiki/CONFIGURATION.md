@@ -518,7 +518,7 @@ DocumentIssuanceConfig(
 | --- | --- | --- |
 | `credentialPolicy` | PID `.oneTimeUse`, others `.rotateUse` | One-time copies cannot be linked across verifiers. Rotated copies are reused. |
 | `batchSize` | PID 10 (`Demo`) or 60 (`Dev`), others 1 | Copies per issuance. The issuer's own limit applies as well. |
-| `reissueTriggerUnused` | PID 2 | One-time copies: re-issue when this many unused ones are left, or fewer. |
+| `reissueTriggerUnused` | PID 2 | One-time copies: re-issue when this many unused ones are left, or fewer. An expired document is re-issued however many are left. |
 | `reissueTriggerLifetimeLeft` | 24 hours, for all but the PID | Rotated copies: re-issue when this many seconds of validity are left, or fewer. It must be shorter than the validity that the issuer gives, or the document is due again after every re-issue. |
 | `backgroundIntervalSeconds` | 300 | How often the wallet looks for documents to re-issue. |
 

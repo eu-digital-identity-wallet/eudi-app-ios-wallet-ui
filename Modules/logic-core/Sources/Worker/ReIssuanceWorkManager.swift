@@ -185,10 +185,14 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
     return validUntil <= expirationLimit
   }
 
+  /// WalletKit presents no credential of an expired document, so the unused ones do not count.
   private func isDueForUnusedCountReIssue(
     _ document: any DocClaimsDecodable,
     reissueTriggerUnused threshold: Int
   ) -> Bool {
+    guard !document.hasExpired else {
+      return true
+    }
     let remainingUnused = document.credentialsUsageCounts?.remaining ?? 0
     return remainingUnused <= threshold
   }
