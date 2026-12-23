@@ -383,6 +383,46 @@ final class TestStartupInteractor: EudiTest {
     verify(walletKitController, never()).replaceUnreadableRecords()
   }
 
+  func testInitialize_WhenTheChecksTakeTime_ThenTheyRunDuringTheSplashAnimation() async {
+    // Given
+    walletKitController = SlowWalletKitController()
+    interactor = StartupInteractorImpl(
+      walletKitController: walletKitController,
+      quickPinInteractor: quickPinInteractor,
+      keyChainController: keyChainController,
+      prefsController: prefsController,
+      configLogic: configLogic
+    )
+    stubOpenRecords()
+    stubHasPin(with: true)
+    stubRunAtLeastOnce()
+
+    // When
+    let duration = await ContinuousClock().measure {
+      _ = await interactor.initialize(with: 1)
+    }
+
+    // Then
+    XCTAssertGreaterThanOrEqual(duration, .seconds(1))
+    XCTAssertLessThan(duration, .seconds(1.9))
+  }
+
+  func testInitialize_WhenTheChecksEndEarly_ThenStillWaitsForTheSplashAnimation() async {
+    // Given
+    stubRunAtLeastOnce()
+    stub(walletKitController) { mock in
+      when(mock.openRecords()).thenThrow(WalletCoreError.unableFetchDocument)
+    }
+
+    // When
+    let duration = await ContinuousClock().measure {
+      _ = await interactor.initialize(with: 0.5)
+    }
+
+    // Then
+    XCTAssertGreaterThanOrEqual(duration, .seconds(0.5))
+  }
+
   func testDeleteUnreadableRecords_WhenTheUserAgreed_ThenReplacesOnlyTheRecords() async {
     // Given
     stub(walletKitController) { mock in
@@ -518,5 +558,13 @@ private extension TestStartupInteractor {
     verify(prefsController, times(count)).setValue(any(), forKey: Prefs.Key.runAtLeastOnce)
     verify(keyChainController, times(count)).clear()
     verify(walletKitController, times(count)).clearAllDocuments()
+  }
+}
+
+private final class SlowWalletKitController: MockWalletKitController, @unchecked Sendable {
+
+  override func hasStoredDocuments() async throws -> Bool {
+    try await Task.sleep(seconds: 1)
+    return true
   }
 }
