@@ -68,6 +68,12 @@ extension TransactionLogDomain.Presentation {
       .compactMap { $0 }
       .joined(separator: "\n")
   }
+
+  /// The end of a report's text, which names the intermediary; empty when the entry holds no name for one.
+  var reportEmailIntermediary: String {
+    guard let name = intermediary?.name, !name.isBlankValue else { return "" }
+    return LocalizableStringKey.transactionDetailsReportEmailIntermediary([name]).toString
+  }
 }
 
 extension String {

@@ -858,6 +858,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedStringWithArguments(forKey: "transaction_details_report_email_subject", arguments: args)
     case .transactionDetailsReportEmailBody(let args):
       bundle.localizedStringWithArguments(forKey: "transaction_details_report_email_body", arguments: args)
+    case .transactionDetailsReportEmailIntermediary(let args):
+      bundle.localizedStringWithArguments(forKey: "transaction_details_report_email_intermediary", arguments: args)
     case .hideDetails:
       bundle.localizedString(forKey: "hide_details")
     case .transactionDetailsRelyingPartyLabel:

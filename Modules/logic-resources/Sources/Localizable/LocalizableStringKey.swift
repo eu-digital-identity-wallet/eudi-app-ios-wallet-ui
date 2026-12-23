@@ -429,6 +429,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case transactionDetailsDeletionEmailBody([String])
   case transactionDetailsReportEmailSubject([String])
   case transactionDetailsReportEmailBody([String])
+  case transactionDetailsReportEmailIntermediary([String])
   case hideDetails
   case transactionDetailsRelyingPartyLabel
   case transactionDetailsIssuerLabel

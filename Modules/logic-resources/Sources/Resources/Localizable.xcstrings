@@ -4525,6 +4525,17 @@
         }
       }
     },
+    "transaction_details_report_email_intermediary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n\nIntermediary:\n%@"
+          }
+        }
+      }
+    },
     "transaction_details_report_email_subject" : {
       "extractionState" : "manual",
       "localizations" : {
