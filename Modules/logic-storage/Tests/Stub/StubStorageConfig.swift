@@ -23,6 +23,7 @@ struct StubStorageConfig: StorageConfig {
   let databaseFolder = "Test"
   let databaseExtension = "store"
   var folder: URL?
+  var models: [any PersistentModel.Type] { StorageConfigImpl().models }
   var schemas: Schema { StorageConfigImpl().schemas }
   var storeURL: URL {
     (folder ?? FileManager.default.temporaryDirectory).appendingPathComponent("wallet.store")

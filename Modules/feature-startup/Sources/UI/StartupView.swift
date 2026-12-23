@@ -47,6 +47,17 @@ struct StartupView<Router: RouterHost>: View {
         Button(.tryAgain) { viewModel.onRetry() }
       }
     )
+    .alertView(
+      isPresented: $viewModel.isRecordsUnavailableAlertShowing,
+      title: .recordsUnavailableTitle,
+      message: .recordsUnavailableMessage,
+      actions: {
+        Button(.tryAgain, role: .cancel) { viewModel.onRetry() }
+          .accessibilityIdentifier(StartupLocators.confirmDialogTryAgainButton.id)
+        Button(.recordsUnavailableDeleteButton, role: .destructive) { viewModel.onDeleteUnreadableRecords() }
+          .accessibilityIdentifier(StartupLocators.confirmDialogDeleteButton.id)
+      }
+    )
   }
 }
 

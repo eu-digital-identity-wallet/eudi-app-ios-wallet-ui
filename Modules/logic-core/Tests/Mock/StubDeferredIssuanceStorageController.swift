@@ -87,6 +87,7 @@ actor StubDeferredIssuanceStorageController: DeferredIssuanceStorageController {
   }
 
   func deleteAll() async throws {
+    guard !failsWrites else { throw WriteFailure() }
     entries = [:]
   }
 }

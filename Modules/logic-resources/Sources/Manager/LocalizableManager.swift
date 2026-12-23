@@ -536,6 +536,12 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "reset_wallet_progress_title")
     case .resetWalletProgressMessage:
       bundle.localizedString(forKey: "reset_wallet_progress_message")
+    case .recordsUnavailableTitle:
+      bundle.localizedString(forKey: "records_unavailable_title")
+    case .recordsUnavailableMessage:
+      bundle.localizedString(forKey: "records_unavailable_message")
+    case .recordsUnavailableDeleteButton:
+      bundle.localizedString(forKey: "records_unavailable_delete_button")
     case .screenCaptureCoverTitle:
       bundle.localizedString(forKey: "screen_capture_cover_title")
     case .screenCaptureCoverMessage:

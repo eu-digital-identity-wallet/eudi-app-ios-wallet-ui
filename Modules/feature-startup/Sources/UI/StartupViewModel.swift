@@ -27,6 +27,7 @@ struct StartupState: ViewState {
 final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState> {
 
   var isSetupErrorAlertShowing: Bool = false
+  var isRecordsUnavailableAlertShowing: Bool = false
 
   private let interactor: StartupInteractor
 
@@ -49,6 +50,8 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
     switch await interactor.initialize(with: viewState.splashDuration) {
     case .success(let route):
       router.push(with: route)
+    case .recordsUnavailable:
+      isRecordsUnavailableAlertShowing = true
     case .failure(let error):
       setState { $0.copy(setupError: error) }
       isSetupErrorAlertShowing = true
@@ -59,6 +62,14 @@ final class StartupViewModel<Router: RouterHost>: ViewModel<Router, StartupState
   func onRetry() {
     setState { $0.copy(setupError: nil) }
     Task {
+      await initialize()
+    }
+  }
+
+  /// Deletes the records that cannot be opened, as the user chose, and runs the start-up again.
+  func onDeleteUnreadableRecords() {
+    Task {
+      await interactor.deleteUnreadableRecords()
       await initialize()
     }
   }

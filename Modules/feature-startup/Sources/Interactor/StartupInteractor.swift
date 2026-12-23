@@ -19,14 +19,18 @@ import logic_core
 import logic_business
 import logic_authentication
 
-/// The route start-up continues to, or the error that stops it.
+/// The route start-up continues to, or what stops it: the app's records cannot be opened, or another error.
 public enum StartupPartialState: Sendable {
   case success(AppRoute)
+  case recordsUnavailable
   case failure(Error)
 }
 
 public protocol StartupInteractor: Sendable {
   func initialize(with splashAnimationDuration: TimeInterval) async -> StartupPartialState
+  /// Replaces the records that cannot be opened with empty ones, once the user has agreed; the documents and the PIN
+  /// are kept. If that fails too, the next `initialize(with:)` ends in `recordsUnavailable` again.
+  func deleteUnreadableRecords() async
 }
 
 final actor StartupInteractorImpl: StartupInteractor {
@@ -51,11 +55,19 @@ final actor StartupInteractorImpl: StartupInteractor {
     self.configLogic = configLogic
   }
 
-  /// Routes to login when a PIN exists and to PIN creation only when the wallet is known to hold no
+  /// Goes on only once the store of the app's records is open, because the revocation records decide which documents
+  /// may be shared. Routes to login when a PIN exists and to PIN creation only when the wallet is known to hold no
   /// documents. A PIN record that cannot be read, or documents without one, end in `failure`. No
   /// document is loaded before login: whether any exist is read from the Keychain without them.
   public func initialize(with splashAnimationDuration: TimeInterval) async -> StartupPartialState {
     await manageStorageForFirstRun()
+    do {
+      try await walletKitController.openRecords()
+    } catch {
+      error.log()
+      try? await Task.sleep(seconds: splashAnimationDuration)
+      return .recordsUnavailable
+    }
     let storedDocuments: Result<Bool, Error>
     do {
       storedDocuments = .success(try await walletKitController.hasStoredDocuments())
@@ -81,6 +93,14 @@ final actor StartupInteractorImpl: StartupInteractor {
         )
       )
     )
+  }
+
+  public func deleteUnreadableRecords() async {
+    do {
+      try await walletKitController.replaceUnreadableRecords()
+    } catch {
+      error.log()
+    }
   }
 
   /// `storedDocuments` is whether the wallet holds documents, or why that could not be read.

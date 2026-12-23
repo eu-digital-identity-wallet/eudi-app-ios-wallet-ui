@@ -51,6 +51,7 @@ final class TestStartupInteractor: EudiTest {
     stubKeyChainClear()
     stubWalletKiControllerClearAllDocuments()
     stubTrustMarkIntroductionCompleted()
+    stubOpenRecords()
   }
   
   override func tearDown() {
@@ -361,6 +362,41 @@ final class TestStartupInteractor: EudiTest {
     verify(walletKitController, never()).loadDocuments()
     verify(walletKitController, never()).fetchAllDocuments()
   }
+
+  func testInitialize_WhenTheRecordsCannotBeOpened_ThenStopsBeforeLogin() async {
+    // Given
+    stubHasStoredDocuments(true)
+    stubHasPin(with: true)
+    stubRunAtLeastOnce()
+    stub(walletKitController) { mock in
+      when(mock.openRecords()).thenThrow(WalletCoreError.unableFetchDocument)
+    }
+
+    // When
+    let state = await interactor.initialize(with: .zero)
+
+    // Then
+    guard case .recordsUnavailable = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    verify(quickPinInteractor, never()).hasPin()
+    verify(walletKitController, never()).replaceUnreadableRecords()
+  }
+
+  func testDeleteUnreadableRecords_WhenTheUserAgreed_ThenReplacesOnlyTheRecords() async {
+    // Given
+    stub(walletKitController) { mock in
+      when(mock.replaceUnreadableRecords()).thenDoNothing()
+    }
+
+    // When
+    await interactor.deleteUnreadableRecords()
+
+    // Then
+    verify(walletKitController).replaceUnreadableRecords()
+    verify(walletKitController, never()).clearAllDocuments()
+    verify(keyChainController, never()).clear()
+  }
 }
 
 private extension TestStartupInteractor {
@@ -394,6 +430,12 @@ private extension TestStartupInteractor {
   func stubDocumentsCheckFailure() {
     stub(walletKitController) { mock in
       when(mock.hasStoredDocuments()).thenThrow(Self.documentsCheckError)
+    }
+  }
+
+  func stubOpenRecords() {
+    stub(walletKitController) { mock in
+      when(mock.openRecords()).thenDoNothing()
     }
   }
 

@@ -15,18 +15,31 @@
  */
 import Foundation
 
-/// Erases the whole SwiftData store for the factory reset, after its records were deleted one store at a time.
+/// Works on the SwiftData store as a whole: opens it at start-up, replaces it when it cannot be opened, and erases it
+/// for the factory reset, after its records were deleted one store at a time.
 public protocol StorageEraseController: Sendable {
+  /// Opens the store if it is not open yet, and throws when that is not possible or its records cannot be read.
+  func openStore() async throws
+  /// Replaces a store that cannot be opened with an empty one; a store that opens after all keeps its records.
+  func replaceUnreadableStore() async throws
   func eraseStore() async throws
 }
 
-/// Deletes all the data in the store through `SwiftDataService`, which then opens it again, empty.
+/// The `StorageEraseController` of the app, on `SwiftDataService`.
 final actor StorageEraseControllerImpl: StorageEraseController {
 
   private let swiftDataService: SwiftDataService
 
   init(swiftDataService: SwiftDataService) {
     self.swiftDataService = swiftDataService
+  }
+
+  func openStore() async throws {
+    try await swiftDataService.openStore()
+  }
+
+  func replaceUnreadableStore() async throws {
+    try await swiftDataService.replaceUnreadableStore()
   }
 
   func eraseStore() async throws {
