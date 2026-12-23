@@ -46,6 +46,9 @@ struct ScannerView<Router: RouterHost>: View {
         }
       )
     }
+    .task {
+      await viewModel.initialize()
+    }
   }
 }
 
@@ -53,7 +56,7 @@ private struct ScannerViewContainer: View {
 
   let viewState: ScannerState
   let cameraSurfaceSize: CGFloat
-  let onError: () -> Void
+  let onError: (ScanError) -> Void
   let onErrorClick: () -> Void
   let onResult: (String) -> Void
 
@@ -81,8 +84,8 @@ private struct ScannerViewContainer: View {
           switch response {
           case .success(let result):
             onResult(result.string)
-          case .failure:
-            onError()
+          case .failure(let error):
+            onError(error)
           }
         }
 
@@ -91,7 +94,7 @@ private struct ScannerViewContainer: View {
             title: error,
             iconColor: Theme.shared.color.white,
             textColor: Theme.shared.color.white,
-            onClick: { onErrorClick() }
+            onClick: viewState.canOpenSettings ? onErrorClick : nil
           )
           .padding()
         }
@@ -146,7 +149,7 @@ private struct ScannerViewContainer: View {
     ScannerViewContainer(
       viewState: viewState,
       cameraSurfaceSize: .zero,
-      onError: {},
+      onError: { _ in },
       onErrorClick: {},
       onResult: { _ in }
     )

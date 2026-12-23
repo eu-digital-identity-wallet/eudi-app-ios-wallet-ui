@@ -353,6 +353,17 @@
         }
       }
     },
+    "camera_unavailable_error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera is not available"
+          }
+        }
+      }
+    },
     "cancel_button" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -174,6 +174,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case scannerQrTitle
   case scannerQrCaption
   case cameraError
+  case cameraUnavailableError
   case missingPid
   case requestCredentialOfferTitle([String])
   case requestCredentialOfferNoDocument

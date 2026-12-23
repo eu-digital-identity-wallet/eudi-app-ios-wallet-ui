@@ -46,7 +46,8 @@ struct StubDocument: DocClaimsDecodable {
     displayName: String? = nil,
     docType: String = "eu.europa.ec.eudi.pid.1",
     validUntil: Date? = .distantPast,
-    credentialsUsageCounts: MdocDataModel18013.CredentialsUsageCounts? = nil
+    credentialsUsageCounts: MdocDataModel18013.CredentialsUsageCounts? = nil,
+    credentialPolicy: MdocDataModel18013.CredentialPolicy = .rotateUse
   ) -> any DocClaimsDecodable {
     StubDocument(
       id: id,
@@ -58,7 +59,7 @@ struct StubDocument: DocClaimsDecodable {
       validUntil: validUntil,
       statusList: hasStatusList ? MdocDataModel18013.StatusList(idx: 0, uri: "https://status.example/\(id)") : nil,
       credentialsUsageCounts: credentialsUsageCounts,
-      credentialPolicy: .rotateUse,
+      credentialPolicy: credentialPolicy,
       ageOverXX: [:]
     )
   }

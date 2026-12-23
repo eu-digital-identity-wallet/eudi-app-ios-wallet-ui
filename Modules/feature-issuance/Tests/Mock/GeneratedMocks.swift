@@ -1011,6 +1011,7 @@ public class QuickPinInteractorStub:QuickPinInteractor, @unchecked Sendable {
 // MARK: - Mocks generated from file: '../Modules/feature-common/Sources/Interactor/ScannerInteractor.swift'
 
 import Cuckoo
+import AVFoundation
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics
@@ -1047,6 +1048,16 @@ public class MockScannerInteractor: ScannerInteractor, Cuckoo.ProtocolMock, @unc
         )
     }
 
+    public func isCameraRestricted() async -> Bool {
+        return await cuckoo_manager.call(
+            "isCameraRestricted() async -> Bool",
+            parameters: (),
+            escapingParameters: (),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.isCameraRestricted()
+        )
+    }
+
     public func validateForm(form p0: ValidatableForm) async -> FormValidationResult {
         return await cuckoo_manager.call(
             "validateForm(form p0: ValidatableForm) async -> FormValidationResult",
@@ -1068,6 +1079,14 @@ public class MockScannerInteractor: ScannerInteractor, Cuckoo.ProtocolMock, @unc
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockScannerInteractor.self,
                 method: "startCrossDevicePresentation(scanResult p0: String) async -> RemoteSessionCoordinator",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func isCameraRestricted() -> Cuckoo.ProtocolStubFunction<(), Bool> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockScannerInteractor.self,
+                method: "isCameraRestricted() async -> Bool",
                 parameterMatchers: matchers
             ))
         }
@@ -1106,6 +1125,18 @@ public class MockScannerInteractor: ScannerInteractor, Cuckoo.ProtocolMock, @unc
         
         
         @discardableResult
+        func isCameraRestricted() -> Cuckoo.__DoNotUse<(), Bool> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "isCameraRestricted() async -> Bool",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
         func validateForm<M1: Cuckoo.Matchable>(form p0: M1) -> Cuckoo.__DoNotUse<(ValidatableForm), FormValidationResult> where M1.MatchedType == ValidatableForm {
             let matchers: [Cuckoo.ParameterMatcher<(ValidatableForm)>] = [wrap(matchable: p0) { $0 }]
             return cuckoo_manager.verify(
@@ -1124,6 +1155,10 @@ public class ScannerInteractorStub:ScannerInteractor, @unchecked Sendable {
     
     public func startCrossDevicePresentation(scanResult p0: String) async -> RemoteSessionCoordinator {
         return DefaultValueRegistry.defaultValue(for: (RemoteSessionCoordinator).self)
+    }
+    
+    public func isCameraRestricted() async -> Bool {
+        return DefaultValueRegistry.defaultValue(for: (Bool).self)
     }
     
     public func validateForm(form p0: ValidatableForm) async -> FormValidationResult {
@@ -1542,6 +1577,7 @@ import CodeScanner
 
 import Cuckoo
 import logic_resources
+import CodeScanner
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics

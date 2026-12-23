@@ -212,6 +212,36 @@ final class TestReIssuanceWorkManager: EudiTest {
     verify(walletKitController).reIssueDocument(identifier: any(), isBackgroundOperation: any())
   }
 
+  func testCheckReIssuance_WhenOneTimeUseDocumentsHaveUnusedCredentials_ThenOnlyTheExpiredOneIsReIssued() async throws {
+    // Given
+    let unused = try CredentialsUsageCounts(total: 10, remaining: 8)
+    let documents = [
+      StubDocument.make(
+        id: "expired",
+        validUntil: .distantPast,
+        credentialsUsageCounts: unused,
+        credentialPolicy: .oneTimeUse
+      ),
+      StubDocument.make(
+        id: "valid",
+        validUntil: .distantFuture,
+        credentialsUsageCounts: unused,
+        credentialPolicy: .oneTimeUse
+      )
+    ]
+    stub(walletKitController) { mock in
+      when(mock.fetchRevokedDocumentStatuses()).thenReturn([:])
+      when(mock.fetchIssuedDocuments()).thenReturn(documents)
+    }
+
+    // When
+    try await workManager.checkReIssuance()
+
+    // Then
+    verify(walletKitController).reIssueDocument(identifier: equal(to: "expired"), isBackgroundOperation: equal(to: true))
+    verify(walletKitController).reIssueDocument(identifier: any(), isBackgroundOperation: any())
+  }
+
   func testCheckReIssuance_WhenTheRevocationRecordsCannotBeRead_ThenReIssuesNothing() async {
     // Given
     stub(walletKitController) { mock in
