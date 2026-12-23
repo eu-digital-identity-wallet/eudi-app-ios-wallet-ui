@@ -493,16 +493,19 @@ used:
 DocumentIssuanceConfig(
   defaultCredentialOptions: CredentialOptions(
     credentialPolicy: .rotateUse,
-    batchSize: 1
+    batchSize: 1,
+    reissueTriggerLifetimeLeft: 24 * 60 * 60
   ),
   documentSpecificCredentialOptions: [
     DocumentTypeIdentifier.mDocPid: CredentialOptions(
       credentialPolicy: .oneTimeUse,
-      batchSize: 10
+      batchSize: 10,
+      reissueTriggerUnused: 2
     ),
     DocumentTypeIdentifier.sdJwtPid: CredentialOptions(
       credentialPolicy: .oneTimeUse,
-      batchSize: 10
+      batchSize: 10,
+      reissueTriggerUnused: 2
     )
   ],
   reIssuanceBackgroundRule: ReIssuanceBackgroundRule(
@@ -515,15 +518,17 @@ DocumentIssuanceConfig(
 | --- | --- | --- |
 | `credentialPolicy` | PID `.oneTimeUse`, others `.rotateUse` | One-time copies cannot be linked across verifiers. Rotated copies are reused. |
 | `batchSize` | PID 10 (`Demo`) or 60 (`Dev`), others 1 | Copies per issuance. The issuer's own limit applies as well. |
-| `reissueTriggerUnused` | Not set (2) | One-time copies: re-issue when this many unused ones are left. |
-| `reissueTriggerLifetimeLeft` | Not set (14 hours) | Rotated copies: re-issue when this many seconds of validity are left. |
+| `reissueTriggerUnused` | PID 2 | One-time copies: re-issue when this many unused ones are left, or fewer. |
+| `reissueTriggerLifetimeLeft` | 24 hours, for all but the PID | Rotated copies: re-issue when this many seconds of validity are left, or fewer. It must be shorter than the validity that the issuer gives, or the document is due again after every re-issue. |
 | `backgroundIntervalSeconds` | 300 | How often the wallet looks for documents to re-issue. |
+
+If neither the document nor this configuration sets a trigger, the wallet uses 2 unused copies and 24 hours.
 
 The check runs while the app is in front, first 30 seconds after login. A revoked or suspended document is
 not re-issued. With one-time use, choose a batch size and a trigger that outlast a period without network.
 
-A document keeps the policy, the batch size and any trigger it was issued with. A changed value applies to
-documents issued later.
+A document keeps the policy, the batch size and any trigger it was issued with, also when it is re-issued.
+A changed value applies to documents issued later.
 
 "Add document" issues all PID formats together with one set of options, so give `mDocPid` and `sdJwtPid` the
 same values.

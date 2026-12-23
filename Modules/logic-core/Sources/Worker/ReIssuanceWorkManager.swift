@@ -27,9 +27,9 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
   /// Fallback re-issuance thresholds used when neither the document's persisted `CredentialOptions`
   /// nor the local `documentIssuanceConfig` rule specify a trigger.
   /// `defaultReissueTriggerUnused` is a credential count; `defaultReissueTriggerLifetimeLeft` is in
-  /// seconds (14 hours), matching the unit of `CredentialOptions.reissueTriggerLifetimeLeft`.
+  /// seconds (24 hours), matching the unit of `CredentialOptions.reissueTriggerLifetimeLeft`.
   private let defaultReissueTriggerUnused = 2
-  private let defaultReissueTriggerLifetimeLeft = 14 * 60 * 60
+  private let defaultReissueTriggerLifetimeLeft = 24 * 60 * 60
 
   private let documentIssuanceConfig: DocumentIssuanceConfig
   private let walletKitController: WalletKitController

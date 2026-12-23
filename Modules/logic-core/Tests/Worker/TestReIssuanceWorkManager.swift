@@ -167,6 +167,25 @@ final class TestReIssuanceWorkManager: EudiTest {
     verify(walletKitController).reIssueDocument(identifier: any(), isBackgroundOperation: any())
   }
 
+  func testCheckReIssuance_WhenNoTriggerIsSet_ThenReIssuesADocumentWithADayLeft() async throws {
+    // Given
+    let documents = [
+      StubDocument.make(id: "due", validUntil: Date().addingTimeInterval(23 * 60 * 60)),
+      StubDocument.make(id: "later", validUntil: Date().addingTimeInterval(25 * 60 * 60))
+    ]
+    stub(walletKitController) { mock in
+      when(mock.fetchRevokedDocumentStatuses()).thenReturn([:])
+      when(mock.fetchIssuedDocuments()).thenReturn(documents)
+    }
+
+    // When
+    try await workManager.checkReIssuance()
+
+    // Then
+    verify(walletKitController).reIssueDocument(identifier: equal(to: "due"), isBackgroundOperation: equal(to: true))
+    verify(walletKitController).reIssueDocument(identifier: any(), isBackgroundOperation: any())
+  }
+
   func testCheckReIssuance_WhenTheRevocationRecordsCannotBeRead_ThenReIssuesNothing() async {
     // Given
     stub(walletKitController) { mock in

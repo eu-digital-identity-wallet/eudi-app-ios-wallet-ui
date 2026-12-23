@@ -72,4 +72,28 @@ final class TestWalletKitConfig: EudiTest {
     // Then
     XCTAssertEqual(deferredIssuanceConfig, DeferredIssuanceConfig(initialPollingDelaySeconds: 5, failureRetryDelaySeconds: 30))
   }
+
+  func testDocumentIssuanceConfig_WhenNotOverridden_ThenReIssuesADayBeforeTheEndOrWithTwoCopiesLeft() {
+    for variant in [AppBuildVariant.DEV, .DEMO] {
+      // Given
+      let configLogic = MockConfigLogic()
+      stub(configLogic) { mock in
+        when(mock.appBuildVariant.get).thenReturn(variant)
+      }
+      let config = WalletKitConfigImpl(
+        configLogic: configLogic,
+        transactionLogger: StubTransactionLogger(),
+        walletKitAttestationProvider: MockWalletKitAttestationProvider(),
+        prefsController: MockPrefsController()
+      )
+
+      // When
+      let issuanceConfig = config.documentIssuanceConfig
+
+      // Then
+      XCTAssertEqual(issuanceConfig.credentialOptions(for: nil).reissueTriggerLifetimeLeft, 86_400)
+      XCTAssertEqual(issuanceConfig.credentialOptions(for: .mDocPid).reissueTriggerUnused, 2)
+      XCTAssertEqual(issuanceConfig.credentialOptions(for: .sdJwtPid).reissueTriggerUnused, 2)
+    }
+  }
 }
