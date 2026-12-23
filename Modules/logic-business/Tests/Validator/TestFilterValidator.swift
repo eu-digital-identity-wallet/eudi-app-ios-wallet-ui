@@ -375,6 +375,24 @@ final class TestFilterValidator: EudiTest {
     }
   }
 
+  func testApplySearch_WhenTheQueryHasSpacesAroundIt_ThenTheyAreIgnored() async {
+    // Given
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(
+      filters: filtersWithMultipleSelectionAllSelected,
+      filterableList: filterableList
+    )
+
+    // When
+    await filterValidator.applySearch(query: "  secondary text \n")
+
+    // Then
+    guard case .success(.filterApplyResult(let filteredList, _, _)) = await stream.next() else {
+      return XCTFail("Expected the filtered list")
+    }
+    XCTAssertEqual(filteredList.items.count, 1)
+  }
+
   func testUpdateSortOrder_WhenUpdateSortOrderIsCalled_ThenFilterUpdateResultIsEmitted() async {
     // Given
     let expectedFilters = filtersWithSingleSelection
