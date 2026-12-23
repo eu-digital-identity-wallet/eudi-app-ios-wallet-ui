@@ -3245,6 +3245,7 @@ public class PrefsControllerStub:PrefsController, @unchecked Sendable {
 
 import Cuckoo
 import CoreBluetooth
+import Network
 import UIKit
 @testable import logic_core
 @testable import logic_business
@@ -3278,6 +3279,16 @@ public class MockReachabilityController: ReachabilityController, Cuckoo.Protocol
         )
     }
 
+    public func getNetworkAvailability() async -> Reachability.NetworkAvailability {
+        return await cuckoo_manager.call(
+            "getNetworkAvailability() async -> Reachability.NetworkAvailability",
+            parameters: (),
+            escapingParameters: (),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.getNetworkAvailability()
+        )
+    }
+
     public func openBleSettings() {
         return cuckoo_manager.call(
             "openBleSettings()",
@@ -3299,6 +3310,14 @@ public class MockReachabilityController: ReachabilityController, Cuckoo.Protocol
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockReachabilityController.self,
                 method: "getBleAvailibity() async -> Reachability.BleAvailibity",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func getNetworkAvailability() -> Cuckoo.ProtocolStubFunction<(), Reachability.NetworkAvailability> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockReachabilityController.self,
+                method: "getNetworkAvailability() async -> Reachability.NetworkAvailability",
                 parameterMatchers: matchers
             ))
         }
@@ -3337,6 +3356,18 @@ public class MockReachabilityController: ReachabilityController, Cuckoo.Protocol
         
         
         @discardableResult
+        func getNetworkAvailability() -> Cuckoo.__DoNotUse<(), Reachability.NetworkAvailability> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "getNetworkAvailability() async -> Reachability.NetworkAvailability",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
         func openBleSettings() -> Cuckoo.__DoNotUse<(), Void> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -3355,6 +3386,10 @@ public class ReachabilityControllerStub:ReachabilityController, @unchecked Senda
     
     public func getBleAvailibity() async -> Reachability.BleAvailibity {
         return DefaultValueRegistry.defaultValue(for: (Reachability.BleAvailibity).self)
+    }
+    
+    public func getNetworkAvailability() async -> Reachability.NetworkAvailability {
+        return DefaultValueRegistry.defaultValue(for: (Reachability.NetworkAvailability).self)
     }
     
     public func openBleSettings() {
@@ -9371,6 +9406,7 @@ import logic_storage
 // MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Extension/DocClaim+Extensions.swift'
 
 import Cuckoo
+import logic_resources
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics
@@ -9633,6 +9669,17 @@ import struct OpenID4VP.SupportedTransactionDataType
 import Cuckoo
 import Foundation
 import MdocDataModel18013
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_authentication
+
+
+
+// MARK: - Mocks generated from file: '../Modules/logic-core/Sources/Extension/TransactionLogStorageController+Extensions.swift'
+
+import Cuckoo
+import logic_storage
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics

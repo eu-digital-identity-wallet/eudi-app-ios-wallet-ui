@@ -955,6 +955,7 @@ Run these cases:
 | Deferred issuance | Untrusted document of an enforced type | Not stored. Shows "Issuance failed". |
 | Deferred issuance | Delete the document during a request | It does not come back. |
 | Re-issue | By hand and automatic | New copies replace the old ones. |
+| Re-issue | Automatic, without a connection | Nothing is re-issued, and no failure is shown. |
 | Re-issue | Revoked or suspended document | Refused before the issuer is contacted. |
 | Status | Revoked document | Shown as revoked. Not offered anywhere. |
 | Status | Suspended document, then valid again | Blocked, then usable. |

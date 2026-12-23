@@ -15,6 +15,7 @@
  */
 import XCTest
 import CoreBluetooth
+import Network
 @testable import logic_business
 @testable import logic_test
 
@@ -34,6 +35,20 @@ final class TestReachabilityController: EudiTest {
     // Then
     for (state, availability) in expected {
       XCTAssertEqual(Reachability.BleAvailibity(state: state), availability, "state \(state.rawValue)")
+    }
+  }
+
+  func testNetworkAvailability_WhenTheSystemReportsAStatus_ThenIsUnavailableOnlyWithoutAConnection() {
+    // Given
+    let expected: [(status: NWPath.Status, availability: Reachability.NetworkAvailability)] = [
+      (.satisfied, .available),
+      (.requiresConnection, .available),
+      (.unsatisfied, .unavailable)
+    ]
+
+    // Then
+    for (status, availability) in expected {
+      XCTAssertEqual(Reachability.NetworkAvailability(status: status), availability, "status \(status)")
     }
   }
 }

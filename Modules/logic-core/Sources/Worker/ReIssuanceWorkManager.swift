@@ -15,6 +15,7 @@
  */
 
 import Foundation
+import logic_business
 
 protocol ReIssuanceWorkManager: Sendable {
   func start() async
@@ -34,6 +35,7 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
   private let documentIssuanceConfig: DocumentIssuanceConfig
   private let walletKitController: WalletKitController
   private let revocationWorkManager: RevocationWorkManager
+  private let reachabilityController: ReachabilityController
 
   private let initialDelay: TimeInterval = 30
   private var reIssuanceTask: Task<Void, Never>?
@@ -45,9 +47,11 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
     configLogic: WalletKitConfig,
     walletKitController: WalletKitController,
     revocationWorkManager: RevocationWorkManager,
+    reachabilityController: ReachabilityController,
     checkRunner: SerialCheckRunner = SerialCheckRunner()
   ) {
     self.revocationWorkManager = revocationWorkManager
+    self.reachabilityController = reachabilityController
     self.documentIssuanceConfig = configLogic.documentIssuanceConfig
     self.walletKitController = walletKitController
     self.checkRunner = checkRunner
@@ -94,7 +98,8 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
   /// A revoked, suspended or unrecognised document is not re-issued, as on Android: the copy would get a
   /// new identifier and no record, which would undo the block. A failed read of the records skips the
   /// round. A round with nothing due clears the failure records too, as on Android, so that a document's
-  /// details do not keep an old "could not renew" notice.
+  /// details do not keep an old "could not renew" notice. Without a connection the round ends before it re-issues
+  /// anything and leaves the records as they are; on Android the work waits for a connection.
   func checkReIssuance() async throws {
 
     let blockedDocuments = try await walletKitController.fetchRevokedDocumentStatuses()
@@ -109,6 +114,8 @@ final actor ReIssuanceWorkManagerImpl: ReIssuanceWorkManager {
       try await removeAllFailedFromStorage()
       return
     }
+
+    guard await reachabilityController.getNetworkAvailability() == .available else { return }
 
     var succeed: [String] = []
     var failed: [String] = []

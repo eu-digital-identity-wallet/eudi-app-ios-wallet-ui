@@ -14,11 +14,14 @@
  * governing permissions and limitations under the Licence.
  */
 import CoreBluetooth
+import Network
 import UIKit
 
 public protocol ReachabilityController: Sendable {
   /// Whether the wallet can use Bluetooth now. The first call asks the user for the permission.
   func getBleAvailibity() async -> Reachability.BleAvailibity
+  /// Whether the device has a network connection now.
+  func getNetworkAvailability() async -> Reachability.NetworkAvailability
   @MainActor func openBleSettings()
 }
 
@@ -32,6 +35,11 @@ final actor ReachabilityControllerImpl: ReachabilityController {
     return withExtendedLifetime((central, delegate)) {
       Reachability.BleAvailibity(state: state ?? .unknown)
     }
+  }
+
+  func getNetworkAvailability() async -> Reachability.NetworkAvailability {
+    let path = await NWPathMonitor().first { _ in true }
+    return Reachability.NetworkAvailability(status: path?.status ?? .unsatisfied)
   }
 
   @MainActor func openBleSettings() {
@@ -64,6 +72,11 @@ public extension Reachability {
     case disabled
     case unavailable
   }
+
+  enum NetworkAvailability: Equatable, Sendable {
+    case available
+    case unavailable
+  }
 }
 
 extension Reachability.BleAvailibity {
@@ -73,6 +86,17 @@ extension Reachability.BleAvailibity {
     case .poweredOff: .disabled
     case .unauthorized: .noPermission
     case .unknown, .resetting, .unsupported: .unavailable
+    @unknown default: .unavailable
+    }
+  }
+}
+
+extension Reachability.NetworkAvailability {
+  /// `requiresConnection` counts as available, because a request can bring the connection up, as with a VPN on demand.
+  init(status: NWPath.Status) {
+    self = switch status {
+    case .satisfied, .requiresConnection: .available
+    case .unsatisfied: .unavailable
     @unknown default: .unavailable
     }
   }

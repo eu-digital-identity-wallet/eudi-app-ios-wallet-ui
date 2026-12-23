@@ -525,7 +525,8 @@ DocumentIssuanceConfig(
 If neither the document nor this configuration sets a trigger, the wallet uses 2 unused copies and 24 hours.
 
 The check runs while the app is in front, first 30 seconds after login. A revoked or suspended document is
-not re-issued. With one-time use, choose a batch size and a trigger that outlast a period without network.
+not re-issued. Without a connection nothing is re-issued, and a later check tries again. With one-time use,
+choose a batch size and a trigger that outlast a period without network.
 
 A document keeps the policy, the batch size and any trigger it was issued with, also when it is re-issued.
 A changed value applies to documents issued later.
