@@ -168,9 +168,9 @@ provisioningProfiles = {
 
 Before using Fastlane for production:
 
-* Add a dedicated production scheme, for example `EUDI Wallet Prod`.
-* Add production build configurations, for example `Debug Prod` and `Release Prod`.
-* Add production `.xcconfig` files and a `PROD` app build variant.
+* Create the production variant, configurations and scheme as in
+  [Step 1](../wiki/GO_LIVE.md#step-1-create-the-production-build) of the go-live guide, for the app and the
+  extension. Set `APP_SCHEME` and `APP_VERSION_CONFIG` to them.
 * Give the Identity Document Provider extension its production profile through its
   `PROVISIONING_PROFILE_SPECIFIER` in the production configuration.
 * Add secret scanning and demo-endpoint checks before upload.
@@ -207,6 +207,6 @@ If the lane fails before `reset_project`, the version and build-number changes s
 `deploy` stops on them; restore them with `bundle exec fastlane ios reset_project`.
 
 For production, ensure the pipeline fails if the archive contains any of the demo values listed in
-[Pre-Release Automated Checks](../wiki/GO_LIVE.md#pre-release-automated-checks).
+[Automated Checks](../wiki/GO_LIVE.md#automated-checks).
 
 For the complete production release process, see [../wiki/GO_LIVE.md](../wiki/GO_LIVE.md).
