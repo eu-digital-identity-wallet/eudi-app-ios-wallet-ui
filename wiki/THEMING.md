@@ -4,8 +4,7 @@ This guide explains how an integrator rebrands and rethemes the iOS reference ap
 colors, fonts, shapes, logos, the app icon, the app name, and the splash screen — and how to verify
 the result.
 
-It expands the short [Theme configuration](CONFIGURATION.md#theme-configuration) summary in the main
-configuration document.
+All other settings are in [CONFIGURATION.md](CONFIGURATION.md).
 
 ## Table of contents
 
@@ -28,9 +27,7 @@ configuration document.
 
 ## Architecture overview
 
-Branding is split across **three layers** — make sure you address all three when rebranding. The
-[Theme configuration](CONFIGURATION.md#theme-configuration) summary in the configuration document
-links here for the full detail.
+Branding is split across **three layers** — make sure you address all three when rebranding.
 
 | Layer | What it covers | Where it lives |
 | --- | --- | --- |
@@ -40,8 +37,7 @@ links here for the full detail.
 
 ### The SwiftUI theme: `ThemeManager`
 
-Every themeable aspect follows a **protocol + manager** pattern (the iOS analog of Android's
-*template + values*):
+Every themeable aspect follows a **protocol + manager** pattern:
 
 * a **protocol** describes the *shape* of the data (e.g.
   [`ColorManagerProtocol`](../Modules/logic-resources/Sources/Manager/ColorManager.swift));
@@ -402,9 +398,8 @@ the Signing & Capabilities pane):
 
 Use a reverse-DNS id you own (e.g. `eu.example.wallet`). The extension id must stay a child of the
 main app id, and the **App Group / keychain access group** must stay aligned with it — see the
-[Document Provider extension configuration](CONFIGURATION.md#document-provider-extension-configuration)
-section. **Do not change the bundle id after public release** unless you intend to publish a separate
-app (see [Production configuration reference](CONFIGURATION.md#production-configuration-reference)).
+[Digital Credentials API](CONFIGURATION.md#digital-credentials-api) section. **Do not change the bundle id after public release** unless you intend to publish a separate
+app (see [Step 2](GO_LIVE.md#step-2-identity-branding-and-signing) of the go-live guide).
 
 ## Brand strings
 
@@ -498,9 +493,8 @@ If you want the signing flow to match your brand, set `theme` in `RQESConfig` wi
 roles — `black`, `white`, `success`, `successBackground`, `groupedBackground`, `primaryLabel`,
 `secondaryLabel`, `background`, `accent` — and its `TypographyManagerProtocol` exposes the same type
 scale (`displayLarge` … `labelSmall`); point these at the same values your wallet theme uses. If you
-also need localized RQES strings, set `translations` as well. See the RQES subsection under
-[General configuration](CONFIGURATION.md#general-configuration) for how `RQESConfig` is wired per
-variant.
+also need localized RQES strings, set `translations` as well. See
+[Remote signing](CONFIGURATION.md#remote-signing-rqes) for the other values of `RQESConfig`.
 
 ## Advanced: programmatic and white-label theming
 
@@ -526,8 +520,8 @@ container.register(ConfigUiLogic.self) { _ in
 
 `ConfigUiLogicImpl.init(themeConfiguration:)` calls `Theme.config(...)`, which runs during
 `Application.init()` (resolving `RouterHost` forces `ConfigUiLogic`), so the swap lands before the
-first frame. `ThemeConfiguration.init` is `public` for exactly this purpose. This is the iOS analog of
-Android's `ThemeManager.Builder`, and is intentionally left at `.default` in the reference app.
+first frame. `ThemeConfiguration.init` is `public` for exactly this purpose. The reference app leaves it at
+`.default`.
 
 The ID Provider extension creates `ConfigUiLogicImpl` too, in `DocumentProviderExtension`'s `init()`,
 where resolving `ScreenCaptureController` reads `hideContentWhileCaptured`, before any screen is drawn, so a theme passed in the
@@ -565,7 +559,7 @@ any other way, such as assigning `Theme.shared`, does not; apply it in the exten
   screen-capture cover (`ScreenCaptureCoverView`: the theme's `logo`, `background`, `displaySmall`
   and `primaryLabel` for its title, `bodyLarge` and `secondaryLabel` for its message, capped at the
   first accessibility text size), both while the screen is recorded and in the app switcher. The
-  start-up error alert is a system alert, which the theme does not style.
+  start-up alerts are system alerts, which the theme does not style.
 
 ## Production and accessibility checklist
 
