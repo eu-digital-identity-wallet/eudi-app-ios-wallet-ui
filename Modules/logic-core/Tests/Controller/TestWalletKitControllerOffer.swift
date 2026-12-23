@@ -181,7 +181,8 @@ extension TestWalletKitControllerOffer {
     issuer: String,
     deferredIssuanceStorageController: any DeferredIssuanceStorageController,
     documentRegistrationManager: MockDocumentRegistrationManager = MockDocumentRegistrationManager(),
-    storageEraseController: any StorageEraseController = RecordingStorageEraseController()
+    storageEraseController: any StorageEraseController = RecordingStorageEraseController(),
+    transactionLogStorageController: any TransactionLogStorageController = StubStorageController<TransactionLog>()
   ) -> WalletKitControllerImpl {
     let walletKitConfig = MockWalletKitConfig()
     stub(walletKitConfig) { mock in
@@ -229,7 +230,7 @@ extension TestWalletKitControllerOffer {
       keyChainController: MockKeyChainController(),
       sessionCoordinatorHolder: MockSessionCoordinatorHolder(),
       bookmarkStorageController: StubStorageController<Bookmark>(),
-      transactionLogStorageController: StubStorageController<TransactionLog>(),
+      transactionLogStorageController: transactionLogStorageController,
       revokedDocumentStorageController: StubStorageController<RevokedDocument>(),
       failedReIssuedDocStorageController: StubStorageController<FailedReIssuedDocument>(),
       statusRefreshFailureStorageController: StubStorageController<StatusRefreshFailure>(),

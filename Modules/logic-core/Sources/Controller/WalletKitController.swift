@@ -103,6 +103,7 @@ public protocol WalletKitController: Sendable {
   func removeBookmarkedDocument(with id: String) async throws
 
   func fetchTransactionLog(with id: String) async throws -> TransactionLogDomain
+  /// The transaction history. An empty store gives an empty result; a failed read throws.
   func fetchTransactionLogs() async throws -> [TransactionLogDomain]
   /// Opens the store of the wallet's own records: the transaction history, the bookmarks, and the revocation, status
   /// refresh, re-issuance and deferred request records. Throws when it cannot be opened.
@@ -1158,7 +1159,7 @@ final actor WalletKitControllerImpl: WalletKitController {
 
   func fetchTransactionLogs() async throws -> [TransactionLogDomain] {
     guard
-      let storedLogs = try? await self.transactionLogStorageController.retrieveAll()
+      let storedLogs = try? await self.transactionLogStorageController.retrieveAllLogs()
     else {
       throw WalletCoreError.unableToFetchTransactionLog
     }

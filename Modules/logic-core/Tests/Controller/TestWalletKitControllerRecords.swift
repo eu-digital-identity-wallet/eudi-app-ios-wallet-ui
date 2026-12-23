@@ -78,6 +78,32 @@ final class TestWalletKitControllerRecords: EudiTest {
       XCTAssertTrue(error is RecordingStorageEraseController.StoreFailure)
     }
   }
+
+  func testFetchTransactionLogs_WhenTheHistoryIsEmpty_ThenReturnsNoLogs() async throws {
+    // Given
+    let controller = makeController(history: StubTransactionLogStorageController(failure: .itemsNotFound))
+
+    // When
+    let logs = try await controller.fetchTransactionLogs()
+
+    // Then
+    XCTAssertTrue(logs.isEmpty)
+  }
+
+  func testFetchTransactionLogs_WhenTheReadFails_ThenThrows() async {
+    // Given
+    let controller = makeController(history: StubTransactionLogStorageController(failure: .itemNotFound))
+
+    // When
+    do {
+      _ = try await controller.fetchTransactionLogs()
+
+      // Then
+      XCTFail("Expected the read error")
+    } catch {
+      XCTAssertNotNil(error as? WalletCoreError)
+    }
+  }
 }
 
 private extension TestWalletKitControllerRecords {
@@ -91,5 +117,46 @@ private extension TestWalletKitControllerRecords {
       deferredIssuanceStorageController: deferredIssuances,
       storageEraseController: store
     )
+  }
+
+  func makeController(history: StubTransactionLogStorageController) -> WalletKitControllerImpl {
+    TestWalletKitControllerOffer.makeController(
+      issuer: "https://issuer.example",
+      deferredIssuanceStorageController: StubDeferredIssuanceStorageController(),
+      transactionLogStorageController: history
+    )
+  }
+
+  /// A history whose reads all end in `failure`, as the store ends them; it stores nothing.
+  actor StubTransactionLogStorageController: TransactionLogStorageController {
+
+    private let failure: logic_storage.StorageError
+
+    init(failure: logic_storage.StorageError) {
+      self.failure = failure
+    }
+
+    func store(_ value: TransactionLog) async throws {}
+    func store(_ values: [TransactionLog]) async throws {}
+    func update(_ value: TransactionLog) async throws {}
+
+    func retrieve(_ identifier: String) async throws -> TransactionLog {
+      throw failure
+    }
+
+    func retrieve(parentPresentationId: String) async throws -> [TransactionLog] {
+      throw failure
+    }
+
+    func retrieveAll() async throws -> [TransactionLog] {
+      throw failure
+    }
+
+    func retrieveRevision() async -> String {
+      ""
+    }
+
+    func delete(_ identifier: String) async throws {}
+    func deleteAll() async throws {}
   }
 }
