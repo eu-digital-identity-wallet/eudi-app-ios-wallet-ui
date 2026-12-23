@@ -158,6 +158,7 @@ final actor TransactionDetailsInteractorImpl: TransactionDetailsInteractor {
         url = contactUrl.withMailContent(
           subject: LocalizableStringKey.transactionDetailsReportEmailSubject([date]).toString,
           body: LocalizableStringKey.transactionDetailsReportEmailBody([presentation.partyIdentity, date]).toString
+            + presentation.reportEmailIntermediary
         )
       }
       return .success(url: url)

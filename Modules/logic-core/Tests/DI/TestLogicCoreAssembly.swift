@@ -15,6 +15,7 @@
  */
 import XCTest
 import Swinject
+@testable import logic_business
 @testable import logic_core
 @testable import logic_test
 
@@ -24,6 +25,7 @@ final class TestLogicCoreAssembly: EudiTest {
     // Given
     let container = Container()
     LogicCoreAssembly().assemble(container: container)
+    container.register(ReachabilityController.self) { _ in MockReachabilityController() }
     container.register(WalletKitController.self) { _ in MockWalletKitController() }
     container.register(WalletKitConfig.self) { _ in
       let config = MockWalletKitConfig()

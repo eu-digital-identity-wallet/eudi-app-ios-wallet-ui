@@ -676,6 +676,10 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedStringWithArguments(forKey: "document_details_expired_on", arguments: args)
     case .documentDetailsIssuedOn(let args):
       bundle.localizedStringWithArguments(forKey: "document_details_issued_on", arguments: args)
+    case .documentDetailsBooleanItemTrueReadableValue:
+      bundle.localizedString(forKey: "document_details_boolean_item_true_readable_value")
+    case .documentDetailsBooleanItemFalseReadableValue:
+      bundle.localizedString(forKey: "document_details_boolean_item_false_readable_value")
     case .documentDetailsRevokedDocument:
       bundle.localizedString(forKey: "document_details_revoked_document")
     case .documentDetailsSuspendedDocument:
@@ -854,6 +858,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedStringWithArguments(forKey: "transaction_details_report_email_subject", arguments: args)
     case .transactionDetailsReportEmailBody(let args):
       bundle.localizedStringWithArguments(forKey: "transaction_details_report_email_body", arguments: args)
+    case .transactionDetailsReportEmailIntermediary(let args):
+      bundle.localizedStringWithArguments(forKey: "transaction_details_report_email_intermediary", arguments: args)
     case .hideDetails:
       bundle.localizedString(forKey: "hide_details")
     case .transactionDetailsRelyingPartyLabel:

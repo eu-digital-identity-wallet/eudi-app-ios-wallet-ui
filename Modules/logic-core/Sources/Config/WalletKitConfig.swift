@@ -429,16 +429,19 @@ struct WalletKitConfigImpl: WalletKitConfig {
       DocumentIssuanceConfig(
         defaultCredentialOptions: CredentialOptions(
           credentialPolicy: .rotateUse,
-          batchSize: 1
+          batchSize: 1,
+          reissueTriggerLifetimeLeft: 24 * 60 * 60
         ),
         documentSpecificCredentialOptions: [
           DocumentTypeIdentifier.mDocPid: CredentialOptions(
             credentialPolicy: .oneTimeUse,
-            batchSize: 10
+            batchSize: 10,
+            reissueTriggerUnused: 2
           ),
           DocumentTypeIdentifier.sdJwtPid: CredentialOptions(
             credentialPolicy: .oneTimeUse,
-            batchSize: 10
+            batchSize: 10,
+            reissueTriggerUnused: 2
           )
         ],
         reIssuanceBackgroundRule: ReIssuanceBackgroundRule(
@@ -449,16 +452,19 @@ struct WalletKitConfigImpl: WalletKitConfig {
       DocumentIssuanceConfig(
         defaultCredentialOptions: CredentialOptions(
           credentialPolicy: .rotateUse,
-          batchSize: 1
+          batchSize: 1,
+          reissueTriggerLifetimeLeft: 24 * 60 * 60
         ),
         documentSpecificCredentialOptions: [
           DocumentTypeIdentifier.mDocPid: CredentialOptions(
             credentialPolicy: .oneTimeUse,
-            batchSize: 60
+            batchSize: 60,
+            reissueTriggerUnused: 2
           ),
           DocumentTypeIdentifier.sdJwtPid: CredentialOptions(
             credentialPolicy: .oneTimeUse,
-            batchSize: 60
+            batchSize: 60,
+            reissueTriggerUnused: 2
           )
         ],
         reIssuanceBackgroundRule: ReIssuanceBackgroundRule(

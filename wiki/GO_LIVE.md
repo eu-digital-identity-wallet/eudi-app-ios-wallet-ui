@@ -491,7 +491,7 @@ values are not a recommendation for a LoA High PID.
 | --- | --- |
 | `credentialPolicy` | `.oneTimeUse` with a batch where presentations must not be linkable. `.rotateUse` with one copy shows the same key and issuer signature to every verifier until the document expires. |
 | `batchSize` | The smallest number that covers normal use and time without network. Agree it with the issuer. |
-| Re-issue triggers | Early enough that users never run out, without many unused copies. |
+| Re-issue triggers | Early enough that users never run out, without many unused copies. The remaining validity must be shorter than the validity that the issuer gives. |
 | Key lifetime | The wallet sets no maximum age for a key. The issuer's validity period is the only limit, and nothing replaces keys after a suspected compromise. Decide whether you need more. |
 | Background work | Re-issue runs only while the app is in front. Decide whether that is enough. |
 | `ConfigLogic.forcePidActivation` | Whether users need a PID before they can use the wallet. Ships as `false`. |
@@ -955,6 +955,7 @@ Run these cases:
 | Deferred issuance | Untrusted document of an enforced type | Not stored. Shows "Issuance failed". |
 | Deferred issuance | Delete the document during a request | It does not come back. |
 | Re-issue | By hand and automatic | New copies replace the old ones. |
+| Re-issue | Automatic, without a connection | Nothing is re-issued, and no failure is shown. |
 | Re-issue | Revoked or suspended document | Refused before the issuer is contacted. |
 | Status | Revoked document | Shown as revoked. Not offered anywhere. |
 | Status | Suspended document, then valid again | Blocked, then usable. |

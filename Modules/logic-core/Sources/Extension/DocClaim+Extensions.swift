@@ -14,6 +14,8 @@
  * governing permissions and limitations under the Licence.
  */
 
+import logic_resources
+
 public extension DocClaim {
   func parseDate(parser: (String) -> String) -> DocClaim {
     switch self.dataValue {
@@ -24,6 +26,30 @@ public extension DocClaim {
         displayName: self.displayName,
         dataValue: self.dataValue,
         stringValue: parser(self.stringValue),
+        isOptional: self.isOptional,
+        order: self.order,
+        namespace: self.namespace,
+        children: self.children
+      )
+      docClaim.path = path
+      return docClaim
+    default:
+      return self
+    }
+  }
+  /// Replaces the text of a yes/no value, which depends on the format of the document, with one the user can read.
+  func parseBoolean() -> DocClaim {
+    switch self.dataValue {
+    case .boolean(let value):
+      let readableValue: LocalizableStringKey = value
+      ? .documentDetailsBooleanItemTrueReadableValue
+      : .documentDetailsBooleanItemFalseReadableValue
+      let path = self.path
+      var docClaim = DocClaim(
+        name: self.name,
+        displayName: self.displayName,
+        dataValue: self.dataValue,
+        stringValue: readableValue.toString,
         isOptional: self.isOptional,
         order: self.order,
         namespace: self.namespace,

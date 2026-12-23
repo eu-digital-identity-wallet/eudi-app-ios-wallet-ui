@@ -236,7 +236,7 @@ final actor FilterValidatorImpl: FilterValidator {
   }
 
   func applySearch(query: String) async {
-    searchQuery = query
+    searchQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
     await applyFilters()
   }
 

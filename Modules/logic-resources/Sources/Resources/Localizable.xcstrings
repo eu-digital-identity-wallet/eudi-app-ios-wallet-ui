@@ -672,6 +672,28 @@
         }
       }
     },
+    "document_details_boolean_item_false_readable_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no"
+          }
+        }
+      }
+    },
+    "document_details_boolean_item_true_readable_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yes"
+          }
+        }
+      }
+    },
     "document_details_document_credentials_expanded_text_subtitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4499,6 +4521,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I would like to report a potentially unlawful or suspicious request for personal data from the relying party identified below.\n\nRelying party:\n%@\n\nTransaction date: %@\n\nPlease investigate this request. I can provide further details about my concerns."
+          }
+        }
+      }
+    },
+    "transaction_details_report_email_intermediary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n\nIntermediary:\n%@"
           }
         }
       }

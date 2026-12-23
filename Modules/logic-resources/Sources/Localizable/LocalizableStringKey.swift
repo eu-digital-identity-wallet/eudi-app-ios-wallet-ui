@@ -338,6 +338,8 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case documentDetailsExpiresOn([String])
   case documentDetailsExpiredOn([String])
   case documentDetailsIssuedOn([String])
+  case documentDetailsBooleanItemTrueReadableValue
+  case documentDetailsBooleanItemFalseReadableValue
   case documentDetailsRevokedDocument
   case documentDetailsSuspendedDocument
   case documentDetailsIssuerCardIssuedMessageText
@@ -427,6 +429,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case transactionDetailsDeletionEmailBody([String])
   case transactionDetailsReportEmailSubject([String])
   case transactionDetailsReportEmailBody([String])
+  case transactionDetailsReportEmailIntermediary([String])
   case hideDetails
   case transactionDetailsRelyingPartyLabel
   case transactionDetailsIssuerLabel

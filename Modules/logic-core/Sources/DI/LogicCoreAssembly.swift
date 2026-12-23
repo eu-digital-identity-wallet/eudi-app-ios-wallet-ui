@@ -102,7 +102,8 @@ public final class LogicCoreAssembly: Assembly {
       ReIssuanceWorkManagerImpl(
         configLogic: r.force(WalletKitConfig.self),
         walletKitController: r.force(WalletKitController.self),
-        revocationWorkManager: r.force(RevocationWorkManager.self)
+        revocationWorkManager: r.force(RevocationWorkManager.self),
+        reachabilityController: r.force(ReachabilityController.self)
       )
     }
     .inObjectScope(ObjectScope.container)

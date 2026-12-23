@@ -359,6 +359,40 @@ extension TestTransactionDetailsInteractor {
     verify(walletKitController, never()).recordDpaReport(for: any(), contactUrl: any())
   }
 
+  func testPerformDataProtectionAction_WhenAReportIsMailed_ThenNamesTheIntermediaryOnlyIfItHasAName() async throws {
+    // Given
+    let intermediaries: [(party: InteractingPartyDomain?, isNamed: Bool)] = [
+      (.init(name: "Broker & Co", identifier: nil, contacts: []), true),
+      (.init(name: "  ", identifier: nil, contacts: []), false),
+      (.init(name: nil, identifier: nil, contacts: []), false),
+      (nil, false)
+    ]
+
+    for (party, isNamed) in intermediaries {
+      stub(walletKitController) { stub in
+        when(stub.fetchTransactionLog(with: equal(to: "tx-intermediary")))
+          .thenReturn(Self.presentationToReportByMail(intermediary: party))
+      }
+
+      // When
+      let result = await interactor.performDataProtectionAction(
+        transactionId: "tx-intermediary",
+        action: .reportSuspiciousTransaction,
+        contactUrl: URL(string: "mailto:report@dpa.example")!
+      )
+
+      // Then
+      guard case .success(let url) = result else {
+        return XCTFail("Expected success, but got \(result).")
+      }
+      let mail = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+      let body = try XCTUnwrap(mail.queryItems?.first { $0.name == "body" }?.value)
+      XCTAssertTrue(body.contains("Verifier"))
+      XCTAssertEqual(body.contains("Intermediary:"), isNamed)
+      XCTAssertEqual(body.hasSuffix("\n\nIntermediary:\nBroker & Co"), isNamed)
+    }
+  }
+
   func testPerformDataProtectionAction_WhenContactIsNotRecorded_ThenReturnsUnavailableWithoutRecording() async {
     // Given
     stubFetchPresentationWithContacts()
@@ -519,6 +553,21 @@ extension TestTransactionDetailsInteractor {
       claimsPresented: []
     )
   )
+
+  static func presentationToReportByMail(intermediary: InteractingPartyDomain?) -> TransactionLogDomain {
+    .presentation(
+      .init(
+        id: "tx-intermediary",
+        time: Date(),
+        result: .completed,
+        party: .init(name: "Verifier", identifier: nil, contacts: []),
+        intermediary: intermediary,
+        registration: .init(registrarUrl: nil, purpose: nil, privacyPolicyUrls: [], dpa: .init(name: "DPA", country: nil, contacts: ["report@dpa.example"])),
+        claimsRequested: [],
+        claimsPresented: []
+      )
+    )
+  }
 
   static let deletionRequest: TransactionLogDomain = .dataDeletionRequest(
     .init(id: "ddr", time: Date(), result: .completed, parentPresentationId: "transactionId1", party: .init(name: nil, identifier: nil, contacts: []), claims: [])
