@@ -672,6 +672,28 @@
         }
       }
     },
+    "document_details_boolean_item_false_readable_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no"
+          }
+        }
+      }
+    },
+    "document_details_boolean_item_true_readable_value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "yes"
+          }
+        }
+      }
+    },
     "document_details_document_credentials_expanded_text_subtitle" : {
       "extractionState" : "manual",
       "localizations" : {

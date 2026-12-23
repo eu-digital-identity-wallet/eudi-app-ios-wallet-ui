@@ -123,6 +123,22 @@ final class TestWalletKitControllerExtensions: EudiTest {
     XCTAssertEqual(rows, [row(for: claim, value: "Reset")])
   }
 
+  func testParseDocClaim_WhenTheClaimIsAYesNoValue_ThenItsRowSaysYesOrNoInEveryFormat() {
+    // Given
+    let claims = [
+      DocClaim(name: "age_over_18", dataValue: .boolean(true), stringValue: "true"),
+      DocClaim(name: "18", path: ["age_equal_or_over", "18"], dataValue: .boolean(true), stringValue: "Y"),
+      DocClaim(name: "age_over_65", dataValue: .boolean(false), stringValue: "false"),
+      DocClaim(name: "65", path: ["age_equal_or_over", "65"], dataValue: .boolean(false), stringValue: "N")
+    ]
+
+    // When
+    let rows = claims.flatMap { parseDocClaim($0) }
+
+    // Then
+    XCTAssertEqual(rows, zip(claims, ["yes", "yes", "no", "no"]).map { row(for: $0, value: $1) })
+  }
+
   func testParseDocClaim_WhenAWildcardArrayIsShownAsOneRow_ThenItsRowShowsTheElements() {
     // Given
     let claim = DocClaim(

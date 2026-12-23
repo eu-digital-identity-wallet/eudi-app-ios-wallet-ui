@@ -130,6 +130,7 @@ extension WalletKitController {
       } else {
         let claim = docClaim
           .parseDate(parser: parser)
+          .parseBoolean()
           .parseUserPseudonym()
         return .string(claim.stringValue)
       }

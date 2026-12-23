@@ -155,6 +155,7 @@ public extension DocClaimsDecodable {
               uiFormatter: "dd MMM yyyy"
             )
           }
+          .parseBoolean()
           .parseUserPseudonym()
 
         let collapsed = ListItemData(
