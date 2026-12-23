@@ -270,6 +270,9 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case resetWalletPinCaption
   case resetWalletProgressTitle
   case resetWalletProgressMessage
+  case recordsUnavailableTitle
+  case recordsUnavailableMessage
+  case recordsUnavailableDeleteButton
   case screenCaptureCoverTitle
   case screenCaptureCoverMessage
   case orderBy

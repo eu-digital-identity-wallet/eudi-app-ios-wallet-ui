@@ -2281,6 +2281,39 @@
         }
       }
     },
+    "records_unavailable_delete_button" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete records"
+          }
+        }
+      }
+    },
+    "records_unavailable_message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The wallet cannot open the records it keeps on this device. Try again first. If this keeps happening, restart your device and check that it has free storage.\n\nIf nothing helps, you can delete the records. This permanently deletes from this device:\n• your transaction history\n• your favorites and the status of your documents\n\nYour documents and your PIN are kept."
+          }
+        }
+      }
+    },
+    "records_unavailable_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records cannot be opened"
+          }
+        }
+      }
+    },
     "reissuance" : {
       "extractionState" : "manual",
       "localizations" : {

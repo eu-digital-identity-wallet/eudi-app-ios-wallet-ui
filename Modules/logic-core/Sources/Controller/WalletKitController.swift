@@ -103,10 +103,18 @@ public protocol WalletKitController: Sendable {
   func removeBookmarkedDocument(with id: String) async throws
 
   func fetchTransactionLog(with id: String) async throws -> TransactionLogDomain
+  /// The transaction history. An empty store gives an empty result; a failed read throws.
   func fetchTransactionLogs() async throws -> [TransactionLogDomain]
+  /// Opens the store of the wallet's own records: the transaction history, the bookmarks, and the revocation, status
+  /// refresh, re-issuance and deferred request records. Throws when it cannot be opened.
+  func openRecords() async throws
+  /// Replaces a store that cannot be opened with an empty one. Nothing else is deleted, and a store that opens after
+  /// all keeps its records.
+  func replaceUnreadableRecords() async throws
   /// Deletes the wallet's own records for the factory reset: the transaction history first, then the bookmarks,
   /// the revocation records, the re-issuance failures and the status refresh failures; then erases the store, so
-  /// no deleted row stays readable on disk.
+  /// no deleted row stays readable on disk. A record that cannot be deleted from a damaged store does not stop the
+  /// reset: it goes with the store. Throws when the store cannot be erased.
   func deleteAllRecords() async throws
   /// Changes whenever the transaction history is written or deleted, so a reader can tell whether it changed.
   func fetchTransactionLogRevision() async -> String
@@ -1127,13 +1135,21 @@ final actor WalletKitControllerImpl: WalletKitController {
     return log
   }
 
+  func openRecords() async throws {
+    try await storageEraseController.openStore()
+  }
+
+  func replaceUnreadableRecords() async throws {
+    try await storageEraseController.replaceUnreadableStore()
+  }
+
   func deleteAllRecords() async throws {
-    try await transactionLogStorageController.deleteAll()
-    try await bookmarkStorageController.deleteAll()
-    try await revokedDocumentStorageController.deleteAll()
-    try await failedReIssuedDocStorageController.deleteAll()
-    try await statusRefreshFailureStorageController.deleteAll()
-    try await deferredIssuanceStorageController.deleteAll()
+    try? await transactionLogStorageController.deleteAll()
+    try? await bookmarkStorageController.deleteAll()
+    try? await revokedDocumentStorageController.deleteAll()
+    try? await failedReIssuedDocStorageController.deleteAll()
+    try? await statusRefreshFailureStorageController.deleteAll()
+    try? await deferredIssuanceStorageController.deleteAll()
     try await storageEraseController.eraseStore()
   }
 
@@ -1143,7 +1159,7 @@ final actor WalletKitControllerImpl: WalletKitController {
 
   func fetchTransactionLogs() async throws -> [TransactionLogDomain] {
     guard
-      let storedLogs = try? await self.transactionLogStorageController.retrieveAll()
+      let storedLogs = try? await self.transactionLogStorageController.retrieveAllLogs()
     else {
       throw WalletCoreError.unableToFetchTransactionLog
     }

@@ -1701,6 +1701,16 @@ public class MockStartupInteractor: StartupInteractor, Cuckoo.ProtocolMock, @unc
         )
     }
 
+    public func deleteUnreadableRecords() async {
+        return await cuckoo_manager.call(
+            "deleteUnreadableRecords() async",
+            parameters: (),
+            escapingParameters: (),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.deleteUnreadableRecords()
+        )
+    }
+
     public struct __StubbingProxy_StartupInteractor: Cuckoo.StubbingProxy {
         private let cuckoo_manager: Cuckoo.MockManager
     
@@ -1712,6 +1722,14 @@ public class MockStartupInteractor: StartupInteractor, Cuckoo.ProtocolMock, @unc
             let matchers: [Cuckoo.ParameterMatcher<(TimeInterval)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockStartupInteractor.self,
                 method: "initialize(with p0: TimeInterval) async -> StartupPartialState",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func deleteUnreadableRecords() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockStartupInteractor.self,
+                method: "deleteUnreadableRecords() async",
                 parameterMatchers: matchers
             ))
         }
@@ -1739,6 +1757,18 @@ public class MockStartupInteractor: StartupInteractor, Cuckoo.ProtocolMock, @unc
                 sourceLocation: sourceLocation
             )
         }
+        
+        
+        @discardableResult
+        func deleteUnreadableRecords() -> Cuckoo.__DoNotUse<(), Void> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "deleteUnreadableRecords() async",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
     }
 }
 
@@ -1748,6 +1778,10 @@ public class StartupInteractorStub:StartupInteractor, @unchecked Sendable {
     
     public func initialize(with p0: TimeInterval) async -> StartupPartialState {
         return DefaultValueRegistry.defaultValue(for: (StartupPartialState).self)
+    }
+    
+    public func deleteUnreadableRecords() async {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
 }
 
@@ -8682,6 +8716,28 @@ return await cuckoo_manager.call(
         )
     }
 
+    public func openRecords() async throws {
+        return try await cuckoo_manager.callThrows(
+            "openRecords() async throws",
+            parameters: (),
+            escapingParameters: (),
+            errorType: Swift.Error.self,
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.openRecords()
+        )
+    }
+
+    public func replaceUnreadableRecords() async throws {
+        return try await cuckoo_manager.callThrows(
+            "replaceUnreadableRecords() async throws",
+            parameters: (),
+            escapingParameters: (),
+            errorType: Swift.Error.self,
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.replaceUnreadableRecords()
+        )
+    }
+
     public func deleteAllRecords() async throws {
         return try await cuckoo_manager.callThrows(
             "deleteAllRecords() async throws",
@@ -9265,6 +9321,22 @@ return await cuckoo_manager.call(
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockWalletKitController.self,
                 method: "fetchTransactionLogs() async throws -> [TransactionLogDomain]",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func openRecords() -> Cuckoo.ProtocolStubNoReturnThrowingFunction<(),Swift.Error> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockWalletKitController.self,
+                method: "openRecords() async throws",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func replaceUnreadableRecords() -> Cuckoo.ProtocolStubNoReturnThrowingFunction<(),Swift.Error> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockWalletKitController.self,
+                method: "replaceUnreadableRecords() async throws",
                 parameterMatchers: matchers
             ))
         }
@@ -9931,6 +10003,30 @@ return await cuckoo_manager.call(
         
         
         @discardableResult
+        func openRecords() -> Cuckoo.__DoNotUse<(), Void> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "openRecords() async throws",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
+        func replaceUnreadableRecords() -> Cuckoo.__DoNotUse<(), Void> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "replaceUnreadableRecords() async throws",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
         func deleteAllRecords() -> Cuckoo.__DoNotUse<(), Void> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -10415,6 +10511,14 @@ public class WalletKitControllerStub:WalletKitController, @unchecked Sendable {
     
     public func fetchTransactionLogs() async throws -> [TransactionLogDomain] {
         return DefaultValueRegistry.defaultValue(for: ([TransactionLogDomain]).self)
+    }
+    
+    public func openRecords() async throws {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+    
+    public func replaceUnreadableRecords() async throws {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
     public func deleteAllRecords() async throws {

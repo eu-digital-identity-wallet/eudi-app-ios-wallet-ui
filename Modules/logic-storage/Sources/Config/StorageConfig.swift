@@ -20,6 +20,7 @@ protocol StorageConfig: Sendable {
   var databaseName: String { get }
   var databaseFolder: String { get }
   var databaseExtension: String { get }
+  var models: [any PersistentModel.Type] { get }
   var schemas: Schema { get }
   var storeURL: URL { get }
   var modelConfiguration: ModelConfiguration { get }
@@ -33,17 +34,19 @@ final class StorageConfigImpl: StorageConfig {
 
   var databaseFolder: String { "Storage" }
 
+  var models: [any PersistentModel.Type] {
+    [
+      SDBookmark.self,
+      SDTransactionLog.self,
+      SDRevokedDocument.self,
+      SDFailedReIssuedDocument.self,
+      SDStatusRefreshFailure.self,
+      SDDeferredIssuance.self
+    ]
+  }
+
   var schemas: Schema {
-    Schema(
-      [
-        SDBookmark.self,
-        SDTransactionLog.self,
-        SDRevokedDocument.self,
-        SDFailedReIssuedDocument.self,
-        SDStatusRefreshFailure.self,
-        SDDeferredIssuance.self
-      ]
-    )
+    Schema(models)
   }
 
   var storeURL: URL {
