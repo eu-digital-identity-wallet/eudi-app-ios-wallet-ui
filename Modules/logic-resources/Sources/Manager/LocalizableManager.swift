@@ -306,6 +306,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "scanner_qr_caption")
     case .cameraError:
       bundle.localizedString(forKey: "camera_error")
+    case .cameraUnavailableError:
+      bundle.localizedString(forKey: "camera_unavailable_error")
     case .missingPid:
       bundle.localizedString(forKey: "missing_pid")
     case .requestCredentialOfferTitle(let args):

@@ -16,6 +16,7 @@
 import logic_ui
 import logic_resources
 import logic_business
+import CodeScanner
 
 @Copyable
 struct ScannerState: ViewState {
@@ -33,6 +34,11 @@ struct ScannerState: ViewState {
 
   var caption: LocalizableStringKey {
     return config.flow.caption
+  }
+
+  /// The settings help only when the user has refused the camera.
+  var canOpenSettings: Bool {
+    return error == .cameraError
   }
 }
 
@@ -64,6 +70,12 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
         failedScanAttempts: 0
       )
     )
+  }
+
+  func initialize() async {
+    if await interactor.isCameraRestricted() {
+      setState { $0.copy(error: .cameraUnavailableError) }
+    }
   }
 
   func onResult(scanResult: String) {
@@ -103,9 +115,12 @@ final class ScannerViewModel<Router: RouterHost>: ViewModel<Router, ScannerState
     }
   }
 
-  func onError() {
-    setState {
-      $0.copy(error: .cameraError)
+  func onError(_ error: ScanError) {
+    switch error {
+    case .permissionDenied:
+      setState { $0.copy(error: .cameraError) }
+    case .badInput, .badOutput, .initError:
+      setState { $0.copy(error: .cameraUnavailableError) }
     }
   }
 

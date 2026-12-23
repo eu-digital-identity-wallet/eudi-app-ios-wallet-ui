@@ -13,11 +13,14 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
+import AVFoundation
 import logic_business
 import logic_core
 
 public protocol ScannerInteractor: FormValidatorInteractor, Sendable {
   func startCrossDevicePresentation(scanResult: String) async -> RemoteSessionCoordinator
+  /// Whether the device forbids the camera, for example through Screen Time. The scanner then reports no failure.
+  func isCameraRestricted() async -> Bool
 }
 
 final actor ScannerInteractorImpl: ScannerInteractor {
@@ -38,5 +41,9 @@ final actor ScannerInteractorImpl: ScannerInteractor {
     return await walletKitController.startCrossDevicePresentation(
       urlString: scanResult
     )
+  }
+
+  func isCameraRestricted() async -> Bool {
+    AVCaptureDevice.authorizationStatus(for: .video) == .restricted
   }
 }
