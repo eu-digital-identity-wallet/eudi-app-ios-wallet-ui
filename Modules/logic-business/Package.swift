@@ -31,7 +31,7 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-rqes-ui.git",
-      exact: "1.0.1"
+      exact: "1.0.2"
     ),
     .package(
       url: "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-iso18013-data-model.git",
