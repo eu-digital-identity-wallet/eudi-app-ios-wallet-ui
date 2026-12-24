@@ -160,6 +160,71 @@ final class TestQuickPinViewModel: EudiTest {
   }
 
   @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenTheCurrentPinIsNotChecked() async throws {
+    // Given
+    stub(interactor) { mock in
+      when(mock.isPinValid(pin: any())).thenReturn(.success)
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 90, total: 90))
+      when(mock.maxFailedPinAttempts.get).thenReturn(3)
+    }
+    let viewModel = makeViewModel(flow: .update)
+    await viewModel.initialize()
+
+    // When
+    try await enter("135792", in: viewModel)
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    verify(interactor, never()).isPinValid(pin: any())
+    guard case .validate = viewModel.viewState.step else {
+      return XCTFail("Moved past the current PIN")
+    }
+  }
+
+  @MainActor
+  func testInitialize_WhenTheLockoutEnds_ThenTheCurrentPinIsCheckedAgain() async throws {
+    // Given
+    stub(interactor) { mock in
+      when(mock.isPinValid(pin: any())).thenReturn(.success)
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 1, total: 30), .idle)
+      when(mock.maxFailedPinAttempts.get).thenReturn(3)
+    }
+    let viewModel = makeViewModel(flow: .update)
+    await viewModel.initialize()
+    let ended = expectation(description: "lockout ended")
+    withObservationTracking { _ = viewModel.viewState.isLockedOut } onChange: { ended.fulfill() }
+    await fulfillment(of: [ended], timeout: 5)
+
+    // When
+    try await enter("135792", in: viewModel)
+
+    // Then
+    XCTAssertFalse(viewModel.viewState.isLockedOut)
+    guard case .firstInput = viewModel.viewState.step else {
+      return XCTFail("The current PIN was not accepted")
+    }
+  }
+
+  @MainActor
+  func testPinCreation_WhenTheTwoEntriesDiffer_ThenAsksForTheSecondAgainAndSetsNoPin() async throws {
+    // Given
+    let viewModel = makeViewModel(flow: .setWithoutActivation)
+
+    // When
+    try await enter("135792", in: viewModel)
+    try await enter("246813", in: viewModel)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.pinError, .quickPinDoNotMatch)
+    XCTAssertEqual(viewModel.uiPinInputField, "")
+    verify(interactor, never()).setPin(newPin: any())
+    verify(router, never()).push(with: any())
+    guard case .retryInput("135792") = viewModel.viewState.step else {
+      return XCTFail("Expected the second entry again, got \(viewModel.viewState.step)")
+    }
+  }
+
+  @MainActor
   func testSetPhase_WhenAPasscodeWasSetInTheDeviceSettings_ThenTheNoticeGoesAndEntryIsAllowed() async {
     // Given
     stub(interactor) { mock in
