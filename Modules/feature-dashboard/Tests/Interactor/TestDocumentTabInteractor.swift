@@ -123,13 +123,11 @@ final class TestDocumentTabInteractor: EudiTest {
     let state = await interactor.fetchDocuments(shouldRefreshCounters: true)
     
     // Then
-    switch state {
-    case .success:
-      XCTAssertTrue(true)
-    default:
-      XCTFail("Wrong state \(state)")
-    }
-    
+    let models = documentModels(in: state)
+    XCTAssertEqual(models.map(\.id), [expectedPid.id, expectedMdl.id])
+    XCTAssertEqual(models.map(\.value.title), [Constants.euPidName, Constants.isoMdlName])
+    XCTAssertEqual(models.map(\.value.state), [.issued, .issued])
+    XCTAssertEqual(models.map(usageCount(of:)), [.documentsListCredentialsUsageText(["10", "10"]), .documentsListCredentialsUsageText(["1", "1"])])
     verify(walletKitController).refreshUsageCounters()
   }
   
@@ -260,13 +258,11 @@ final class TestDocumentTabInteractor: EudiTest {
     let state = await interactor.fetchDocuments(shouldRefreshCounters: true)
 
     // Then
-    switch state {
-    case .success:
-      XCTAssertTrue(true)
-    default:
-      XCTFail("Wrong state \(state)")
-    }
-    
+    let models = documentModels(in: state)
+    XCTAssertEqual(models.map(\.id), [expectedPid.id, expectedMdl.id])
+    XCTAssertEqual(models.map(\.value.title), [Constants.euPidName, Constants.isoMdlName])
+    XCTAssertEqual(models.map(\.value.state), [.issued, .issued])
+    XCTAssertEqual(models.map(usageCount(of:)), [.documentsListCredentialsUsageText(["1", "1"]), .documentsListCredentialsUsageText(["1", "1"])])
     verify(walletKitController).refreshUsageCounters()
   }
   
@@ -831,13 +827,23 @@ private extension TestDocumentTabInteractor {
 
   /// Listed document states by id.
   func fetchedStates() async -> [String: DocumentTabUIModel.Value.State] {
-    guard case .success(let list) = await interactor.fetchDocuments(shouldRefreshCounters: false) else {
-      XCTFail("Expected the documents")
-      return [:]
+    let models = documentModels(in: await interactor.fetchDocuments(shouldRefreshCounters: false))
+    return Dictionary(uniqueKeysWithValues: models.map { ($0.id, $0.value.state) })
+  }
+
+  /// The rows of the documents fetched, in their order.
+  func documentModels(in state: DocumentsPartialState) -> [DocumentTabUIModel] {
+    guard case .success(let list) = state else {
+      XCTFail("Expected the documents, got \(state)")
+      return []
     }
-    return Dictionary(uniqueKeysWithValues: list.items.compactMap { item in
-      (item.payload as? DocumentTabUIModel).map { ($0.id, $0.value.state) }
-    })
+    return list.items.compactMap { $0.payload as? DocumentTabUIModel }
+  }
+
+  /// The copies left and issued, as the row shows them.
+  func usageCount(of model: DocumentTabUIModel) -> LocalizableStringKey? {
+    guard case .textWithIcon(_, _, let count) = model.listItem.trailingContent else { return nil }
+    return count
   }
 
   func deferredDocument(id: String) -> any DocClaimsDecodable {

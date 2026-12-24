@@ -226,11 +226,19 @@ final class TestAddDocumentInteractor: EudiTest {
     let issuerId = "issuer.dev"
     let identifier = DocumentTypeIdentifier(rawValue: "eu.europa.ec.eudi.pid.1")
     let document = Constants.defferedPendingDocument
-    let scopedDocument = Constants.scopedDocument
+    let scopedDocument = ScopedDocument(
+      name: "Deferred PID",
+      issuer: "Test Issuer",
+      order: 1,
+      configId: "eu.europa.ec.eudi.pid_vc_sd_jwt_deferred",
+      isPid: true,
+      docTypeIdentifier: identifier
+    )
     
     stubResumeDynamicIssuanceDefferedSuccess(document: document)
     
     stubGetScopedDocuments(with: [
+      Constants.scopedDocument,
       scopedDocument
     ])
     
@@ -243,8 +251,8 @@ final class TestAddDocumentInteractor: EudiTest {
     
     // Then
     switch result {
-    case .deferredSuccess:
-      XCTAssertTrue(true)
+    case .deferredSuccess(let deferred):
+      XCTAssertEqual(deferred, scopedDocument)
     default:
       XCTFail("Expected .deferredSuccess but got \(result)")
     }
@@ -365,7 +373,7 @@ final class TestAddDocumentInteractor: EudiTest {
     verify(sessionController).endExternalFlow(startedIn: any())
   }
   
-  func testIssueDocument_WhenDefferedPendingDocument_ThenReturnsFailure() async {
+  func testIssueDocument_WhenTheIssuanceFails_ThenReturnsFailure() async {
     // Given
     let configIds = ["fail-doc"]
     let issuerId = "issuer.dev"
@@ -632,7 +640,7 @@ final class TestAddDocumentInteractor: EudiTest {
     }
   }
   
-  func testResumeDynamicIssuance_WhenPending_ThenReturnSuccess() async {
+  func testResumeDynamicIssuance_WhenTheDocumentIsStillPending_ThenReturnsFailure() async {
     // Given
     let pendingDoc = Constants.pendingDocument
     

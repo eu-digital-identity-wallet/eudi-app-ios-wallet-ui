@@ -85,41 +85,12 @@ final class TestFilterValidator: EudiTest {
     }
   }
 
-  func testInitializeValidator_WhenCalledTwiceWithSameAppliedFilters_ThenEmitsMergedFilterUpdate() async {
-    // Given
-    let expectedFilters = filtersWithSingleSelection
-    let expectedFilterableList = filterableList
-
-    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
-
+  func testInitializeValidator_WhenTheListIsLoadedAgain_ThenASingleSelectionStays() async {
     // When
-    await filterValidator.initializeValidator(
-      filters: expectedFilters,
-      filterableList: expectedFilterableList
-    )
-    await filterValidator.initializeValidator(
-      filters: expectedFilters,
-      filterableList: expectedFilterableList
-    )
-
-    await filterValidator.applyFilters(sortOrder: .ascending)
-
-    guard let partial = await stream.next() else {
-      return XCTFail("Expected a .success but got no events")
-    }
+    let selection = await selectionAfterRefresh(of: filtersWithSingleSelection, picking: "2")
 
     // Then
-    switch partial {
-    case .success(let result):
-      switch result {
-      case .filterApplyResult(_, let updatedFilters, _):
-        XCTAssertEqual(updatedFilters.filterGroups.count, expectedFilters.filterGroups.count)
-      default:
-        XCTFail("Unexpected result type received: \(result)")
-      }
-    case .completion:
-      XCTFail("Expected a filter update result but received completion.")
-    }
+    XCTAssertEqual(selection, ["2"])
   }
 
   func testInitializeValidator_WhenCalledTwiceWithDifferentFilters_ThenEmitsMergedFilterUpdate() async {
@@ -743,52 +714,57 @@ final class TestFilterValidator: EudiTest {
     }
   }
 
-  /// The same `ReversibleSingleSelectionFilterGroup` twice exercises the `case var reversibleSingleGroup as ReversibleSingleSelectionFilterGroup` branch inside `mergeFilters`.
-  func testInitializeValidator_WhenCalledTwiceWithReversibleSingle_ThenMergesSelections() async {
-    // Given
-    let filters = filtersWithReversibleSingleSelection
-    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
-
+  func testInitializeValidator_WhenTheListIsLoadedAgain_ThenAClearedReversibleSelectionStaysCleared() async {
     // When
-    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
-    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
-    await filterValidator.applyFilters(sortOrder: .ascending)
-
-    guard let partial = await stream.next() else {
-      return XCTFail("Expected a .success but got no events")
-    }
+    let selection = await selectionAfterRefresh(of: filtersWithReversibleSingleSelection, picking: "1")
 
     // Then
-    switch partial {
-    case .success(.filterApplyResult(_, let updatedFilters, _)):
-      XCTAssertEqual(updatedFilters.filterGroups.count, filters.filterGroups.count)
-    default:
-      XCTFail("Unexpected result: \(partial)")
-    }
+    XCTAssertEqual(selection, [])
   }
 
-  /// The same `ReversibleMultipleSelectionFilterGroup` twice exercises the `case var reversibleMultipleGroup as ReversibleMultipleSelectionFilterGroup` branch inside `mergeFilters`.
-  func testInitializeValidator_WhenCalledTwiceWithReversibleMultiple_ThenMergesSelections() async {
-    // Given
-    let filters = filtersWithReversibleMultipleSelection
-    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
-
+  func testInitializeValidator_WhenTheListIsLoadedAgain_ThenAReversibleMultipleSelectionStays() async {
     // When
-    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
-    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
-    await filterValidator.applyFilters(sortOrder: .ascending)
-
-    guard let partial = await stream.next() else {
-      return XCTFail("Expected a .success but got no events")
-    }
+    let selection = await selectionAfterRefresh(of: filtersWithReversibleMultipleSelection, picking: "1")
 
     // Then
-    switch partial {
-    case .success(.filterApplyResult(_, let updatedFilters, _)):
-      XCTAssertEqual(updatedFilters.filterGroups.count, filters.filterGroups.count)
-    default:
-      XCTFail("Unexpected result: \(partial)")
-    }
+    XCTAssertEqual(selection, ["1", "2", "3"])
+  }
+
+  func testInitializeValidator_WhenTheUserChoseADateRange_ThenLoadingTheListAgainKeepsIt() async {
+    // Given
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 5_000), filterableList: filterableList)
+    await filterValidator.updateDateFilters(
+      filterGroupId: FilterIds.FILTER_BY_TRANSACTION_DATE_GROUP_ID,
+      filterId: FilterIds.FILTER_BY_TRANSACTION_DATE_RANGE,
+      startDate: Date(timeIntervalSince1970: 2_000),
+      endDate: Date(timeIntervalSince1970: 3_000)
+    )
+    await filterValidator.applyFilters(sortOrder: .ascending)
+
+    // When
+    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 9_000), filterableList: filterableList)
+    await filterValidator.applyFilters(sortOrder: .ascending)
+
+    // Then
+    let filters = await newestAppliedFilters(in: &stream)
+    XCTAssertEqual(filters?.first?.startDate, Date(timeIntervalSince1970: 2_000))
+    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 3_000))
+  }
+
+  func testInitializeValidator_WhenTheUserChoseNoDateRange_ThenLoadingTheListAgainFollowsTheNewDates() async {
+    // Given
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 5_000), filterableList: filterableList)
+    await filterValidator.applyFilters(sortOrder: .ascending)
+
+    // When
+    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 9_000), filterableList: filterableList)
+    await filterValidator.applyFilters(sortOrder: .ascending)
+
+    // Then
+    let filters = await newestAppliedFilters(in: &stream)
+    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 9_000))
   }
 
   /// A `SingleSelectionFilterGroup` containing the date-range filter id: `updateDateFilters` must set `startDate` and `endDate` on the matching filter rather than toggling its selected flag.
@@ -835,5 +811,50 @@ final class TestFilterValidator: EudiTest {
     default:
       XCTFail("Unexpected result: \(partial)")
     }
+  }
+}
+
+private extension TestFilterValidator {
+
+  /// The selected filters after the user picks `filterId` and the list is then loaded again with its default filters.
+  func selectionAfterRefresh(of filters: Filters, picking filterId: String) async -> [String]? {
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
+    await filterValidator.updateFilter(filterGroupId: filters.filterGroups[0].id, filterId: filterId)
+    await filterValidator.applyFilters(sortOrder: .ascending)
+    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
+    await filterValidator.applyFilters(sortOrder: .ascending)
+    return await newestAppliedFilters(in: &stream)?.filter(\.selected).map(\.id)
+  }
+
+  /// The filters of the first group in the newest event, the only one that the stream keeps.
+  func newestAppliedFilters(
+    in stream: inout AsyncStream<FilterResultPartialState>.Iterator
+  ) async -> [FilterItem]? {
+    let newest = await stream.next()
+    guard case .success(.filterApplyResult(_, let filters, _)) = newest else {
+      XCTFail("Expected the applied filters, got \(String(describing: newest))")
+      return nil
+    }
+    return filters.filterGroups.first?.filters
+  }
+
+  /// The date filter of the history, whose default range runs from the oldest entry to the newest.
+  func dateRangeFilters(from start: TimeInterval, to end: TimeInterval) -> Filters {
+    let dateRange = FilterItem(
+      id: FilterIds.FILTER_BY_TRANSACTION_DATE_RANGE,
+      name: "Date Range",
+      selected: true,
+      startDate: Date(timeIntervalSince1970: start),
+      endDate: Date(timeIntervalSince1970: end),
+      filterableAction: Filter<TestAttributes>(predicate: { _, _ in true })
+    )
+    let group = SingleSelectionFilterGroup(
+      id: FilterIds.FILTER_BY_TRANSACTION_DATE_GROUP_ID,
+      name: "Date Group",
+      filters: [dateRange],
+      filterType: .other
+    )
+    return Filters(filterGroups: [group], sortOrder: .ascending)
   }
 }

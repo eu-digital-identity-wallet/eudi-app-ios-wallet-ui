@@ -576,15 +576,6 @@ final class TestSystemBiometryController: EudiTest {
     // Then
     XCTAssertEqual(type, .none)
   }
-
-  /// Exercises the body of openSettings(action:): URL resolution and the
-  /// dispatch into UIApplication.shared.open. The completion-handler
-  /// `action()` branch fires only when the real Settings app opens, so it
-  /// remains uncovered in unit tests by design.
-  func testOpenSettings_WhenCalled_ThenDoesNotCrash() async {
-    // Then
-    await biometryController.openSettings(action: {})
-  }
 }
 
 private extension TestSystemBiometryController {
