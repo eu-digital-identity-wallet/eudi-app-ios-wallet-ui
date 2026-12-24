@@ -2512,6 +2512,17 @@
         }
       }
     },
+    "request_data_no_details_requested" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No details requested"
+          }
+        }
+      }
+    },
     "request_data_no_details_shared" : {
       "extractionState" : "manual",
       "localizations" : {

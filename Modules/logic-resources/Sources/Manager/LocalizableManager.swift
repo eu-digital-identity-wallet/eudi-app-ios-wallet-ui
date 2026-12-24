@@ -286,6 +286,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "ble_disabled_modal_button")
     case .requestDataNoDocument:
       bundle.localizedString(forKey: "request_data_no_document")
+    case .requestDataNoDetailsRequested:
+      bundle.localizedString(forKey: "request_data_no_details_requested")
     case .requestDataNoDetailsShared:
       bundle.localizedString(forKey: "request_data_no_details_shared")
     case .issuanceDetailsDeletionTitle(let args):

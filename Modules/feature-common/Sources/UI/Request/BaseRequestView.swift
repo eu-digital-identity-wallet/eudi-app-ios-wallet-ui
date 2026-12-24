@@ -298,7 +298,8 @@ private struct BaseRequestViewContainer: View {
     .id(scrollId)
   }
 
-  /// A document's card: its title, "View details" and, once opened, its claims.
+  /// A document's card: its title, "View details" and, once opened, its claims. A document without claims is shared
+  /// without rows: its card says that no details are requested and does not open.
   @MainActor
   @ViewBuilder
   private func documentCard(
@@ -310,11 +311,12 @@ private struct BaseRequestViewContainer: View {
     WrapExpandableListView(
       header: .init(
         mainContent: .text(.custom(section.section.title)),
-        supportingText: .viewDetails
+        supportingText: section.section.cardSupportingText
       ),
       items: section.section.listItems,
       backgroundColor: Theme.shared.color.groupedElevatedBackground,
       hideSensitiveContent: false,
+      isExpandable: !section.section.listItems.isEmpty,
       isLoading: viewState.isLoading,
       onItemClick: { onItemClick($0.groupId) },
       onExpand: { headerId, height in

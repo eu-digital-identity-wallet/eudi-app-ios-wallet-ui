@@ -395,6 +395,38 @@ final class TestProximityInteractor: EudiTest {
     XCTAssertEqual(document?.userImageItemIds, portraitIds)
   }
 
+  func testOnRequestReceived_WhenADocumentHasNoRequestedElement_ThenItIsNotOffered() async {
+    // Given
+    let request = Constants.mockPresentationRequest
+    let withoutElements = DocElements.msoMdoc(
+      .init(docId: "pid-1", docType: "eu.europa.ec.eudi.pid.1", displayName: "PID", nameSpacedElements: [])
+    )
+    stub(presentationSessionCoordinator) { mock in
+      when(mock.requestReceived()).thenReturn(
+        PresentationRequest(
+          itemSets: [request.itemSets[0] + [withoutElements]],
+          relyingParty: request.relyingParty,
+          dataRequestInfo: request.dataRequestInfo,
+          isTrusted: request.isTrusted,
+          overaskedClaims: request.overaskedClaims,
+          transactionDataSets: [],
+          requestNames: [],
+          credentialQueries: []
+        )
+      )
+    }
+    stubRevokedDocumentStatuses(with: [])
+
+    // When
+    let state = await interactor.onRequestReceived()
+
+    // Then
+    guard case .success(let combinations, _, _, _, _) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    XCTAssertEqual(combinations.first?.documents.map(\.section.id), request.itemSets[0].map(\.docId))
+  }
+
   func testOnRequestReceived_WhenTwoDocumentSetsSatisfyTheRequest_ThenOffersBoth() async {
     // Given
     let single = Self.mockPresentationRequest

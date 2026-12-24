@@ -79,6 +79,22 @@ final class TestPresentationRequestViewModel: EudiTest {
   }
 
   @MainActor
+  func testOnShareClick_WhenTheRequestAsksForNoClaims_ThenTheDocumentCanBeShared() async {
+    // Given
+    let document = RequestDataUiModel(section: .init(id: "doc-id", title: "Document", listItems: []))
+    let viewModel = makeViewModel(isTrusted: true, combinations: [RequestCombinationUiModel(documents: [document])])
+    await viewModel.doWork()
+    let shared = expectSharing()
+
+    // When
+    viewModel.onShareClick()
+
+    // Then
+    XCTAssertTrue(viewModel.canShare)
+    await fulfillment(of: [shared], timeout: 3)
+  }
+
+  @MainActor
   func testOnUserImageShareConfirmed_WhenTheUserConfirms_ThenTheConfirmationClosesAndSharingGoesOn() async {
     // Given
     let viewModel = makeViewModel(isTrusted: true, combinations: [RequestCombinationUiModel(documents: [portraitRequest()])])

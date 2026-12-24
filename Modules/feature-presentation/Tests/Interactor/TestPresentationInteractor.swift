@@ -249,9 +249,7 @@ final class TestPresentationInteractor: EudiTest {
     // Given
     let request = Constants.mockPresentationRequest
     let shown = request.itemSets[0][0]
-    let hidden = DocElements.msoMdoc(
-      .init(docId: "hidden-doc", docType: "org.iso.18013.5.1.mDL", displayName: "Hidden", nameSpacedElements: [])
-    )
+    let hidden = Self.undisplayable("hidden-doc")
     await stubReceivedRequest(
       PresentationRequest(
         itemSets: [[shown, hidden]],
@@ -1085,6 +1083,34 @@ final class TestPresentationInteractor: EudiTest {
     XCTAssertEqual(response.requestName, "option-1")
   }
 
+  func testOnResponsePrepare_WhenAMultipleQueryAsksForNoClaims_ThenOnlyTheChosenDocumentIsSent() async {
+    // Given
+    await stubReceivedRequest(
+      Self.presentationRequest(
+        itemSets: [[Self.pidWithoutClaims("pid-1"), Self.pidWithoutClaims("pid-2")]],
+        transactionDataSets: [],
+        requestNames: ["option-1"],
+        credentialQueries: [Self.pidQueries]
+      )
+    )
+    stub(presentationCoordinator) { mock in
+      when(mock.setState(presentationState: any())).thenDoNothing()
+    }
+
+    // When
+    let withoutChoice = await interactor.onResponsePrepare(combinationIndex: 0, chosenDocumentIds: [])
+    let withChoice = await interactor.onResponsePrepare(combinationIndex: 0, chosenDocumentIds: ["pid-2"])
+
+    // Then
+    guard case .failure = withoutChoice else {
+      return XCTFail("Wrong state \(withoutChoice)")
+    }
+    guard case .success(let response) = withChoice else {
+      return XCTFail("Wrong state \(withChoice)")
+    }
+    XCTAssertEqual(Set(response.items.keys), ["pid-2"])
+  }
+
   func testOnResponsePrepare_WhenNoMatchOfAMultipleQueryIsChosen_ThenFailsWithoutAResponse() async {
     // Given
     let mdl = Constants.mockPresentationRequest.itemSets[0][0]
@@ -1202,9 +1228,7 @@ final class TestPresentationInteractor: EudiTest {
   func testOnRequestReceived_WhenAQueryHasNoMatchTheScreenCanShow_ThenTheOptionIsLeftOut() async {
     // Given
     let mdl = Constants.mockPresentationRequest.itemSets[0][0]
-    let undisplayable = DocElements.msoMdoc(
-      .init(docId: "pid-1", docType: "eu.europa.ec.eudi.pid.1", displayName: "PID", nameSpacedElements: [])
-    )
+    let undisplayable = Self.undisplayable("pid-1")
     await stubReceivedRequest(
       Self.presentationRequest(
         itemSets: [[undisplayable, mdl], [mdl]],
@@ -1233,6 +1257,101 @@ final class TestPresentationInteractor: EudiTest {
       return XCTFail("Wrong state \(state)")
     }
     XCTAssertEqual(response.requestName, "option-mdl")
+  }
+
+  func testOnRequestReceived_WhenTheRequestAsksForNoClaims_ThenTheDocumentIsOfferedWithoutRows() async {
+    // Given
+    for document in [Self.pidWithoutClaims("pid-1"), Self.sdJwtPidWithoutClaims("pid-1")] {
+      stubRequest(
+        Self.presentationRequest(itemSets: [[document]], transactionDataSets: [], requestNames: ["option-1"]),
+        blocking: []
+      )
+
+      // When
+      let result = await interactor.onRequestReceived()
+      let state = await interactor.onResponsePrepare(combinationIndex: 0, chosenDocumentIds: [])
+
+      // Then
+      guard case .success(let model) = result else {
+        return XCTFail("Wrong state \(result)")
+      }
+      let documents = model.requestDataCombinations.first?.documents
+      XCTAssertEqual(documents?.map(\.section.title), ["PID"])
+      XCTAssertEqual(documents?.map(\.section.listItems.isEmpty), [true])
+      guard case .success(let response) = state else {
+        return XCTFail("Wrong state \(state)")
+      }
+      XCTAssertEqual(response.items["pid-1"]?.values.flatMap { $0 }.isEmpty, true)
+      XCTAssertEqual(response.requestName, "option-1")
+    }
+  }
+
+  func testOnRequestReceived_WhenOneQueryAsksForClaimsAndAnotherForNone_ThenBothDocumentsAreOffered() async {
+    // Given
+    stubRequest(
+      Self.presentationRequest(
+        itemSets: [[Self.pid("pid-1"), Self.sdJwtPidWithoutClaims("pid-2")]],
+        transactionDataSets: [],
+        requestNames: ["option-1"],
+        credentialQueries: [.init(queryIdsByDocumentId: ["pid-1": ["mdoc"], "pid-2": ["sd-jwt"]])]
+      ),
+      blocking: []
+    )
+
+    // When
+    let result = await interactor.onRequestReceived()
+
+    // Then
+    guard case .success(let model) = result else {
+      return XCTFail("Wrong state \(result)")
+    }
+    let documents = model.requestDataCombinations.first?.documents
+    XCTAssertEqual(documents?.map(\.section.id), ["pid-1", "pid-2"])
+    XCTAssertEqual(documents?.map(\.section.listItems.isEmpty), [false, true])
+  }
+
+  func testOnRequestReceived_WhenTheRequestAsksForNoClaimsAndCarriesTransactionData_ThenTheOptionShowsIt() async {
+    // Given
+    let readable: [PresentationTransactionDataDomain] = [.qes(.init(credentialIds: [], signatureRequests: []))]
+    stubRequest(
+      Self.presentationRequest(
+        itemSets: [[Self.sdJwtPidWithoutClaims("pid-1")]],
+        transactionDataSets: [["pid-1": readable]],
+        requestNames: ["option-1"]
+      ),
+      blocking: []
+    )
+
+    // When
+    let result = await interactor.onRequestReceived()
+
+    // Then
+    guard case .success(let model) = result else {
+      return XCTFail("Wrong state \(result)")
+    }
+    XCTAssertEqual(model.requestDataCombinations.first?.documents.map(\.section.id), ["pid-1"])
+    XCTAssertNotNil(model.requestDataCombinations.first?.transactionData)
+  }
+
+  func testOnRequestReceived_WhenTheRequestAsksForNoClaimsAndTheDocumentIsRevoked_ThenItIsNotOffered() async {
+    // Given
+    stubRequest(
+      Self.presentationRequest(
+        itemSets: [[Self.pidWithoutClaims("pid-1")]],
+        transactionDataSets: [],
+        requestNames: ["option-1"]
+      ),
+      blocking: ["pid-1"]
+    )
+
+    // When
+    let result = await interactor.onRequestReceived()
+
+    // Then
+    guard case .success(let model) = result else {
+      return XCTFail("Wrong state \(result)")
+    }
+    XCTAssertTrue(model.requestDataCombinations.isEmpty)
   }
 
   func testOnRequestReceived_WhenTheBlockedMatchCarriesTransactionData_ThenTheOptionIsLeftOut() async {
@@ -1307,6 +1426,35 @@ private extension TestPresentationInteractor {
                 docClaim: .init(name: "family_name", dataValue: .string("Doe"), stringValue: "Doe"),
                 isValid: true
               )
+            ]
+          )
+        ]
+      )
+    )
+  }
+
+  /// A PID in the mdoc format of which the request names only the type.
+  static func pidWithoutClaims(_ documentId: String) -> DocElements {
+    .msoMdoc(.init(docId: documentId, docType: "eu.europa.ec.eudi.pid.1", displayName: "PID", nameSpacedElements: []))
+  }
+
+  /// A PID in the SD-JWT VC format of which the request names only the type.
+  static func sdJwtPidWithoutClaims(_ documentId: String) -> DocElements {
+    .sdJwt(.init(docId: documentId, vct: "urn:eudi:pid:1", displayName: "PID", sdJwtElements: []))
+  }
+
+  /// A PID whose one requested element the document does not have, so the consent screen has nothing to show for it.
+  static func undisplayable(_ documentId: String) -> DocElements {
+    .msoMdoc(
+      .init(
+        docId: documentId,
+        docType: "eu.europa.ec.eudi.pid.1",
+        displayName: "PID",
+        nameSpacedElements: [
+          .init(
+            nameSpace: "eu.europa.ec.eudi.pid.1",
+            elements: [
+              .init(elementIdentifier: "family_name", isOptional: false, stringValue: nil, docClaim: nil, isValid: false)
             ]
           )
         ]
