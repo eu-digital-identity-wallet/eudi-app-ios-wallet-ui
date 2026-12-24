@@ -125,43 +125,6 @@ final class TestProximityInteractor: EudiTest {
     verify(presentationSessionCoordinator).initialize()
   }
   
-  func testGetSessionStatePublisher_WhenCoordinatorIsValid_ThenVerifyStateSuccess() async {
-    // Given
-    let sendableCurrentValueSubject: SendableCurrentValueSubject<PresentationState> = SendableCurrentValueSubject(.loading)
-    let stream: AsyncStream<PresentationState> = AsyncStream { completion in }
-    
-    stub(presentationSessionCoordinator) { mock in
-      when(mock.sendableCurrentValueSubject.get).thenReturn(sendableCurrentValueSubject)
-    }
-    stub(presentationSessionCoordinator) { mock in
-      when(mock.getStream()).thenReturn(stream)
-    }
-
-    // When
-    let state = await interactor.getSessionStatePublisher()
-
-    // Then
-    switch state {
-    case .success:
-      XCTAssertTrue(true)
-    default:
-      XCTFail("Wrong state \(state)")
-    }
-  }
-  
-  func testGetCoordinator_WhenCoordinatorIsValid_ThenVerifyStateSuccess() async {
-    // When
-    let state = await interactor.getCoordinator()
-
-    // Then
-    switch state {
-    case .success:
-      XCTAssertTrue(true)
-    default:
-      XCTFail("Wrong state \(state)")
-    }
-  }
-  
   func testGetCoordinator_WhenBuilt_ThenReturnsTheCoordinatorOfItsRoute() async {
     // When
     let state = await interactor.getCoordinator()
@@ -171,6 +134,29 @@ final class TestProximityInteractor: EudiTest {
       return XCTFail("Wrong state \(state)")
     }
     XCTAssertTrue(coordinator as AnyObject === presentationSessionCoordinator)
+  }
+
+  func testGetSessionStatePublisher_WhenTheSessionReportsAState_ThenPassesItOn() async {
+    // Given
+    stub(presentationSessionCoordinator) { mock in
+      when(mock.getStream()).thenReturn(
+        AsyncStream { continuation in
+          continuation.yield(.prepareQr)
+          continuation.finish()
+        }
+      )
+    }
+
+    // When
+    let state = await interactor.getSessionStatePublisher()
+
+    // Then
+    guard case .success(let stream) = state else {
+      return XCTFail("Wrong state \(state)")
+    }
+    var iterator = stream.makeAsyncIterator()
+    let first = await iterator.next()
+    XCTAssertEqual(first, .prepareQr)
   }
 
   func testOnQRGeneration_WhenCoordinatorStartQrEngagementReturnsValidData_ThenVerifySuccessAndImage() async throws {

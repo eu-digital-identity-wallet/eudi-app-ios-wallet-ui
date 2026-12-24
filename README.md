@@ -259,6 +259,7 @@ graph TD;
 
   logic-assembly --> EudiReferenceWalletIDProvider
   feature-common --> EudiReferenceWalletIDProvider
+  feature-presentation --> EudiReferenceWalletIDProvider
   logic-core --> EudiReferenceWalletIDProvider
   logic-business --> EudiReferenceWalletIDProvider
   logic-ui --> EudiReferenceWalletIDProvider

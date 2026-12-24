@@ -64,6 +64,42 @@ final class TestWalletKitControllerRecords: EudiTest {
     XCTAssertEqual(calls, [.erase])
   }
 
+  func testDeleteAllRecords_WhenTheWalletIsReset_ThenEveryKindOfRecordIsCleared() async throws {
+    // Given
+    let history = StubTransactionLogStorageController([TransactionLog(identifier: "presentation", value: "{}")])
+    let bookmarks = StubStorageController<Bookmark>()
+    let revoked = StubStorageController<RevokedDocument>()
+    let failedReIssued = StubStorageController<FailedReIssuedDocument>()
+    let statusFailures = StubStorageController<StatusRefreshFailure>()
+    let deferredIssuances = StubDeferredIssuanceStorageController(
+      [DeferredIssuance(identifier: "deferred", nextAttemptAt: Date())]
+    )
+    let controller = TestWalletKitControllerOffer.makeController(
+      issuer: "https://issuer.example",
+      deferredIssuanceStorageController: deferredIssuances,
+      transactionLogStorageController: history,
+      bookmarkStorageController: bookmarks,
+      revokedDocumentStorageController: revoked,
+      failedReIssuedDocStorageController: failedReIssued,
+      statusRefreshFailureStorageController: statusFailures
+    )
+
+    // When
+    try await controller.deleteAllRecords()
+
+    // Then
+    let cleared = [
+      await history.isCleared,
+      await bookmarks.isCleared,
+      await revoked.isCleared,
+      await failedReIssued.isCleared,
+      await statusFailures.isCleared
+    ]
+    XCTAssertEqual(cleared, [true, true, true, true, true])
+    let deferred = await deferredIssuances.entries
+    XCTAssertTrue(deferred.isEmpty)
+  }
+
   func testDeleteAllRecords_WhenTheStoreCannotBeErased_ThenThrows() async {
     // Given
     let controller = makeController(store: RecordingStorageEraseController(fails: true))
@@ -125,38 +161,5 @@ private extension TestWalletKitControllerRecords {
       deferredIssuanceStorageController: StubDeferredIssuanceStorageController(),
       transactionLogStorageController: history
     )
-  }
-
-  /// A history whose reads all end in `failure`, as the store ends them; it stores nothing.
-  actor StubTransactionLogStorageController: TransactionLogStorageController {
-
-    private let failure: logic_storage.StorageError
-
-    init(failure: logic_storage.StorageError) {
-      self.failure = failure
-    }
-
-    func store(_ value: TransactionLog) async throws {}
-    func store(_ values: [TransactionLog]) async throws {}
-    func update(_ value: TransactionLog) async throws {}
-
-    func retrieve(_ identifier: String) async throws -> TransactionLog {
-      throw failure
-    }
-
-    func retrieve(parentPresentationId: String) async throws -> [TransactionLog] {
-      throw failure
-    }
-
-    func retrieveAll() async throws -> [TransactionLog] {
-      throw failure
-    }
-
-    func retrieveRevision() async -> String {
-      ""
-    }
-
-    func delete(_ identifier: String) async throws {}
-    func deleteAll() async throws {}
   }
 }

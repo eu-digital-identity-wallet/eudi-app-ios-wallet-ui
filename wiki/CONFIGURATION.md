@@ -608,8 +608,8 @@ QTSPData(
 
 * `clientSecret` is a required `String`. Anything written there can be read from the app, so a production
   client must not depend on it; see [RQES Configuration](GO_LIVE.md#rqes-configuration).
-* `authFlowRedirectionURI` must use a scheme that is in the first `CFBundleURLTypes` entry of `Wallet.plist`
-  and contains `rqes`. A link is accepted only when its scheme, host and path match one configured here.
+* `authFlowRedirectionURI` must use a scheme that is in `CFBundleURLTypes` of `Wallet.plist` and contains
+  `rqes`. A link is accepted only when its scheme, host and path match one configured here.
 * `tsaUrl` is the timestamp service, and `includeRevocationInfo` asks for revocation data in the signature.
   Both have no effect at present: the SDK signs at level B-B, which holds neither.
 
@@ -691,7 +691,7 @@ Keep `eu-eaap`. ETSI TS 119 472-2 requires it for a wallet's OpenID4VP authoriza
 
 To add a scheme, for example `custom-my-offer` for credential offers:
 
-1. Add it to the first entry of `CFBundleURLTypes`. The app reads no other entry.
+1. Add it to an entry of `CFBundleURLTypes`.
 
    ```xml
    <string>custom-my-offer</string>

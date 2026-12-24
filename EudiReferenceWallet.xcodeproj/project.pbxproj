@@ -12,6 +12,7 @@
 		9F8702012F6C41ED00A865A9 /* logic-business in Frameworks */ = {isa = PBXBuildFile; productRef = 9F8702002F6C41ED00A865A9 /* logic-business */; };
 		9F8702242F6D41F400A865A9 /* logic-ui in Frameworks */ = {isa = PBXBuildFile; productRef = 9F8702232F6D41F400A865A9 /* logic-ui */; };
 		9F8702262F6D55B800A865A9 /* feature-common in Frameworks */ = {isa = PBXBuildFile; productRef = 9F8702252F6D55B800A865A9 /* feature-common */; };
+		9F87022C2F6D55B800A865A9 /* feature-presentation in Frameworks */ = {isa = PBXBuildFile; productRef = 9F87022B2F6D55B800A865A9 /* feature-presentation */; };
 		9F8702282F6D55BF00A865A9 /* logic-assembly in Frameworks */ = {isa = PBXBuildFile; productRef = 9F8702272F6D55BF00A865A9 /* logic-assembly */; };
 		9F87022A2F6D55C700A865A9 /* logic-core in Frameworks */ = {isa = PBXBuildFile; productRef = 9F8702292F6D55C700A865A9 /* logic-core */; };
 		F02AE3912BA6E59600C25C59 /* logic-assembly in Frameworks */ = {isa = PBXBuildFile; productRef = F02AE3902BA6E59600C25C59 /* logic-assembly */; };
@@ -116,6 +117,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9F8702262F6D55B800A865A9 /* feature-common in Frameworks */,
+				9F87022C2F6D55B800A865A9 /* feature-presentation in Frameworks */,
 				9F8702282F6D55BF00A865A9 /* logic-assembly in Frameworks */,
 				9F8701DE2F6BE79B00A865A9 /* DcApi18013AnnexC in Frameworks */,
 				9F8702242F6D41F400A865A9 /* logic-ui in Frameworks */,
@@ -261,6 +263,7 @@
 				9F8702002F6C41ED00A865A9 /* logic-business */,
 				9F8702232F6D41F400A865A9 /* logic-ui */,
 				9F8702252F6D55B800A865A9 /* feature-common */,
+				9F87022B2F6D55B800A865A9 /* feature-presentation */,
 				9F8702272F6D55BF00A865A9 /* logic-assembly */,
 				9F8702292F6D55C700A865A9 /* logic-core */,
 			);
@@ -1293,6 +1296,10 @@
 		9F8702252F6D55B800A865A9 /* feature-common */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = "feature-common";
+		};
+		9F87022B2F6D55B800A865A9 /* feature-presentation */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = "feature-presentation";
 		};
 		9F8702272F6D55BF00A865A9 /* logic-assembly */ = {
 			isa = XCSwiftPackageProductDependency;

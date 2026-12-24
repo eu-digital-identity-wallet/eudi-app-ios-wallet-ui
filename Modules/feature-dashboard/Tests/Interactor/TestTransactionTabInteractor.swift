@@ -81,12 +81,16 @@ final class TestTransactionTabInteractor: EudiTest {
     let state = try await interactor.fetchTransactions()
     
     // Then
-    switch state {
-    case .success:
-      XCTAssertTrue(true)
-    default:
-      XCTFail("Wrong state \(state)")
+    guard case .success(let list, let minStartDate, let maxEndDate) = state else {
+      return XCTFail("Wrong state \(state)")
     }
+    let models = list.items.compactMap { $0.payload as? TransactionTabUIModel }
+    XCTAssertEqual(models.map(\.id), [Constants.eudiRemoteVerifierMock.id])
+    XCTAssertEqual(models.map(\.name), ["EUDI Remote Verifier"])
+    XCTAssertEqual(models.map(\.status), [.completed])
+    XCTAssertEqual(models.map(\.transactionDate), [Constants.eudiRemoteVerifierMock.time])
+    XCTAssertEqual(minStartDate, Constants.eudiRemoteVerifierMock.time)
+    XCTAssertEqual(maxEndDate, Constants.eudiRemoteVerifierMock.time.addingTimeInterval(60))
   }
   
   func testFetchTransactions_WhenTheHistoryDidNotChange_ThenDoesNotReadItAgain() async throws {

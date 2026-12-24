@@ -16,8 +16,8 @@
 import Foundation
 import MdocDataModel18013
 
-/// The ID Provider extension's decisions on a Digital Credential API request, kept here so that they are tested; the
-/// extension has no test target.
+/// The rules for a request that an app or website sends through the Digital Credentials API: what may be offered, and
+/// what the response contains.
 public enum DocumentProviderPolicy {
 
   /// Declines a request while the user has turned off offering documents to apps and websites

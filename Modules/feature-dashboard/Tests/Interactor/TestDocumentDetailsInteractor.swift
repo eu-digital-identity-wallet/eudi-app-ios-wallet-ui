@@ -334,11 +334,11 @@ final class TestDocumentDetailsInteractor: EudiTest {
     }
   }
   
-  func testDeleteDocument_WhenWalletKitControllerReturnsRebootNotRequired_ThenReturnsRebootTrue() async {
+  func testDeleteDocument_WhenTheMainPidOfTwoIsDeleted_ThenEveryDocumentGoesAndTheWalletRestarts() async {
     // Given
     let documentId = Constants.euPidModelId
     let type: DocumentTypeIdentifier = .mDocPid
-    stubShouldRebootFalse(for: documentId)
+    stubTwoPids(deletableId: documentId)
     
     // When
     let result = await interactor.deleteDocument(with: documentId, and: type)
@@ -347,9 +347,11 @@ final class TestDocumentDetailsInteractor: EudiTest {
     switch result {
     case .success(let shouldReboot):
       XCTAssertTrue(shouldReboot)
-    case .failure:
-      XCTFail("Expected success without reboot, got failure")
+    case .failure(let error):
+      XCTFail("Expected success, got \(error)")
     }
+    verify(walletKitController).clearAllDocuments()
+    verify(walletKitController, never()).deleteDocument(with: any(), status: any())
   }
 
   func testDeleteDocument_WhenWalletKitControllerReturnsMultipleValidDocuments_ThenShouldDeleteAllDocuments() async throws {
@@ -374,7 +376,7 @@ final class TestDocumentDetailsInteractor: EudiTest {
     // Given
     let documentId = Constants.euPidModelId
     let type: DocumentTypeIdentifier = .other(formatType: "other")
-    stubShouldRebootFalse(for: documentId)
+    stubTwoPids(deletableId: documentId)
     
     // When
     let result = await interactor.deleteDocument(with: documentId, and: type)
@@ -392,7 +394,7 @@ final class TestDocumentDetailsInteractor: EudiTest {
     // Given
     let documentId = "other-id"
     let type: DocumentTypeIdentifier = .mDocPid
-    stubShouldRebootFalse(for: documentId)
+    stubTwoPids(deletableId: documentId)
     
     // When
     let result = await interactor.deleteDocument(with: documentId, and: type)
@@ -406,24 +408,6 @@ final class TestDocumentDetailsInteractor: EudiTest {
     }
   }
   
-  func testDeleteDocument_WhenWalletKitControllerReturnsDeleteSuccess_ThenSucceeds() async {
-    // Given
-    let documentId = "nonexistentId"
-    let type: DocumentTypeIdentifier = .mDocPid
-    stubDeleteDocumentFailure(for: documentId)
-    
-    // When
-    let result = await interactor.deleteDocument(with: documentId, and: type)
-    
-    // Then
-    switch result {
-    case .success:
-      XCTAssertTrue(true)
-    case .failure(let error):
-      XCTAssertTrue(error.localizedDescription.contains("Failed"))
-    }
-  }
-
   func testDeleteDocument_WhenWalletKitControllerReturnsDeleteWithError_ThenReturnsFailure() async {
     // Given
     let documentId = "nonexistentId"
@@ -458,13 +442,16 @@ final class TestDocumentDetailsInteractor: EudiTest {
     }
   }
 
-  func testSaveDocument_WhenWalletKitControllerReturnsSaveSuccess_ThenNoErrorThrown() async throws {
+  func testSave_WhenTheUserBookmarksADocument_ThenTheBookmarkIsStored() async throws {
     // Given
     let documentId = Constants.euPidModelId
     stubSaveBookmark(for: documentId)
-    
-    // Then
+
+    // When
     try await interactor.save(documentId)
+
+    // Then
+    verify(walletKitController).storeBookmarkedDocument(with: equal(to: documentId))
   }
   
   func testSaveDocument_WhenWalletKitControllerReturnsSaveFailure_ThenReturnsError() async throws {
@@ -481,13 +468,16 @@ final class TestDocumentDetailsInteractor: EudiTest {
     }
   }
   
-  func testDeleteBookmark_WhenWalletKitControllerReturnsDeleteSuccess_ThenNoErrorThrown() async throws {
+  func testDelete_WhenTheUserRemovesABookmark_ThenTheBookmarkIsDeleted() async throws {
     // Given
     let documentId = Constants.euPidModelId
     stubDeleteBookmark(for: documentId)
-    
-    // Then
+
+    // When
     try await interactor.delete(documentId)
+
+    // Then
+    verify(walletKitController).removeBookmarkedDocument(with: equal(to: documentId))
   }
   
   func testDeleteBookmark_WhenWalletKitControllerReturnsDeleteFailure_ThenReturnsError() async throws {
@@ -747,36 +737,20 @@ extension TestDocumentDetailsInteractor {
     }
   }
   
-  func stubShouldRebootFalse(for id: String) {
+  func stubTwoPids(deletableId: String) {
     stub(walletKitController) { stub in
       when(stub.fetchIssuedDocuments(with: any()))
         .thenReturn([
           Constants.createEuPidModel(),
           Constants.createEuPidModel()
         ])
-      
+
       when(stub.fetchMainPidDocument())
         .thenReturn(Constants.createEuPidModel())
-      
-      when(stub.deleteDocument(with: equal(to: id), status: equal(to: DocumentStatus.issued)))
+
+      when(stub.deleteDocument(with: equal(to: deletableId), status: equal(to: DocumentStatus.issued)))
         .thenDoNothing()
-      
-      when(stub.clearAllDocuments())
-        .thenDoNothing()
-    }
-  }
-  
-  func stubDeleteDocumentFailure(for id: String) {
-    stub(walletKitController) { stub in
-      when(stub.fetchIssuedDocuments(with: any()))
-        .thenReturn([Constants.createEuPidModel()])
-      
-      when(stub.fetchMainPidDocument())
-        .thenReturn(Constants.createEuPidModel())
-      
-      when(stub.deleteDocument(with: equal(to: id), status: any()))
-        .thenThrow(WalletCoreError.unableFetchDocument)
-      
+
       when(stub.clearAllDocuments())
         .thenDoNothing()
     }
