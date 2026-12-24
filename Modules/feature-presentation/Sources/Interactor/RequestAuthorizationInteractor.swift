@@ -46,8 +46,8 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
     self.prefsController = prefsController
   }
 
-  /// When the request is declined here, the history entry its validation wrote is recorded as not completed, with
-  /// the reason.
+  /// When the request cannot be read or is declined here, the history entry its validation wrote is recorded as not
+  /// completed, with the reason.
   /// A request is declined while the user has turned off offering documents to apps and websites, since one may
   /// still arrive through a registration the system has not yet withdrawn.
   /// The request is answered with one document of each requested type the wallet holds; when the wallet holds
@@ -60,9 +60,10 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
   /// on Android.
   func loadRequestData(request: DocumentProviderRequest) async throws -> AuthorizationUIModel {
     isOutcomeRecorded = false
-    let match = try await request.validate()
+    let match: DocumentProviderMatch
     let options: [[DocClaimsModel]]
     do {
+      match = try await request.validate()
       options = try await offeredOptions(documents: match.documents)
     } catch {
       isOutcomeRecorded = true

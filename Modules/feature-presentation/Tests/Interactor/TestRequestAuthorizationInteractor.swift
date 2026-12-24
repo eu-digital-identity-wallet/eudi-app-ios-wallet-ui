@@ -128,6 +128,33 @@ final class TestRequestAuthorizationInteractor: EudiTest {
     verifyRecorded(reason: WalletCoreError.unableFetchDocuments.localizedDescription)
   }
 
+  func testLoadRequestData_WhenTheRequestCannotBeRead_ThenRecordsWhy() async {
+    // Given
+    let interactor = makeInteractor()
+    stubUnreadableRequest()
+
+    // When
+    let error = await thrownError { _ = try await interactor.loadRequestData(request: self.request) }
+
+    // Then
+    XCTAssertEqual(error as? WalletCoreError, .unableToPresentAndShare)
+    verifyRecorded(reason: WalletCoreError.unableToPresentAndShare.localizedDescription)
+  }
+
+  func testCancelRequest_WhenTheRequestCouldNotBeRead_ThenTheRecordedReasonStays() async {
+    // Given
+    let interactor = makeInteractor()
+    stubUnreadableRequest()
+    _ = await thrownError { _ = try await interactor.loadRequestData(request: self.request) }
+
+    // When
+    await interactor.cancelRequest(request: request)
+
+    // Then
+    verifyRecorded(reason: WalletCoreError.unableToPresentAndShare.localizedDescription)
+    verify(request).cancel()
+  }
+
   func testCancelRequest_WhenTheRequestWasDeclined_ThenOnlyClosesTheSheet() async {
     // Given
     let interactor = makeInteractor(documents: [Constants.requestedPid(id: "pid")], isOffering: false)
@@ -295,6 +322,12 @@ private extension TestRequestAuthorizationInteractor {
       configUiLogic: configUiLogic,
       prefsController: prefsController
     )
+  }
+
+  func stubUnreadableRequest() {
+    stub(request) { mock in
+      when(mock.validate()).thenThrow(WalletCoreError.unableToPresentAndShare)
+    }
   }
 
   func stubOffering(_ isOffering: Bool) {
