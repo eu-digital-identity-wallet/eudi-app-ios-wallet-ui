@@ -20,13 +20,16 @@ protocol UrlSchemaController: Sendable {
 }
 
 final class UrlSchemaControllerImpl: UrlSchemaController {
+
+  private let schemas: [String]
+
+  /// `infoDictionary` is the app's `Info.plist`; the schemes of every entry in `CFBundleURLTypes` count.
+  init(infoDictionary: [String: Any]? = Bundle.main.infoDictionary) {
+    let types = infoDictionary?["CFBundleURLTypes"] as? [[String: Any]] ?? []
+    self.schemas = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+  }
+
   func retrieveSchemas(with type: String) -> [String] {
-    guard
-      let types = Bundle.main.infoDictionary?["CFBundleURLTypes"] as? [[String: Any]],
-      let urlSchemas = types.first?["CFBundleURLSchemes"] as? [String]
-    else {
-      return []
-    }
-    return urlSchemas.filter { $0.contains(type) }
+    schemas.filter { $0.contains(type) }
   }
 }

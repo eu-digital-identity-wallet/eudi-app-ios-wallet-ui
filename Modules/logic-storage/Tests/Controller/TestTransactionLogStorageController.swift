@@ -77,6 +77,29 @@ final class TestTransactionLogStorageController: EudiTest {
     XCTAssertEqual(before, after)
   }
 
+  func testRetrieve_WhenAnActionIsStored_ThenReturnsEveryField() async throws {
+    // Given
+    try await controller.store(
+      TransactionLog(
+        identifier: "a",
+        value: "{}",
+        parentPresentationId: "presentation",
+        actionChannel: "email",
+        registrationCheck: "verified"
+      )
+    )
+
+    // When
+    let stored = try await controller.retrieve("a")
+
+    // Then
+    XCTAssertEqual(stored.identifier, "a")
+    XCTAssertEqual(stored.value, "{}")
+    XCTAssertEqual(stored.parentPresentationId, "presentation")
+    XCTAssertEqual(stored.actionChannel, "email")
+    XCTAssertEqual(stored.registrationCheck, "verified")
+  }
+
   func testEraseStore_WhenTheStoreHoldsHistory_ThenEmptiesItAndKeepsItUsable() async throws {
     // Given
     try await controller.store([log("a"), log("b")])
@@ -88,7 +111,8 @@ final class TestTransactionLogStorageController: EudiTest {
     do {
       _ = try await controller.retrieveAll()
       XCTFail("Expected an empty store")
-    } catch {}
+    } catch StorageError.itemsNotFound {
+    }
 
     // When
     try await controller.store(log("c"))

@@ -30,11 +30,21 @@ final class TestStorageConfig: EudiTest {
     XCTAssertEqual(values.isExcludedFromBackup, true)
   }
 
-  func testSchemas_WhenTheStoreIsSetUp_ThenHoldTheDeferredIssuances() {
+  func testSchemas_WhenTheStoreIsSetUp_ThenHoldEveryRecordOfTheWallet() {
     // When
     let names = StorageConfigImpl().schemas.entities.map(\.name)
 
     // Then
-    XCTAssertTrue(names.contains("SDDeferredIssuance"))
+    XCTAssertEqual(
+      Set(names),
+      [
+        "SDBookmark",
+        "SDTransactionLog",
+        "SDRevokedDocument",
+        "SDFailedReIssuedDocument",
+        "SDStatusRefreshFailure",
+        "SDDeferredIssuance"
+      ]
+    )
   }
 }

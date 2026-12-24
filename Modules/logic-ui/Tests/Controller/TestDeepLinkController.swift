@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import os
 import logic_business
 @testable import logic_ui
 @testable import logic_test
@@ -72,16 +73,25 @@ final class TestDeepLinkController: EudiTest {
     XCTAssertEqual(action, expected)
   }
   
-  func testHasDeepLink_WhenTheLinkUsesTheEuEaapScheme_ThenReturnsTheOpenId4VPAction() {
+  func testHasDeepLink_WhenTheLinkUsesARegisteredScheme_ThenEachStartsItsFlow() throws {
     // Given
-    let url = Self.mockedEuEaapUrl
+    let controller = makeController(urlSchemaController: UrlSchemaControllerImpl(infoDictionary: try walletPlist()))
+    let expected: [(String, DeepLink.Action)] = [
+      ("eudi-openid4vp://?client_id=verifier", .openid4vp),
+      ("mdoc-openid4vp://?client_id=verifier", .openid4vp),
+      ("openid4vp://?client_id=verifier", .openid4vp),
+      ("haip-vp://?client_id=verifier", .openid4vp),
+      ("eu-eaap://?client_id=verifier", .openid4vp),
+      ("openid-credential-offer://?credential_offer_uri=offer", .credential_offer),
+      ("haip-vci://?credential_offer_uri=offer", .credential_offer),
+      ("rqes://oauth/callback?code=abc&state=xyz", .rqes)
+    ]
 
     // When
-    let action = controller.hasDeepLink(url: url)
+    let actions = expected.map { link, _ in URL(string: link).flatMap(controller.hasDeepLink(url:))?.action }
 
     // Then
-    XCTAssertEqual(action?.action, .openid4vp)
-    XCTAssertEqual(action?.plainUrl, url)
+    XCTAssertEqual(actions, expected.map { $0.1 })
   }
 
   func testHasDeepLink_WhenTheLinkStartsNoWalletFlow_ThenReturnsNothing() {
@@ -377,117 +387,6 @@ final class TestDeepLinkController: EudiTest {
     verify(routerHost).push(with: any())
   }
 
-  func testHandleDeepLinkAction_WhenActionIsHaipVpOnTheDashboard_ThenStartsTheSessionAndPushesItsRequest() async {
-    // Given
-    let sessionCoordinator = RemoteSessionCoordinatorImpl(
-      session: PresentationSession.fixture
-    )
-    stubHandleDeepLink(
-      action: Self.mockedHaipVpDeepLinkAction,
-      route: nil,
-      isAfterAuth: true,
-      isScreenForeground: true
-    )
-    let pushed = expectation(description: "request pushed")
-    stub(routerHost) { mock in
-      when(mock.push(with: any())).then { _ in pushed.fulfill() }
-    }
-    stub(walletKitController) { mock in
-      when(mock.startSameDevicePresentation(deepLink: any())).thenReturn(sessionCoordinator)
-    }
-
-    // When
-    await controller.handleDeepLinkAction(
-      routerHost: routerHost,
-      deepLinkExecutable: Self.mockedHaipVpDeepLinkAction
-    )
-    await fulfillment(of: [pushed], timeout: 2)
-
-    // Then
-    XCTAssertNil(controller.getPendingDeepLinkAction())
-    verify(walletKitController).startSameDevicePresentation(deepLink: any())
-    verify(routerHost).push(with: any())
-  }
-
-  func testHandleDeepLinkAction_WhenActionIsEuEaapOnTheDashboard_ThenStartsTheSessionAndPushesItsRequest() async {
-    // Given
-    let sessionCoordinator = RemoteSessionCoordinatorImpl(
-      session: PresentationSession.fixture
-    )
-    stubHandleDeepLink(
-      action: Self.mockedEuEaapDeepLinkAction,
-      route: nil,
-      isAfterAuth: true,
-      isScreenForeground: true
-    )
-    let pushed = expectation(description: "request pushed")
-    stub(routerHost) { mock in
-      when(mock.push(with: any())).then { _ in pushed.fulfill() }
-    }
-    stub(walletKitController) { mock in
-      when(mock.startSameDevicePresentation(deepLink: any())).thenReturn(sessionCoordinator)
-    }
-
-    // When
-    await controller.handleDeepLinkAction(
-      routerHost: routerHost,
-      deepLinkExecutable: Self.mockedEuEaapDeepLinkAction
-    )
-    await fulfillment(of: [pushed], timeout: 2)
-
-    // Then
-    XCTAssertNil(controller.getPendingDeepLinkAction())
-    verify(walletKitController).startSameDevicePresentation(deepLink: equal(to: Self.mockedEuEaapDeepLinkAction.link))
-    verify(routerHost).push(with: any())
-  }
-
-  func testHandleDeepLinkAction_WhenLoggedInAndActionIsHaipVpAwayFromTheDashboard_ThenReturnsToTheDashboard() async {
-    // Given
-    stubHandleDeepLink(
-      action: Self.mockedHaipVpDeepLinkAction,
-      route: nil,
-      isAfterAuth: true,
-      isScreenForeground: false
-    )
-    stub(routerHost) { mock in
-      when(mock.popTo(with: any(), inclusive: any())).thenDoNothing()
-    }
-
-    // When
-    await controller.handleDeepLinkAction(
-      routerHost: routerHost,
-      deepLinkExecutable: Self.mockedHaipVpDeepLinkAction
-    )
-
-    // Then
-    XCTAssertNotNil(controller.getPendingDeepLinkAction())
-    verify(routerHost).popTo(with: equal(to: AppRoute.featureDashboardModule(.dashboard)), inclusive: equal(to: false))
-    verify(walletKitController, never()).startSameDevicePresentation(deepLink: any())
-  }
-
-  func testHandleDeepLinkAction_WhenActionIsHaipVciOnTheDashboard_ThenPushesTheOfferScreen() async {
-    // Given
-    stubHandleDeepLink(
-      action: Self.mockedHaipVciDeepLinkAction,
-      route: nil,
-      isAfterAuth: true,
-      isScreenForeground: true
-    )
-    stub(routerHost) { mock in
-      when(mock.push(with: any())).thenDoNothing()
-    }
-
-    // When
-    await controller.handleDeepLinkAction(
-      routerHost: routerHost,
-      deepLinkExecutable: Self.mockedHaipVciDeepLinkAction
-    )
-
-    // Then
-    XCTAssertNil(controller.getPendingDeepLinkAction())
-    verify(routerHost).push(with: any())
-  }
-
   /// The action is `.rqes`, the user is logged in and not on the dashboard already:
   /// the link is kept and `popTo(dashboard)` is invoked.
   func testHandleDeepLinkAction_WhenRqesPendingAndUserLoggedInWithDocuments_ThenPopsToDashboard() async {
@@ -514,6 +413,10 @@ final class TestDeepLinkController: EudiTest {
   /// An `.rqes` action with no `code` and no `state` query item: the guard returns early.
   func testHandleDeepLinkAction_WhenRqesWithoutAuthorizationCode_ThenEarlyReturn() async {
     // Given
+    let resumed = expectation(description: "signing resumed")
+    resumed.isInverted = true
+    let controller = makeController(resumeSigning: { _ in resumed.fulfill() })
+    controller.setDocumentsLoaded()
     let url = URL(string: "rqes://oauth/callback?other=value")!
     let executable = DeepLink.Executable(
       link: URLComponents(url: url, resolvingAgainstBaseURL: true)!,
@@ -533,23 +436,20 @@ final class TestDeepLinkController: EudiTest {
     )
 
     // Then
+    await fulfillment(of: [resumed], timeout: 0.5)
     XCTAssertNil(controller.getPendingDeepLinkAction())
     verify(routerHost, times(0)).push(with: any())
   }
 
-  /// An `.rqes` action WITH a `code` and a `state` query item.
-  /// Hits the Task { @MainActor in ... } block of the .rqes case. The Task itself
-  /// polls for topViewController which never resolves in unit tests, so we
-  /// simply verify the function returns and reaches the spawn point.
-  /// Then: the function reached the .rqes case and dispatched the resume Task.
-  func testHandleDeepLinkAction_WhenRqesWithAuthorizationCode_ThenSchedulesResumeTask() async {
+  func testHandleDeepLinkAction_WhenRqesCarriesTheServicesAnswer_ThenTheSigningResumesWithIt() async {
     // Given
-    let url = URL(string: "rqes://oauth/callback?code=abc123&state=xyz")!
-    let executable = DeepLink.Executable(
-      link: URLComponents(url: url, resolvingAgainstBaseURL: true)!,
-      plainUrl: url,
-      action: .rqes
-    )
+    let resumed = expectation(description: "signing resumed")
+    let answers = OSAllocatedUnfairLock<[DeepLink.RqesAuthorization]>(initialState: [])
+    let controller = makeController(resumeSigning: { authorization in
+      answers.withLock { $0.append(authorization) }
+      resumed.fulfill()
+    })
+    controller.setDocumentsLoaded()
     stub(routerHost) { mock in
       when(mock.userIsLoggedInWithDocuments()).thenReturn(true)
       when(mock.userIsLoggedInWithNoDocuments()).thenReturn(false)
@@ -559,21 +459,18 @@ final class TestDeepLinkController: EudiTest {
     // When
     await controller.handleDeepLinkAction(
       routerHost: routerHost,
-      deepLinkExecutable: executable
+      deepLinkExecutable: Self.mockedRqesDeepLinkAction
     )
 
     // Then
+    await fulfillment(of: [resumed], timeout: 5)
+    XCTAssertEqual(answers.withLock { $0 }, [DeepLink.RqesAuthorization(code: "auth-code", state: "auth-state")])
     XCTAssertNil(controller.getPendingDeepLinkAction())
   }
 
   func testHandleDeepLinkAction_WhenTheDashboardHasNotLoadedTheDocuments_ThenKeepsTheLinkForIt() async {
     // Given
-    let controller = DeepLinkControllerImpl(
-      prefsController: prefsController,
-      urlSchemaController: urlSchemaController,
-      walletKitController: walletKitController,
-      rqesCallbackUris: ["rqes://oauth/callback"]
-    )
+    let controller = makeController()
     stub(routerHost) { mock in
       when(mock.userIsLoggedInWithDocuments()).thenReturn(true)
       when(mock.userIsLoggedInWithNoDocuments()).thenReturn(false)
@@ -686,26 +583,31 @@ final class TestDeepLinkController: EudiTest {
     verify(routerHost).popTo(with: equal(to: AppRoute.featureDashboardModule(.dashboard)), inclusive: equal(to: false))
   }
 
-  /// `parseType` returns `.rqes` when the scheme matches the rqes schema list. The stubbed schemas answer in turn:
-  /// openid4vp schemas (no match), then credential_offer (no match), then rqes (match).
-  func testHasDeepLink_WhenSchemaControllerMatchesRqes_ThenActionIsRqes() {
-    // Given
-    stub(urlSchemaController) { mock in
-      when(mock.retrieveSchemas(with: any())).then { name in
-        return name == "rqes" ? ["rqes"] : []
-      }
-    }
-    let url = URL(string: "rqes://oauth/callback?code=abc")!
-
-    // When
-    let action = controller.hasDeepLink(url: url)
-
-    // Then
-    XCTAssertEqual(action?.action, .rqes)
-  }
 }
 
 private extension TestDeepLinkController {
+
+  /// A controller that has not been told yet that the documents are loaded.
+  func makeController(
+    urlSchemaController: UrlSchemaController? = nil,
+    resumeSigning: @escaping @MainActor @Sendable (DeepLink.RqesAuthorization) async -> Void = { _ in }
+  ) -> DeepLinkControllerImpl {
+    DeepLinkControllerImpl(
+      prefsController: prefsController,
+      urlSchemaController: urlSchemaController ?? self.urlSchemaController,
+      walletKitController: walletKitController,
+      rqesCallbackUris: ["rqes://oauth/callback"],
+      resumeSigning: resumeSigning
+    )
+  }
+
+  /// The app's own `Wallet.plist`, read from the sources, so that a scheme removed there is noticed.
+  func walletPlist() throws -> [String: Any] {
+    let repository = (0..<5).reduce(URL(filePath: #filePath)) { path, _ in path.deletingLastPathComponent() }
+    let plist = try Data(contentsOf: repository.appending(path: "Wallet/Wallet.plist"))
+    let content = try PropertyListSerialization.propertyList(from: plist, format: nil)
+    return try XCTUnwrap(content as? [String: Any])
+  }
 
   @MainActor
   func assertOfferRoute(
@@ -773,32 +675,10 @@ private extension TestDeepLinkController {
 
   static let mockedCredentialOfferUrl: URL = URL(string: "openid-credential-offer://?credential_offer_uri=https://issuer.example/offer")!
 
-  static let mockedHaipVciUrl: URL = URL(string: "haip-vci://?credential_offer_uri=https://issuer.example/offer")!
-
   static let mockedCredentialOfferDeepLinkAction = DeepLink.Executable(
     link: URLComponents(url: mockedCredentialOfferUrl, resolvingAgainstBaseURL: true)!,
     plainUrl: mockedCredentialOfferUrl,
     action: .credential_offer
-  )
-
-  static let mockedHaipVpDeepLinkAction = DeepLink.Executable(
-    link: URLComponents(url: mockedOpenId4VPUrl, resolvingAgainstBaseURL: true)!,
-    plainUrl: mockedOpenId4VPUrl,
-    action: .haip_vp
-  )
-
-  static let mockedEuEaapUrl: URL = URL(string: "eu-eaap://?client_id=x509_san_dns:verifier.example&request_uri=https://verifier.example/request.jwt/abc")!
-
-  static let mockedEuEaapDeepLinkAction = DeepLink.Executable(
-    link: URLComponents(url: mockedEuEaapUrl, resolvingAgainstBaseURL: true)!,
-    plainUrl: mockedEuEaapUrl,
-    action: .eu_eaap
-  )
-
-  static let mockedHaipVciDeepLinkAction = DeepLink.Executable(
-    link: URLComponents(url: mockedHaipVciUrl, resolvingAgainstBaseURL: true)!,
-    plainUrl: mockedHaipVciUrl,
-    action: .haip_vci
   )
 
   static let mockedRqesUrl: URL = URL(string: "rqes://oauth/callback?code=auth-code&state=auth-state")!
