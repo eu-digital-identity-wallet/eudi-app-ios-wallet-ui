@@ -27,6 +27,29 @@ public extension DeepLink {
   }
 }
 
+extension DeepLink {
+  /// The answer of a signing service: the code of the authorization, and the state it belongs to.
+  struct RqesAuthorization: Equatable, Sendable {
+
+    let code: String
+    let state: String
+  }
+}
+
+extension DeepLink.Executable {
+  /// The answer of the signing service in this link, or nil when its code or its state is missing. The signing SDK
+  /// compares the state with the authorization it waits for, so a link of another app or web page does not count.
+  var rqesAuthorization: DeepLink.RqesAuthorization? {
+    guard
+      let code = link.queryItems?.first(where: { $0.name == "code" })?.value,
+      let state = link.queryItems?.first(where: { $0.name == "state" })?.value
+    else {
+      return nil
+    }
+    return .init(code: code, state: state)
+  }
+}
+
 public extension DeepLink {
   enum Action: String, Equatable, Sendable {
 

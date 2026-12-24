@@ -638,7 +638,8 @@ Set the signing service in `RQESConfig.rssps`; see [CONFIGURATION.md](CONFIGURAT
 * The app must hold no production client secret. A secret in an app can be read by anyone. The shipped value
   `somesecret2` is a test value. If the QTSP needs a confidential client, keep the secret on a backend and let the
   backend make those calls.
-* The signing SDK signs at level B-B. Confirm with the QTSP that this meets your signing policy.
+* The signing SDK signs at level B-B, without a timestamp: it does not use `tsaUrl` at present. Confirm with the
+  QTSP that this meets your signing policy.
 * Keep `printLogs` off in release builds, as shipped.
 
 ### Trust Mark Deployment
@@ -735,8 +736,9 @@ for the PIN or biometrics and deletes documents, keys, history, PIN, settings an
 * If you store data elsewhere, add its deletion to `WalletResetControllerImpl` in `logic-authentication`. It
   clears the database, the wallet's Keychain items, its settings, and the Caches and temporary folders.
 * The reset does not clear Safari's cookies from an issuer's sign-in, nor data that verifiers already received.
-  The signing SDK keeps an open session in memory until the app restarts. Until then a link to the signing
-  redirect address can open its last step again, also after a lock. Say in your privacy notice what a reset covers.
+  The signing SDK keeps an open session in memory until it ends, a new one starts or the app restarts. Until
+  then the answer that the signing service still owes can continue it, also after a lock. Say in your privacy
+  notice what a reset covers.
 * Deleting documents does not inform issuers. Decide whether your backends must end the wallet's registration too.
 * Describe deletion in the app's help and in the privacy notice.
 
