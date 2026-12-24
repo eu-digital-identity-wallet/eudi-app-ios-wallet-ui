@@ -182,12 +182,19 @@ extension TestWalletKitControllerOffer {
     deferredIssuanceStorageController: any DeferredIssuanceStorageController,
     documentRegistrationManager: MockDocumentRegistrationManager = MockDocumentRegistrationManager(),
     storageEraseController: any StorageEraseController = RecordingStorageEraseController(),
-    transactionLogStorageController: any TransactionLogStorageController = StubStorageController<TransactionLog>()
+    transactionLogStorageController: any TransactionLogStorageController = StubTransactionLogStorageController(),
+    bookmarkStorageController: any BookmarkStorageController = StubStorageController<Bookmark>(),
+    revokedDocumentStorageController: any RevokedDocumentStorageController = StubStorageController<RevokedDocument>(),
+    failedReIssuedDocStorageController: any FailedReIssuedDocStorageController = StubStorageController<FailedReIssuedDocument>(),
+    statusRefreshFailureStorageController: any StatusRefreshFailureStorageController = StubStorageController<StatusRefreshFailure>(),
+    keyChainController: KeyChainController = MockKeyChainController(),
+    registrationCheckProvider: RegistrationCheckProvider = RegistrationCheckProviderImpl(),
+    isRegistrationChecked: Bool = false
   ) -> WalletKitControllerImpl {
     let walletKitConfig = MockWalletKitConfig()
     stub(walletKitConfig) { mock in
       when(mock.logFileName.get).thenReturn(nil)
-      when(mock.validateIssuerRegistrationCertificate.get).thenReturn(false)
+      when(mock.validateIssuerRegistrationCertificate.get).thenReturn(isRegistrationChecked)
       when(mock.vpConfig.get).thenReturn(OpenId4VpConfiguration())
       when(mock.userAuthenticationRequired.get).thenReturn(false)
       when(mock.trustConfiguration.get).thenReturn(
@@ -227,19 +234,19 @@ extension TestWalletKitControllerOffer {
     return WalletKitControllerImpl(
       walletKitConfig: walletKitConfig,
       configLogic: configLogic,
-      keyChainController: MockKeyChainController(),
+      keyChainController: keyChainController,
       sessionCoordinatorHolder: MockSessionCoordinatorHolder(),
-      bookmarkStorageController: StubStorageController<Bookmark>(),
+      bookmarkStorageController: bookmarkStorageController,
       transactionLogStorageController: transactionLogStorageController,
-      revokedDocumentStorageController: StubStorageController<RevokedDocument>(),
-      failedReIssuedDocStorageController: StubStorageController<FailedReIssuedDocument>(),
-      statusRefreshFailureStorageController: StubStorageController<StatusRefreshFailure>(),
+      revokedDocumentStorageController: revokedDocumentStorageController,
+      failedReIssuedDocStorageController: failedReIssuedDocStorageController,
+      statusRefreshFailureStorageController: statusRefreshFailureStorageController,
       deferredIssuanceStorageController: deferredIssuanceStorageController,
       storageEraseController: storageEraseController,
       networkSessionProvider: StubNetworkSessionProvider(urlSession: URLSession(configuration: configuration)),
       documentRegistrationManager: documentRegistrationManager,
       prefsController: prefsController,
-      registrationCheckProvider: MockRegistrationCheckProvider()
+      registrationCheckProvider: registrationCheckProvider
     )
   }
 }
@@ -308,43 +315,8 @@ private extension TestWalletKitControllerOffer {
     let urlSession: URLSession
   }
 
-  /// A store that holds nothing: it stores nothing and reads no record.
-  actor StubStorageController<Value: Sendable>: StorageController {
-    func store(_ value: Value) async throws {}
-    func store(_ values: [Value]) async throws {}
-    func update(_ value: Value) async throws {}
-
-    func retrieve(_ identifier: String) async throws -> Value {
-      throw logic_storage.StorageError.itemNotFound
-    }
-
-    func retrieveAll() async throws -> [Value] {
-      []
-    }
-
-    func delete(_ identifier: String) async throws {}
-    func deleteAll() async throws {}
-  }
-
   /// A transaction logger that keeps nothing.
   actor StubTransactionLogger: TransactionLogger {
     func log(transaction: TransactionEntry) async throws {}
-  }
-}
-
-extension TestWalletKitControllerOffer.StubStorageController: BookmarkStorageController where Value == Bookmark {}
-extension TestWalletKitControllerOffer.StubStorageController: RevokedDocumentStorageController where Value == RevokedDocument {}
-extension TestWalletKitControllerOffer.StubStorageController: FailedReIssuedDocStorageController where Value == FailedReIssuedDocument {}
-extension TestWalletKitControllerOffer.StubStorageController: StatusRefreshFailureStorageController where Value == StatusRefreshFailure {}
-extension TestWalletKitControllerOffer.StubStorageController: DeferredIssuanceStorageController where Value == DeferredIssuance {}
-
-extension TestWalletKitControllerOffer.StubStorageController: TransactionLogStorageController where Value == TransactionLog {
-
-  func retrieve(parentPresentationId: String) async throws -> [TransactionLog] {
-    []
-  }
-
-  func retrieveRevision() async -> String {
-    ""
   }
 }
