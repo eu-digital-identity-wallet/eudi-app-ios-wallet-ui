@@ -16,7 +16,8 @@
 import XCTest
 import os
 import Cuckoo
-import logic_business
+import EudiRQESUi
+@testable import logic_business
 @testable import logic_core
 @testable import logic_authentication
 @testable import logic_test
@@ -64,7 +65,7 @@ final class TestWalletResetController: EudiTest {
     // Then
     XCTAssertEqual(
       calls.entries,
-      ["stop", "documents", "records", "keychain", "preferences", "files", "generation", "lock"]
+      ["stop", "documents", "records", "keychain", "preferences", "signing", "files", "generation", "lock"]
     )
     verify(walletWorkScheduler, never()).schedule()
     XCTAssertFalse(resetStatusProvider.isResetting)
@@ -208,6 +209,38 @@ final class TestWalletResetController: EudiTest {
     XCTAssertEqual(stops, 1)
   }
 
+  /// The reset uses the real signing SDK here. `resume` throws only when the SDK has no open signing, so the first
+  /// call shows that there is one before the reset.
+  func testResetWallet_WhenASigningIsOpen_ThenALaterAnswerIsRefused() async throws {
+    // Given
+    let screen = await UIViewController()
+    let sdk = await EudiRQESUi(config: RQESConfig(buildVariant: .DEV, buildType: .RELEASE))
+    try await sdk.initiate(on: screen, fileUrl: URL(fileURLWithPath: "/contract.pdf"), animated: false)
+    try await sdk.resume(on: screen, authorizationCode: "code", animated: false)
+    controller = WalletResetControllerImpl(
+      walletKitController: walletKitController,
+      walletWorkScheduler: walletWorkScheduler,
+      keyChainController: keyChainController,
+      prefsController: prefsController,
+      sessionController: sessionController,
+      resetStatusProvider: resetStatusProvider,
+      clearCachedData: {}
+    )
+
+    // When
+    try await controller.resetWallet()
+
+    // Then
+    do {
+      try await sdk.resume(on: screen, authorizationCode: "code", animated: false)
+      XCTFail("Expected the answer to be refused")
+    } catch {
+      guard case EudiRQESUiError.invalidState = error else {
+        return XCTFail("Expected .invalidState, got \(error)")
+      }
+    }
+  }
+
   func testRemoveCachedData_WhenRun_ThenTheCachedFilesCookiesAndResponsesAreGone() throws {
     // Given
     let fileManager = FileManager.default
@@ -256,6 +289,7 @@ private extension TestWalletResetController {
       prefsController: prefsController,
       sessionController: sessionController,
       resetStatusProvider: resetStatusProvider,
+      endSigning: { calls?.record("signing") },
       clearCachedData: clearCachedData ?? { calls?.record("files") }
     )
   }

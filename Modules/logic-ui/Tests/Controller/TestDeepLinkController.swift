@@ -511,7 +511,7 @@ final class TestDeepLinkController: EudiTest {
     verify(routerHost).popTo(with: any(), inclusive: equal(to: false))
   }
 
-  /// An `.rqes` action with no `code` query item: the `code` guard returns early.
+  /// An `.rqes` action with no `code` and no `state` query item: the guard returns early.
   func testHandleDeepLinkAction_WhenRqesWithoutAuthorizationCode_ThenEarlyReturn() async {
     // Given
     let url = URL(string: "rqes://oauth/callback?other=value")!
@@ -537,14 +537,14 @@ final class TestDeepLinkController: EudiTest {
     verify(routerHost, times(0)).push(with: any())
   }
 
-  /// An `.rqes` action WITH a `code` query item.
+  /// An `.rqes` action WITH a `code` and a `state` query item.
   /// Hits the Task { @MainActor in ... } block of the .rqes case. The Task itself
   /// polls for topViewController which never resolves in unit tests, so we
   /// simply verify the function returns and reaches the spawn point.
   /// Then: the function reached the .rqes case and dispatched the resume Task.
   func testHandleDeepLinkAction_WhenRqesWithAuthorizationCode_ThenSchedulesResumeTask() async {
     // Given
-    let url = URL(string: "rqes://oauth/callback?code=abc123")!
+    let url = URL(string: "rqes://oauth/callback?code=abc123&state=xyz")!
     let executable = DeepLink.Executable(
       link: URLComponents(url: url, resolvingAgainstBaseURL: true)!,
       plainUrl: url,
@@ -801,7 +801,7 @@ private extension TestDeepLinkController {
     action: .haip_vci
   )
 
-  static let mockedRqesUrl: URL = URL(string: "rqes://oauth/callback?code=auth-code")!
+  static let mockedRqesUrl: URL = URL(string: "rqes://oauth/callback?code=auth-code&state=auth-state")!
 
   static let mockedRqesDeepLinkAction = DeepLink.Executable(
     link: URLComponents(url: mockedRqesUrl, resolvingAgainstBaseURL: true)!,

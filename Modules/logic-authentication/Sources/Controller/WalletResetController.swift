@@ -16,6 +16,7 @@
 import Foundation
 import logic_business
 import logic_core
+import EudiRQESUi
 
 /// Why a factory reset stopped. Every step can run again, so the user can retry.
 enum WalletResetError: Error {
@@ -30,14 +31,14 @@ enum WalletResetError: Error {
 
 /// The factory reset, as the Android wallet's `WalletCoreResetController`. It deletes every document and its keys,
 /// the transaction history and the app's other records, the PIN, the biometric and other settings, and the cached
-/// files, while the app keeps running, so that the wallet starts again at onboarding.
+/// files, and it ends an open signing, while the app keeps running, so that the wallet starts again at onboarding.
 public protocol WalletResetController: Sendable {
   /// Runs the reset. The background checks are stopped first, and the reset fails without deleting anything when
   /// one is still running after `WalletKitConfig.workerStopTimeoutSeconds`. The documents are deleted through
   /// WalletKit, which also logs their deletion and updates the Digital Credential API registrations; the history is
   /// cleared after that, then the other records and the store itself, the keychain, the preferences except the
-  /// language and the two counters, the cached and temporary files, the cookies and the URL cache; the session is
-  /// locked last. Once started, the reset runs to the end even if its
+  /// language and the two counters, the session of the signing SDK, the cached and temporary files, the cookies and
+  /// the URL cache; the session is locked last. Once started, the reset runs to the end even if its
   /// caller is cancelled, and `WalletResetStatusProvider.isResetting` is true meanwhile. A failed step throws and
   /// restarts the background checks; running the reset again is safe.
   func resetWallet() async throws
@@ -52,6 +53,7 @@ final actor WalletResetControllerImpl: WalletResetController {
   private let prefsController: PrefsController
   private let sessionController: SessionController
   private let resetStatusProvider: WalletResetStatusProvider
+  private let endSigning: @Sendable () async -> Void
   private let clearCachedData: @Sendable () -> Void
   private var runningReset: Task<Void, Error>?
 
@@ -62,6 +64,7 @@ final actor WalletResetControllerImpl: WalletResetController {
     prefsController: PrefsController,
     sessionController: SessionController,
     resetStatusProvider: WalletResetStatusProvider,
+    endSigning: @escaping @Sendable () async -> Void = WalletResetControllerImpl.endOpenSigning,
     clearCachedData: @escaping @Sendable () -> Void = WalletResetControllerImpl.removeCachedData
   ) {
     self.walletKitController = walletKitController
@@ -70,6 +73,7 @@ final actor WalletResetControllerImpl: WalletResetController {
     self.prefsController = prefsController
     self.sessionController = sessionController
     self.resetStatusProvider = resetStatusProvider
+    self.endSigning = endSigning
     self.clearCachedData = clearCachedData
   }
 
@@ -81,6 +85,12 @@ final actor WalletResetControllerImpl: WalletResetController {
     runningReset = reset
     defer { runningReset = nil }
     try await reset.value
+  }
+
+  /// Ends a signing that still waits for the signing service, so that its answer cannot open the document again
+  /// after the reset. Without a signing since the app started there is no SDK instance and nothing to end.
+  static func endOpenSigning() async {
+    try? await EudiRQESUi.instance().reset(animated: false)
   }
 
   /// The app's caches, WalletKit's log file and the image cache among them, its temporary files, the cookies and
@@ -120,6 +130,7 @@ private extension WalletResetControllerImpl {
     try await walletKitController.deleteAllRecords()
     guard keyChainController.clear() else { throw WalletResetError.keychainNotCleared }
     clearPreferences()
+    await endSigning()
     clearCachedData()
     advanceResetGeneration()
     await sessionController.lock()

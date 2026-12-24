@@ -151,7 +151,7 @@ final class DeepLinkControllerImpl: DeepLinkController {
       routerHost.push(with: .featureIssuanceModule(.credentialOfferRequest(config: config)))
     case .rqes:
 
-      guard let code = deepLinkExecutable.link.queryItems?.first(where: { $0.name == "code" })?.value else {
+      guard let authorization = deepLinkExecutable.rqesAuthorization else {
         return
       }
 
@@ -167,7 +167,8 @@ final class DeepLinkControllerImpl: DeepLinkController {
 
         try? await EudiRQESUi.instance().resume(
           on: controller,
-          authorizationCode: code
+          authorizationCode: authorization.code,
+          authorizationState: authorization.state
         )
       }
     }

@@ -610,8 +610,8 @@ QTSPData(
   client must not depend on it; see [RQES Configuration](GO_LIVE.md#rqes-configuration).
 * `authFlowRedirectionURI` must use a scheme that is in the first `CFBundleURLTypes` entry of `Wallet.plist`
   and contains `rqes`. A link is accepted only when its scheme, host and path match one configured here.
-* `includeRevocationInfo` asks for revocation data in the signature. It has no effect at present: the SDK
-  signs at level B-B, which holds none.
+* `tsaUrl` is the timestamp service, and `includeRevocationInfo` asks for revocation data in the signature.
+  Both have no effect at present: the SDK signs at level B-B, which holds neither.
 
 ## First document requirement
 
@@ -721,7 +721,8 @@ To add a scheme, for example `custom-my-offer` for credential offers:
    ```
 
 A link with an `rqes` scheme opens only when its scheme, host and path match an `authFlowRedirectionURI` in
-`RQESConfig`. Change both together.
+`RQESConfig`. Change both together. The wallet hands the link's `code` and `state` to the signing SDK, which
+ignores an answer it does not wait for. A link that lacks one of them is not handed over.
 
 A link that arrives while the wallet is locked opens after login.
 
@@ -874,7 +875,8 @@ transcripts and nonces. When there is a log, Settings shows "Retrieve logs", whi
 `WalletKitConfig.transactionLogger` records presentations, issuances and signatures in the transaction
 history. Keep it: users need the history to exercise their rights.
 
-`RQESConfig.printLogs` prints the signing SDK's log in debug builds.
+`RQESConfig.printLogs` prints the errors of the signing service to the console in debug builds. They can
+contain a token.
 
 ## Analytics
 
