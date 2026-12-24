@@ -168,8 +168,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eu-digital-identity-wallet/eudi-lib-ios-rqes-ui.git",
       "state" : {
-        "revision" : "61ebe2824decf1ab8cc412d7bb21d94c70a6f1da",
-        "version" : "1.0.1"
+        "revision" : "a2ab965f34e7f6c131e4ef279a4b7aea80aa8415",
+        "version" : "1.0.2"
       }
     },
     {
