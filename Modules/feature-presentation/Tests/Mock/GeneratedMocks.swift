@@ -2095,6 +2095,419 @@ public class PresentationInteractorStub:PresentationInteractor, @unchecked Senda
 
 
 
+// MARK: - Mocks generated from file: '../Modules/feature-presentation/Sources/Interactor/RequestAuthorizationInteractor.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+public class MockRequestAuthorizationInteractor: RequestAuthorizationInteractor, Cuckoo.ProtocolMock, @unchecked Sendable {
+    public typealias MocksType = any RequestAuthorizationInteractor
+    public typealias Stubbing = __StubbingProxy_RequestAuthorizationInteractor
+    public typealias Verification = __VerificationProxy_RequestAuthorizationInteractor
+
+    // Original typealiases
+
+    public let cuckoo_manager = Cuckoo.MockManager.preconfiguredManager ?? Cuckoo.MockManager(hasParent: false)
+
+    private var __defaultImplStub: (any RequestAuthorizationInteractor)?
+
+    public func enableDefaultImplementation(_ stub: any RequestAuthorizationInteractor) {
+        __defaultImplStub = stub
+        cuckoo_manager.enableDefaultStubImplementation()
+    }
+
+
+    public func loadRequestData(request p0: DocumentProviderRequest) async throws -> AuthorizationUIModel {
+        return try await cuckoo_manager.callThrows(
+            "loadRequestData(request p0: DocumentProviderRequest) async throws -> AuthorizationUIModel",
+            parameters: (p0),
+            escapingParameters: (p0),
+            errorType: Swift.Error.self,
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.loadRequestData(request: p0)
+        )
+    }
+
+    public func acceptVerification(request p0: DocumentProviderRequest, selection p1: DocumentProviderSelection) async throws {
+        return try await cuckoo_manager.callThrows(
+            "acceptVerification(request p0: DocumentProviderRequest, selection p1: DocumentProviderSelection) async throws",
+            parameters: (p0, p1),
+            escapingParameters: (p0, p1),
+            errorType: Swift.Error.self,
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.acceptVerification(request: p0, selection: p1)
+        )
+    }
+
+    public func cancelRequest(request p0: DocumentProviderRequest) async {
+        return await cuckoo_manager.call(
+            "cancelRequest(request p0: DocumentProviderRequest) async",
+            parameters: (p0),
+            escapingParameters: (p0),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.cancelRequest(request: p0)
+        )
+    }
+
+    public struct __StubbingProxy_RequestAuthorizationInteractor: Cuckoo.StubbingProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+    
+        public init(manager: Cuckoo.MockManager) {
+            self.cuckoo_manager = manager
+        }
+        
+        func loadRequestData<M1: Cuckoo.Matchable>(request p0: M1) -> Cuckoo.ProtocolStubThrowingFunction<(DocumentProviderRequest), AuthorizationUIModel,Swift.Error> where M1.MatchedType == DocumentProviderRequest {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderRequest)>] = [wrap(matchable: p0) { $0 }]
+            return .init(stub: cuckoo_manager.createStub(for: MockRequestAuthorizationInteractor.self,
+                method: "loadRequestData(request p0: DocumentProviderRequest) async throws -> AuthorizationUIModel",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func acceptVerification<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable>(request p0: M1, selection p1: M2) -> Cuckoo.ProtocolStubNoReturnThrowingFunction<(DocumentProviderRequest, DocumentProviderSelection),Swift.Error> where M1.MatchedType == DocumentProviderRequest, M2.MatchedType == DocumentProviderSelection {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderRequest, DocumentProviderSelection)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
+            return .init(stub: cuckoo_manager.createStub(for: MockRequestAuthorizationInteractor.self,
+                method: "acceptVerification(request p0: DocumentProviderRequest, selection p1: DocumentProviderSelection) async throws",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func cancelRequest<M1: Cuckoo.Matchable>(request p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(DocumentProviderRequest)> where M1.MatchedType == DocumentProviderRequest {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderRequest)>] = [wrap(matchable: p0) { $0 }]
+            return .init(stub: cuckoo_manager.createStub(for: MockRequestAuthorizationInteractor.self,
+                method: "cancelRequest(request p0: DocumentProviderRequest) async",
+                parameterMatchers: matchers
+            ))
+        }
+    }
+
+    public struct __VerificationProxy_RequestAuthorizationInteractor: Cuckoo.VerificationProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+        private let callMatcher: Cuckoo.CallMatcher
+        private let sourceLocation: Cuckoo.SourceLocation
+    
+        public init(manager: Cuckoo.MockManager, callMatcher: Cuckoo.CallMatcher, sourceLocation: Cuckoo.SourceLocation) {
+            self.cuckoo_manager = manager
+            self.callMatcher = callMatcher
+            self.sourceLocation = sourceLocation
+        }
+        
+        
+        @discardableResult
+        func loadRequestData<M1: Cuckoo.Matchable>(request p0: M1) -> Cuckoo.__DoNotUse<(DocumentProviderRequest), AuthorizationUIModel> where M1.MatchedType == DocumentProviderRequest {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderRequest)>] = [wrap(matchable: p0) { $0 }]
+            return cuckoo_manager.verify(
+                "loadRequestData(request p0: DocumentProviderRequest) async throws -> AuthorizationUIModel",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
+        func acceptVerification<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable>(request p0: M1, selection p1: M2) -> Cuckoo.__DoNotUse<(DocumentProviderRequest, DocumentProviderSelection), Void> where M1.MatchedType == DocumentProviderRequest, M2.MatchedType == DocumentProviderSelection {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderRequest, DocumentProviderSelection)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
+            return cuckoo_manager.verify(
+                "acceptVerification(request p0: DocumentProviderRequest, selection p1: DocumentProviderSelection) async throws",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
+        func cancelRequest<M1: Cuckoo.Matchable>(request p0: M1) -> Cuckoo.__DoNotUse<(DocumentProviderRequest), Void> where M1.MatchedType == DocumentProviderRequest {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderRequest)>] = [wrap(matchable: p0) { $0 }]
+            return cuckoo_manager.verify(
+                "cancelRequest(request p0: DocumentProviderRequest) async",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+    }
+}
+
+public class RequestAuthorizationInteractorStub:RequestAuthorizationInteractor, @unchecked Sendable {
+
+
+    
+    public func loadRequestData(request p0: DocumentProviderRequest) async throws -> AuthorizationUIModel {
+        return DefaultValueRegistry.defaultValue(for: (AuthorizationUIModel).self)
+    }
+    
+    public func acceptVerification(request p0: DocumentProviderRequest, selection p1: DocumentProviderSelection) async throws {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+    
+    public func cancelRequest(request p0: DocumentProviderRequest) async {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+}
+
+
+
+
+// MARK: - Mocks generated from file: '../Modules/feature-presentation/Sources/Model/DocumentProviderRequest.swift'
+
+import Cuckoo
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+public class MockDocumentProviderRequest: DocumentProviderRequest, Cuckoo.ProtocolMock, @unchecked Sendable {
+    public typealias MocksType = any DocumentProviderRequest
+    public typealias Stubbing = __StubbingProxy_DocumentProviderRequest
+    public typealias Verification = __VerificationProxy_DocumentProviderRequest
+
+    // Original typealiases
+
+    public let cuckoo_manager = Cuckoo.MockManager.preconfiguredManager ?? Cuckoo.MockManager(hasParent: false)
+
+    private var __defaultImplStub: (any DocumentProviderRequest)?
+
+    public func enableDefaultImplementation(_ stub: any DocumentProviderRequest) {
+        __defaultImplStub = stub
+        cuckoo_manager.enableDefaultStubImplementation()
+    }
+
+    public var websiteOrigin: String? {
+        get {
+            return cuckoo_manager.getter(
+                "websiteOrigin",
+                superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+                defaultCall: __defaultImplStub!.websiteOrigin
+            )
+        }
+    }
+
+
+    public func validate() async throws -> DocumentProviderMatch {
+        return try await cuckoo_manager.callThrows(
+            "validate() async throws -> DocumentProviderMatch",
+            parameters: (),
+            escapingParameters: (),
+            errorType: Swift.Error.self,
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.validate()
+        )
+    }
+
+    public func sendResponse(with p0: DocumentProviderSelection) async throws {
+        return try await cuckoo_manager.callThrows(
+            "sendResponse(with p0: DocumentProviderSelection) async throws",
+            parameters: (p0),
+            escapingParameters: (p0),
+            errorType: Swift.Error.self,
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.sendResponse(with: p0)
+        )
+    }
+
+    public func completeTransaction(reasonOfNoncompletion p0: String?) async {
+        return await cuckoo_manager.call(
+            "completeTransaction(reasonOfNoncompletion p0: String?) async",
+            parameters: (p0),
+            escapingParameters: (p0),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: await __defaultImplStub!.completeTransaction(reasonOfNoncompletion: p0)
+        )
+    }
+
+    public func cancel() {
+        return cuckoo_manager.call(
+            "cancel()",
+            parameters: (),
+            escapingParameters: (),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: __defaultImplStub!.cancel()
+        )
+    }
+
+    public struct __StubbingProxy_DocumentProviderRequest: Cuckoo.StubbingProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+    
+        public init(manager: Cuckoo.MockManager) {
+            self.cuckoo_manager = manager
+        }
+        
+        var websiteOrigin: Cuckoo.ProtocolToBeStubbedReadOnlyProperty<MockDocumentProviderRequest,String?> {
+            return .init(manager: cuckoo_manager, name: "websiteOrigin")
+        }
+        
+        func validate() -> Cuckoo.ProtocolStubThrowingFunction<(), DocumentProviderMatch,Swift.Error> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockDocumentProviderRequest.self,
+                method: "validate() async throws -> DocumentProviderMatch",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func sendResponse<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.ProtocolStubNoReturnThrowingFunction<(DocumentProviderSelection),Swift.Error> where M1.MatchedType == DocumentProviderSelection {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderSelection)>] = [wrap(matchable: p0) { $0 }]
+            return .init(stub: cuckoo_manager.createStub(for: MockDocumentProviderRequest.self,
+                method: "sendResponse(with p0: DocumentProviderSelection) async throws",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func completeTransaction<M1: Cuckoo.OptionalMatchable>(reasonOfNoncompletion p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(String?)> where M1.OptionalMatchedType == String {
+            let matchers: [Cuckoo.ParameterMatcher<(String?)>] = [wrap(matchable: p0) { $0 }]
+            return .init(stub: cuckoo_manager.createStub(for: MockDocumentProviderRequest.self,
+                method: "completeTransaction(reasonOfNoncompletion p0: String?) async",
+                parameterMatchers: matchers
+            ))
+        }
+        
+        func cancel() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return .init(stub: cuckoo_manager.createStub(for: MockDocumentProviderRequest.self,
+                method: "cancel()",
+                parameterMatchers: matchers
+            ))
+        }
+    }
+
+    public struct __VerificationProxy_DocumentProviderRequest: Cuckoo.VerificationProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+        private let callMatcher: Cuckoo.CallMatcher
+        private let sourceLocation: Cuckoo.SourceLocation
+    
+        public init(manager: Cuckoo.MockManager, callMatcher: Cuckoo.CallMatcher, sourceLocation: Cuckoo.SourceLocation) {
+            self.cuckoo_manager = manager
+            self.callMatcher = callMatcher
+            self.sourceLocation = sourceLocation
+        }
+        
+        var websiteOrigin: Cuckoo.VerifyReadOnlyProperty<String?> {
+            return .init(manager: cuckoo_manager, name: "websiteOrigin", callMatcher: callMatcher, sourceLocation: sourceLocation)
+        }
+        
+        
+        @discardableResult
+        func validate() -> Cuckoo.__DoNotUse<(), DocumentProviderMatch> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "validate() async throws -> DocumentProviderMatch",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
+        func sendResponse<M1: Cuckoo.Matchable>(with p0: M1) -> Cuckoo.__DoNotUse<(DocumentProviderSelection), Void> where M1.MatchedType == DocumentProviderSelection {
+            let matchers: [Cuckoo.ParameterMatcher<(DocumentProviderSelection)>] = [wrap(matchable: p0) { $0 }]
+            return cuckoo_manager.verify(
+                "sendResponse(with p0: DocumentProviderSelection) async throws",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
+        func completeTransaction<M1: Cuckoo.OptionalMatchable>(reasonOfNoncompletion p0: M1) -> Cuckoo.__DoNotUse<(String?), Void> where M1.OptionalMatchedType == String {
+            let matchers: [Cuckoo.ParameterMatcher<(String?)>] = [wrap(matchable: p0) { $0 }]
+            return cuckoo_manager.verify(
+                "completeTransaction(reasonOfNoncompletion p0: String?) async",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+        
+        
+        @discardableResult
+        func cancel() -> Cuckoo.__DoNotUse<(), Void> {
+            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
+            return cuckoo_manager.verify(
+                "cancel()",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+    }
+}
+
+public class DocumentProviderRequestStub:DocumentProviderRequest, @unchecked Sendable {
+    
+    public var websiteOrigin: String? {
+        get {
+            return DefaultValueRegistry.defaultValue(for: (String?).self)
+        }
+    }
+
+
+    
+    public func validate() async throws -> DocumentProviderMatch {
+        return DefaultValueRegistry.defaultValue(for: (DocumentProviderMatch).self)
+    }
+    
+    public func sendResponse(with p0: DocumentProviderSelection) async throws {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+    
+    public func completeTransaction(reasonOfNoncompletion p0: String?) async {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+    
+    public func cancel() {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+}
+
+
+
+
+// MARK: - Mocks generated from file: '../Modules/feature-presentation/Sources/UI/DocumentProvider/Model/AuthorizationUIModel.swift'
+
+import Cuckoo
+import logic_resources
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+
+
+// MARK: - Mocks generated from file: '../Modules/feature-presentation/Sources/UI/DocumentProvider/RequestAuthorizationViewModel.swift'
+
+import Cuckoo
+import Observation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_presentation
+
+
+
 // MARK: - Mocks generated from file: '../Modules/feature-presentation/Sources/UI/Presentation/Loading/PresentationLoadingView.swift'
 
 import Cuckoo
@@ -4558,6 +4971,7 @@ public class SystemBiometryControllerStub:SystemBiometryController, @unchecked S
 
 import Cuckoo
 import Foundation
+import EudiRQESUi
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics

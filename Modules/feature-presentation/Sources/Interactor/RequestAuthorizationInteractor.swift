@@ -13,30 +13,21 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import IdentityDocumentServicesUI
-import DcApi18013AnnexC
-import IdentityDocumentServices
 import Foundation
 import feature_common
 import logic_core
 
-protocol RequestAuthorizationInteractor: Sendable {
-  func loadRequestData(
-    context: ISO18013MobileDocumentRequestContext
-  ) async throws -> AuthorizationUIModel
+public protocol RequestAuthorizationInteractor: Sendable {
+  func loadRequestData(request: DocumentProviderRequest) async throws -> AuthorizationUIModel
 
-  func acceptVerification(
-    context: ISO18013MobileDocumentRequestContext,
-    selection: DocumentProviderSelection
-  ) async throws
+  func acceptVerification(request: DocumentProviderRequest, selection: DocumentProviderSelection) async throws
 
   /// Records the request's history entry as not completed, then tells the system the user cancelled.
-  func cancelRequest(context: ISO18013MobileDocumentRequestContext) async
+  func cancelRequest(request: DocumentProviderRequest) async
 }
 
 final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
 
-  private let dcApiHandler: DcApiHandler
   private let configUiLogic: ConfigUiLogic
   private let prefsController: PrefsController
   /// Set once the request's outcome is being recorded, by Accept, a decline or a cancel, so that a later Cancel cannot
@@ -47,12 +38,10 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
 
   init(
     walletKitController: WalletKitController,
-    dcApiHandler: DcApiHandler,
     configUiLogic: ConfigUiLogic,
     prefsController: PrefsController
   ) {
     self.walletKitController = walletKitController
-    self.dcApiHandler = dcApiHandler
     self.configUiLogic = configUiLogic
     self.prefsController = prefsController
   }
@@ -65,24 +54,22 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
   /// several of a type, each combination is an option the user chooses from. An option that includes a document with a
   /// revocation record (revoked, suspended or unrecognised) is not offered, as the in-app flows refuse one, and the
   /// request is declined when none is left; when the records cannot be read, the request is declined too.
-  /// `DcApiHandler` validates no reader certificate chain and returns no trust verdict, so the relying
+  /// The DC API library validates no reader certificate chain and returns no trust verdict, so the relying
   /// party is never reported as verified. The authority key identifier is kept for a later lookup. Without
   /// a website origin the requester gets the generic name, not the one in its unvalidated certificate, as
   /// on Android.
-  func loadRequestData(
-    context: ISO18013MobileDocumentRequestContext
-  ) async throws -> AuthorizationUIModel {
+  func loadRequestData(request: DocumentProviderRequest) async throws -> AuthorizationUIModel {
     isOutcomeRecorded = false
-    let (docClaimsModels, _, authorityKeyIdentifier, _) = try await dcApiHandler.validateRequest(context.request)
+    let match = try await request.validate()
     let options: [[DocClaimsModel]]
     do {
-      options = try await offeredOptions(documents: docClaimsModels)
+      options = try await offeredOptions(documents: match.documents)
     } catch {
       isOutcomeRecorded = true
-      await dcApiHandler.completeTransaction(reasonOfNoncompletion: error.localizedDescription)
+      await request.completeTransaction(reasonOfNoncompletion: error.localizedDescription)
       throw error
     }
-    let websiteName = context.requestingWebsiteOrigin?.absoluteString ?? LocalizableStringKey.unknownVerifier.toString
+    let websiteName = request.websiteOrigin ?? LocalizableStringKey.unknownVerifier.toString
     let issuerLogoOrigins = await walletKitController.issuerLogoOrigins()
 
     return AuthorizationUIModel(
@@ -106,50 +93,32 @@ final actor RequestAuthorizationInteractorImpl: RequestAuthorizationInteractor {
         )
       },
       isRelyingPartyVerified: false,
-      authorityKeyIdentifier: authorityKeyIdentifier
+      authorityKeyIdentifier: match.authorityKeyIdentifier
     )
   }
 
   /// Sends only the option the user chose (`selection`), after checking those documents' records again. The request is
   /// not validated a second time, since each validation starts a new history entry; the entry written when the
   /// request was loaded is completed once the system has taken the response, or given the reason it was not.
-  func acceptVerification(
-    context: ISO18013MobileDocumentRequestContext,
-    selection: DocumentProviderSelection
-  ) async throws {
+  func acceptVerification(request: DocumentProviderRequest, selection: DocumentProviderSelection) async throws {
     isOutcomeRecorded = true
     do {
       try await checkRequest(documentIds: Array(selection.documentIds))
-      try await context.sendResponse { rawRequest in
-
-        try await self.dcApiHandler.validateConsistency(
-          request: context.request,
-          rawRequest: rawRequest
-        )
-
-        let responseData = try await self.dcApiHandler.buildAndEncryptResponse(
-          rawRequest: rawRequest,
-          originUrl: context.requestingWebsiteOrigin?.absoluteString,
-          selectedDocumentIds: selection.documentIds,
-          selectedClaimsByDocumentId: selection.claimsByDocumentId
-        )
-
-        return ISO18013MobileDocumentResponse(responseData: responseData)
-      }
-      await dcApiHandler.completeTransaction()
+      try await request.sendResponse(with: selection)
+      await request.completeTransaction(reasonOfNoncompletion: nil)
     } catch {
-      await dcApiHandler.completeTransaction(reasonOfNoncompletion: error.localizedDescription)
+      await request.completeTransaction(reasonOfNoncompletion: error.localizedDescription)
       throw error
     }
   }
 
   /// After Accept, a decline or an earlier cancel the outcome is already recorded, so only the sheet is closed.
-  func cancelRequest(context: ISO18013MobileDocumentRequestContext) async {
+  func cancelRequest(request: DocumentProviderRequest) async {
     if !isOutcomeRecorded {
       isOutcomeRecorded = true
-      await dcApiHandler.completeTransaction(reasonOfNoncompletion: Constants.cancelledByUser)
+      await request.completeTransaction(reasonOfNoncompletion: Constants.cancelledByUser)
     }
-    context.cancel()
+    request.cancel()
   }
 
   /// The options the sheet may offer, by the setting and the revocation records (`DocumentProviderPolicy.options`);

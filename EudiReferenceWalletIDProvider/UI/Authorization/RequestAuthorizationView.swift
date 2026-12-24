@@ -17,6 +17,7 @@ import SwiftUI
 import logic_resources
 import logic_ui
 import feature_common
+import feature_presentation
 
 struct RequestAuthorizationView: View {
 

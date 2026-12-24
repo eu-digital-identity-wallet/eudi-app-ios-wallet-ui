@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import Swinject
+import logic_business
 import logic_core
 import logic_ui
 
@@ -27,6 +28,15 @@ public final class FeaturePresentationAssembly: Assembly {
         with: session,
         and: r.force(WalletKitController.self),
         configUiLogic: r.force(ConfigUiLogic.self)
+      )
+    }
+    .inObjectScope(ObjectScope.transient)
+
+    container.register(RequestAuthorizationInteractor.self) { r in
+      RequestAuthorizationInteractorImpl(
+        walletKitController: r.force(WalletKitController.self),
+        configUiLogic: r.force(ConfigUiLogic.self),
+        prefsController: r.force(PrefsController.self)
       )
     }
     .inObjectScope(ObjectScope.transient)

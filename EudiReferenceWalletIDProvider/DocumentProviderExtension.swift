@@ -13,6 +13,7 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
+import DcApi18013AnnexC
 import ExtensionKit
 import IdentityDocumentServicesUI
 import SwiftUI
@@ -33,7 +34,11 @@ struct DocumentProviderExtension: @MainActor IdentityDocumentProvider {
     ISO18013MobileDocumentRequestScene { context in
       RequestAuthorizationView(
         with: .init(
-          context: context
+          request: DcApiDocumentRequest(
+            context: context,
+            dcApiHandler: DIGraph.shared.resolver.force(DcApiHandler.self)
+          ),
+          interactor: DIGraph.shared.resolver.force(RequestAuthorizationInteractor.self)
         )
       )
       .onAppear {

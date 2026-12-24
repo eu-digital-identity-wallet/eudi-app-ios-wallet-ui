@@ -13,48 +13,43 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import IdentityDocumentServices
-import IdentityDocumentServicesUI
 import feature_common
 import logic_core
 import Observation
 
 @Copyable
-struct RequestAuthorizationViewState: ViewState {
+public struct RequestAuthorizationViewState: ViewState {
   /// The documents of each way to answer the request; the sheet offers them as options when there are several.
-  let options: [[AuthorizationUIRequestItem]]
+  public let options: [[AuthorizationUIRequestItem]]
   /// The option Accept sends; the first until the user selects another.
-  let selectedOptionIndex: Int
-  let errorMessage: String?
-  let isLoading: Bool
-  let contentHeaderConfig: ContentHeaderConfig
+  public let selectedOptionIndex: Int
+  public let errorMessage: String?
+  public let isLoading: Bool
+  public let contentHeaderConfig: ContentHeaderConfig
   /// The warning to acknowledge before Accept: `accessCertificateNotTrusted` while the requester is not
   /// verified, which the reference app never reports it to be.
-  let warning: RegistrationWarning?
+  public let warning: RegistrationWarning?
   /// Shows the biometric-data notice, and Accept asks for confirmation first, as Share does in the app, when the
   /// selected option includes a picture of the holder.
-  let requestsUserImage: Bool
+  public let requestsUserImage: Bool
 }
 
 @MainActor
 @Observable
-final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewState> {
-  var showBiometryView: Bool = false
-  var isRiskAcknowledged: Bool = false
-  var isUserImageConfirmationShowing: Bool = false
+public final class RequestAuthorizationViewModel: DocumentProviderViewModel<RequestAuthorizationViewState> {
+  public var showBiometryView: Bool = false
+  public var isRiskAcknowledged: Bool = false
+  public var isUserImageConfirmationShowing: Bool = false
 
   private var isRequestAuthorized: Bool = false
   private var options: [AuthorizationUIOption] = []
 
-  private var context: ISO18013MobileDocumentRequestContext?
-  private var interactor: RequestAuthorizationInteractor = DIGraph.shared.resolver.force(
-    RequestAuthorizationInteractor.self
-  )
+  private let request: DocumentProviderRequest
+  private let interactor: RequestAuthorizationInteractor
 
-  init(
-    context: ISO18013MobileDocumentRequestContext?,
-  ) {
-    self.context = context
+  public init(request: DocumentProviderRequest, interactor: RequestAuthorizationInteractor) {
+    self.request = request
+    self.interactor = interactor
     super.init(
       initialState: .init(
         options: [],
@@ -74,13 +69,13 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
   }
 
   /// Accept waits for the user to acknowledge the warning, as Share does in the app.
-  var canAccept: Bool {
+  public var canAccept: Bool {
     viewState.warning == nil || isRiskAcknowledged
   }
 
   /// Asks for the wallet PIN or biometrics before anything of the request is loaded. The view calls it
   /// on every appearance, so it does nothing once the user has authenticated.
-  func initialize() {
+  public func initialize() {
     guard !isRequestAuthorized, !showBiometryView else { return }
     showBiometryView = true
   }
@@ -88,7 +83,7 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
   /// The first authentication loads and shows the request; the one after Accept sends the response.
   /// Only the success that closes the presented biometry screen counts, so a second signal from the
   /// same screen cannot stand in for Accept.
-  func handleBiometryAuthenticated() {
+  public func handleBiometryAuthenticated() {
     guard showBiometryView else { return }
     showBiometryView = false
     let isAccepting = isRequestAuthorized
@@ -104,11 +99,7 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
 
   func loadRequest() async {
     do {
-      guard let context else {
-        return
-      }
-
-      let uiModel = try await interactor.loadRequestData(context: context)
+      let uiModel = try await interactor.loadRequestData(request: request)
       options = uiModel.options
 
       setState {
@@ -143,14 +134,14 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
   }
 
   /// Selects the option Accept sends; the portrait notice follows it.
-  func onOptionSelected(index: Int) {
+  public func onOptionSelected(index: Int) {
     guard options.indices.contains(index) else { return }
     setState { $0.copy(selectedOptionIndex: index, requestsUserImage: options[index].requestsUserImage) }
   }
 
   /// Sends the selected option, unless a warning is still waiting for the user's acknowledgement.
   func acceptVerification() async {
-    guard canAccept, let context, options.indices.contains(viewState.selectedOptionIndex) else { return }
+    guard canAccept, options.indices.contains(viewState.selectedOptionIndex) else { return }
     let selection = options[viewState.selectedOptionIndex].selection
     setState {
       $0.copy(
@@ -159,7 +150,7 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
     }
 
     do {
-      try await interactor.acceptVerification(context: context, selection: selection)
+      try await interactor.acceptVerification(request: request, selection: selection)
     } catch {
       setState {
         $0.copy(
@@ -172,7 +163,7 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
 
   /// Asks for the PIN or biometrics that send the response, after a confirmation when the selected option includes a
   /// picture of the holder.
-  func onAcceptClick() {
+  public func onAcceptClick() {
     guard viewState.requestsUserImage else {
       showBiometryView = true
       return
@@ -181,19 +172,18 @@ final class RequestAuthorizationViewModel: ViewModel<RequestAuthorizationViewSta
   }
 
   /// Asks for the PIN or biometrics that send the response, once the user has confirmed sending the portrait.
-  func onUserImageShareConfirmed() {
+  public func onUserImageShareConfirmed() {
     isUserImageConfirmationShowing = false
     showBiometryView = true
   }
 
-  func cancelRequest() {
-    guard let context else { return }
-    Task { await interactor.cancelRequest(context: context) }
+  public func cancelRequest() {
+    Task { await interactor.cancelRequest(request: request) }
   }
 
   /// The login texts before the request is shown, the confirmation texts after Accept. Neither has a back
   /// action: `ProviderBiometryRouter.pop()` is the success signal.
-  func createBiometryConfig() -> UIConfig.Biometry {
+  public func createBiometryConfig() -> UIConfig.Biometry {
     guard isRequestAuthorized else {
       return UIConfig.Biometry(
         navigationTitle: .enterYourPin,

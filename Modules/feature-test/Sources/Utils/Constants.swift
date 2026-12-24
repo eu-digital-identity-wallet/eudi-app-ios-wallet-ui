@@ -248,6 +248,36 @@ extension Constants {
 }
 
 extension Constants {
+
+  /// A stored PID with only the requested claims, as the DC API library returns it for a request.
+  static func requestedPid(id: String, claimNames: [String] = ["family_name"]) -> DocClaimsModel {
+    let docType = "eu.europa.ec.eudi.pid.1"
+    return DocClaimsModel(
+      configuration: DocClaimsModelConfiguration(
+        id: id,
+        docType: docType,
+        displayName: "PID",
+        display: nil,
+        credentialIssuerIdentifier: nil,
+        configurationIdentifier: nil,
+        validFrom: nil,
+        validUntil: nil,
+        statusList: nil,
+        credentialsUsageCounts: nil,
+        credentialPolicy: .rotateUse,
+        secureAreaName: nil,
+        modifiedAt: nil,
+        docClaims: claimNames.map {
+          DocClaim(name: $0, dataValue: .string("value"), stringValue: "value", namespace: docType)
+        },
+        docDataFormat: .cbor,
+        hashingAlg: nil
+      )
+    )
+  }
+}
+
+extension Constants {
   static let randomIdentifier = UUID().uuidString
 }
 

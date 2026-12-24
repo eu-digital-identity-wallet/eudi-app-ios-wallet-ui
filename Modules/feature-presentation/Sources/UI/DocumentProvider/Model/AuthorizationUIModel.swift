@@ -17,7 +17,7 @@ import logic_ui
 import logic_resources
 import logic_core
 
-struct AuthorizationUIModel: Sendable {
+public struct AuthorizationUIModel: Sendable {
   let issuerName: String
   /// The ways to answer the request, one document of each requested type the wallet holds in each; the user chooses
   /// one when there are several (`DocumentProviderPolicy.options`).
@@ -53,9 +53,9 @@ struct AuthorizationUIDocument: Sendable, Identifiable {
   }
 }
 
-struct AuthorizationUIRequestItem: Sendable, Identifiable {
-  let id: String
-  let section: GenericListItemSection
+public struct AuthorizationUIRequestItem: Sendable, Identifiable {
+  public let id: String
+  public let section: GenericListItemSection
 
   init(
     id: String = UUID().uuidString,

@@ -561,10 +561,11 @@ The `EudiReferenceWalletIDProvider` extension answers requests from apps and web
    `EudiReferenceWalletIDProvider.entitlements`. Five types ship.
 3. Decide how to handle an unverified requester. The extension does not check who asks. It shows a warning that
    the user must accept. If your policy needs a verified requester, check the whole certificate chain in the
-   request's `requestAuthentications` against your trusted list before you set `isRelyingPartyVerified` in
-   `RequestAuthorizationInteractor`. Do not rely on `authorityKeyIdentifier`: it is copied from a certificate that
-   nobody has checked. Add your list-signer certificates to the extension target too. Without them it rejects
-   every list.
+   request's `requestAuthentications` against your trusted list. The extension reads the request in
+   `DcApiDocumentRequest`. Add the result to `DocumentProviderMatch`, and only then set
+   `isRelyingPartyVerified` in `RequestAuthorizationInteractor` (`feature-presentation`). Do not rely on
+   `authorityKeyIdentifier`: it is copied from a certificate that nobody has checked. Add your list-signer
+   certificates to the extension target too. Without them it rejects every list.
 4. Decide whether the "Allow document requests from apps and websites (DC API)" switch should start on, as shipped.
 
 ### Relay Attack Risk In Presentation Flows

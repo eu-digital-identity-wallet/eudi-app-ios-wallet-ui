@@ -14,13 +14,13 @@
  * governing permissions and limitations under the Licence.
  */
 import Observation
-import Combine
+import logic_ui
 
-public protocol ViewState {}
-
+/// The base of the document provider extension's view models. The extension shows one sheet, so unlike `ViewModel` it
+/// takes no router.
 @MainActor
 @Observable
-open class ViewModel<UiState: ViewState> {
+open class DocumentProviderViewModel<UiState: ViewState> {
 
   public private(set) var viewState: UiState
 
