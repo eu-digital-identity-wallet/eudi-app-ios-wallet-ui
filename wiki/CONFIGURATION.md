@@ -534,7 +534,8 @@ A changed value applies to documents issued later.
 "Add document" issues all PID formats together with one set of options, so give `mDocPid` and `sdJwtPid` the
 same values.
 
-The "Batch issuance counter" switch in Settings shows or hides the remaining copies on each document.
+The "Documents" tab and the details of a document show how many of its copies are left. The "Batch issuance
+counter" switch in Settings hides the number; it is on by default.
 
 ## Deferred issuance
 
