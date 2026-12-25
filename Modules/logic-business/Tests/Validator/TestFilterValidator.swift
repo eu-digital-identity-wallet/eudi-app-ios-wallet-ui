@@ -133,45 +133,6 @@ final class TestFilterValidator: EudiTest {
     }
   }
 
-  func testUpdateList_WhenApplyFiltersCalled_ThenEmitsCorrectFilterUpdate() async {
-    // Given
-    let expectedFilters = filtersWithSingleSelection
-    let expectedFilterableList = filterableList
-    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
-
-    // When
-    await filterValidator.initializeValidator(
-      filters: expectedFilters,
-      filterableList: expectedFilterableList
-    )
-
-    await filterValidator.updateLists(
-      sortOrder: .ascending,
-      filterableList: expectedFilterableList
-    )
-    await filterValidator.applyFilters(sortOrder: .ascending)
-
-    guard let partial = await stream.next() else {
-      return XCTFail("Expected a .success but got no events")
-    }
-
-    // Then
-    switch partial {
-    case .success(let result):
-      switch result {
-      case .filterApplyResult(_, let updatedFilters, _):
-        XCTAssertEqual(
-          updatedFilters.filterGroups.first?.filters.count,
-          expectedFilters.filterGroups.first?.filters.count
-        )
-      default:
-        XCTFail("Unexpected result type received: \(result)")
-      }
-    case .completion:
-      XCTFail("Expected a filter update result but received completion.")
-    }
-  }
-
   func testUpdateFilters_WhenCalledAppliedFilters_ThenEmitsCorrectFilterUpdate() async {
     // Given
     let expectedFilters = filtersWithSingleSelection

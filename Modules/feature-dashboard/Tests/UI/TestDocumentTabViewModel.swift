@@ -37,7 +37,6 @@ final class TestDocumentTabViewModel: EudiTest {
       when(mock.onFilterChangeState()).thenReturn(stream)
       when(mock.fetchDocuments(shouldRefreshCounters: any())).thenReturn(.success(FilterableList(items: [])))
       when(mock.initializeFilters(filterableList: any())).thenDoNothing()
-      when(mock.updateLists(filterableList: any())).thenDoNothing()
       when(mock.applyFilters()).thenDoNothing()
       when(mock.revertFilters()).thenDoNothing()
       when(mock.markIssuedDocumentsSeen(any())).thenReturn([])
@@ -131,19 +130,21 @@ final class TestDocumentTabViewModel: EudiTest {
     verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
   }
 
+  /// An issuer that is new to the list has no filter yet, and its documents would stay hidden.
   @MainActor
-  func testRefresh_WhenTheListIsShown_ThenItIsReadAgain() async {
+  func testRefresh_WhenTheListIsShown_ThenItIsReadAgainWithTheFiltersForIt() async {
     // Given
+    let loads = recordLoads()
     let viewModel = makeShownViewModel()
     await waitUntil { viewModel.viewState.lifecycle == .active }
 
     // When
     viewModel.handleRefreshotification()
-    try? await Task.sleep(seconds: 0.2)
+    await waitUntil { loads.entries.count == 2 }
 
     // Then
     verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
-    verify(interactor, times(1)).updateLists(filterableList: any())
+    verify(interactor, times(2)).initializeFilters(filterableList: any())
   }
 
   @MainActor
@@ -188,7 +189,7 @@ final class TestDocumentTabViewModel: EudiTest {
     XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
   }
 
-  /// The tab counts as active only once it is back on screen, so its filters are set up again then.
+  /// The tab counts as active only once it is back on screen.
   @MainActor
   func testOnDisappear_WhenALoadIsRunning_ThenItsListIsNotShownAndTheTabStaysPaused() async {
     // Given
@@ -436,6 +437,7 @@ final class TestDocumentTabViewModel: EudiTest {
   @MainActor
   func testDeleteDeferredDocument_WhenTheDeletionFails_ThenShowsTheErrorAndTryAgainDeletesTheSameDocument() async {
     // Given
+    let loads = recordLoads()
     let viewModel = makeShownViewModel()
     await waitUntil { viewModel.viewState.lifecycle == .active }
     stub(interactor) { mock in
@@ -458,7 +460,7 @@ final class TestDocumentTabViewModel: EudiTest {
 
     // When
     viewModel.viewState.error?.action?()
-    try? await Task.sleep(seconds: 0.2)
+    await waitUntil { loads.entries.count == 2 }
 
     // Then
     XCTAssertNil(viewModel.viewState.error)
@@ -570,7 +572,7 @@ final class TestDocumentTabViewModel: EudiTest {
     XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
   }
 
-  /// The filters would otherwise be prepared while the app is away, and not again when the user returns.
+  /// The list is read when the user returns, not while the app is away.
   @MainActor
   func testDeleteDeferredDocument_WhenTheAppIsInTheBackground_ThenTheListIsReadOnReturn() async {
     // Given
@@ -772,6 +774,15 @@ private extension TestDocumentTabViewModel {
     filterResults.yield(.filterApplyResult([.Government: documents], [], true))
   }
 
+  /// Applying the filters is the last thing a load asks for.
+  func recordLoads() -> RecordingCallLog {
+    let loads = RecordingCallLog()
+    stub(interactor) { mock in
+      when(mock.applyFilters()).then { loads.record("applyFilters") }
+    }
+    return loads
+  }
+
   func stubUnseen(_ ids: Set<String>) {
     stub(interactor) { mock in
       when(mock.markIssuedDocumentsSeen(any())).then { $0.intersection(ids) }
@@ -840,10 +851,6 @@ private actor StubDocumentTabInteractor: DocumentTabInteractor {
   }
 
   func initializeFilters(filterableList: FilterableList) async {
-    shownLists.append(filterableList)
-  }
-
-  func updateLists(filterableList: FilterableList) async {
     shownLists.append(filterableList)
   }
 

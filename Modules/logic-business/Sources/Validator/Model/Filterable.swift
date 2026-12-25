@@ -37,20 +37,6 @@ public struct FilterableList: Sendable, Equatable {
 }
 
 extension FilterableList {
-  func sortedByOrder(
-    sortOrder: SortOrderType,
-    selector: (FilterableItem) -> String
-  ) -> FilterableList {
-    let sortedItems: [FilterableItem]
-    switch sortOrder {
-    case .ascending:
-      sortedItems = self.items.sorted { selector($0) < selector($1) }
-    case .descending:
-      sortedItems = self.items.sorted { selector($0) > selector($1) }
-    }
-    return FilterableList(items: sortedItems)
-  }
-
   func applySort(filters: Filters) -> FilterableList {
     guard let selectedSort = filters.sort?.filters
       .first(where: { $0.selected && $0.filterableAction is SortFilterAction }) else {

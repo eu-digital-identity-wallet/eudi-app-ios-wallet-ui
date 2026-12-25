@@ -2018,16 +2018,6 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
         )
     }
 
-    public func updateLists(filterableList p0: FilterableList) async {
-        return await cuckoo_manager.call(
-            "updateLists(filterableList p0: FilterableList) async",
-            parameters: (p0),
-            escapingParameters: (p0),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.updateLists(filterableList: p0)
-        )
-    }
-
     public func addDynamicFilters(documents p0: FilterableList, filters p1: Filters) async -> Filters {
         return await cuckoo_manager.call(
             "addDynamicFilters(documents p0: FilterableList, filters p1: Filters) async -> Filters",
@@ -2121,14 +2111,6 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
             let matchers: [Cuckoo.ParameterMatcher<(String, String)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
             return .init(stub: cuckoo_manager.createStub(for: MockDocumentTabInteractor.self,
                 method: "updateFilters(sectionID p0: String, filterID p1: String) async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func updateLists<M1: Cuckoo.Matchable>(filterableList p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(FilterableList)> where M1.MatchedType == FilterableList {
-            let matchers: [Cuckoo.ParameterMatcher<(FilterableList)>] = [wrap(matchable: p0) { $0 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockDocumentTabInteractor.self,
-                method: "updateLists(filterableList p0: FilterableList) async",
                 parameterMatchers: matchers
             ))
         }
@@ -2275,18 +2257,6 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
         
         
         @discardableResult
-        func updateLists<M1: Cuckoo.Matchable>(filterableList p0: M1) -> Cuckoo.__DoNotUse<(FilterableList), Void> where M1.MatchedType == FilterableList {
-            let matchers: [Cuckoo.ParameterMatcher<(FilterableList)>] = [wrap(matchable: p0) { $0 }]
-            return cuckoo_manager.verify(
-                "updateLists(filterableList p0: FilterableList) async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
         func addDynamicFilters<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable>(documents p0: M1, filters p1: M2) -> Cuckoo.__DoNotUse<(FilterableList, Filters), Filters> where M1.MatchedType == FilterableList, M2.MatchedType == Filters {
             let matchers: [Cuckoo.ParameterMatcher<(FilterableList, Filters)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
             return cuckoo_manager.verify(
@@ -2340,10 +2310,6 @@ public class DocumentTabInteractorStub:DocumentTabInteractor, @unchecked Sendabl
     }
     
     public func updateFilters(sectionID p0: String, filterID p1: String) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func updateLists(filterableList p0: FilterableList) async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
@@ -2611,16 +2577,6 @@ public class MockTransactionTabInteractor: TransactionTabInteractor, Cuckoo.Prot
         )
     }
 
-    public func updateLists(filterableList p0: FilterableList, minStartDate p1: Date, maxEndDate p2: Date) async {
-        return await cuckoo_manager.call(
-            "updateLists(filterableList p0: FilterableList, minStartDate p1: Date, maxEndDate p2: Date) async",
-            parameters: (p0, p1, p2),
-            escapingParameters: (p0, p1, p2),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.updateLists(filterableList: p0, minStartDate: p1, maxEndDate: p2)
-        )
-    }
-
     public func onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState> {
         return await cuckoo_manager.call(
             "onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState>",
@@ -2708,14 +2664,6 @@ public class MockTransactionTabInteractor: TransactionTabInteractor, Cuckoo.Prot
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockTransactionTabInteractor.self,
                 method: "applyFilters() async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func updateLists<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable, M3: Cuckoo.Matchable>(filterableList p0: M1, minStartDate p1: M2, maxEndDate p2: M3) -> Cuckoo.ProtocolStubNoReturnFunction<(FilterableList, Date, Date)> where M1.MatchedType == FilterableList, M2.MatchedType == Date, M3.MatchedType == Date {
-            let matchers: [Cuckoo.ParameterMatcher<(FilterableList, Date, Date)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }, wrap(matchable: p2) { $0.2 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockTransactionTabInteractor.self,
-                method: "updateLists(filterableList p0: FilterableList, minStartDate p1: Date, maxEndDate p2: Date) async",
                 parameterMatchers: matchers
             ))
         }
@@ -2818,18 +2766,6 @@ public class MockTransactionTabInteractor: TransactionTabInteractor, Cuckoo.Prot
         
         
         @discardableResult
-        func updateLists<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable, M3: Cuckoo.Matchable>(filterableList p0: M1, minStartDate p1: M2, maxEndDate p2: M3) -> Cuckoo.__DoNotUse<(FilterableList, Date, Date), Void> where M1.MatchedType == FilterableList, M2.MatchedType == Date, M3.MatchedType == Date {
-            let matchers: [Cuckoo.ParameterMatcher<(FilterableList, Date, Date)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }, wrap(matchable: p2) { $0.2 }]
-            return cuckoo_manager.verify(
-                "updateLists(filterableList p0: FilterableList, minStartDate p1: Date, maxEndDate p2: Date) async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
         func onFilterChangeState() -> Cuckoo.__DoNotUse<(), AsyncStream<TransactionFiltersPartialState>> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -2915,10 +2851,6 @@ public class TransactionTabInteractorStub:TransactionTabInteractor, @unchecked S
     }
     
     public func applyFilters() async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func updateLists(filterableList p0: FilterableList, minStartDate p1: Date, maxEndDate p2: Date) async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
@@ -9760,16 +9692,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
         )
     }
 
-    public func updateLists(sortOrder p0: SortOrderType, filterableList p1: FilterableList) async {
-        return await cuckoo_manager.call(
-            "updateLists(sortOrder p0: SortOrderType, filterableList p1: FilterableList) async",
-            parameters: (p0, p1),
-            escapingParameters: (p0, p1),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.updateLists(sortOrder: p0, filterableList: p1)
-        )
-    }
-
     public func applyFilters(sortOrder p0: SortOrderType) async {
         return await cuckoo_manager.call(
             "applyFilters(sortOrder p0: SortOrderType) async",
@@ -9873,14 +9795,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
             ))
         }
         
-        func updateLists<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable>(sortOrder p0: M1, filterableList p1: M2) -> Cuckoo.ProtocolStubNoReturnFunction<(SortOrderType, FilterableList)> where M1.MatchedType == SortOrderType, M2.MatchedType == FilterableList {
-            let matchers: [Cuckoo.ParameterMatcher<(SortOrderType, FilterableList)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
-                method: "updateLists(sortOrder p0: SortOrderType, filterableList p1: FilterableList) async",
-                parameterMatchers: matchers
-            ))
-        }
-        
         func applyFilters<M1: Cuckoo.Matchable>(sortOrder p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(SortOrderType)> where M1.MatchedType == SortOrderType {
             let matchers: [Cuckoo.ParameterMatcher<(SortOrderType)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
@@ -9975,18 +9889,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
             let matchers: [Cuckoo.ParameterMatcher<(Filters, FilterableList)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
             return cuckoo_manager.verify(
                 "initializeValidator(filters p0: Filters, filterableList p1: FilterableList) async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
-        func updateLists<M1: Cuckoo.Matchable, M2: Cuckoo.Matchable>(sortOrder p0: M1, filterableList p1: M2) -> Cuckoo.__DoNotUse<(SortOrderType, FilterableList), Void> where M1.MatchedType == SortOrderType, M2.MatchedType == FilterableList {
-            let matchers: [Cuckoo.ParameterMatcher<(SortOrderType, FilterableList)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }]
-            return cuckoo_manager.verify(
-                "updateLists(sortOrder p0: SortOrderType, filterableList p1: FilterableList) async",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -10100,10 +10002,6 @@ public class FilterValidatorStub:FilterValidator, @unchecked Sendable {
     }
     
     public func initializeValidator(filters p0: Filters, filterableList p1: FilterableList) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func updateLists(sortOrder p0: SortOrderType, filterableList p1: FilterableList) async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     

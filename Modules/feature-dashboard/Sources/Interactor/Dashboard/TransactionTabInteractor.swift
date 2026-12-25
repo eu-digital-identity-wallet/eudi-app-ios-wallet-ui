@@ -44,11 +44,6 @@ public protocol TransactionTabInteractor: Sendable {
     maxEndDate: Date
   ) async
   func applyFilters() async
-  func updateLists(
-    filterableList: FilterableList,
-    minStartDate: Date,
-    maxEndDate: Date
-  ) async
   func onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState>
   func resetFilters() async
   func revertFilters() async
@@ -144,18 +139,6 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     endDate: Date
   )  async {
     await filterValidator.updateDateFilters(filterGroupId: sectionID, filterId: filterID, startDate: startDate, endDate: endDate)
-  }
-
-  func updateLists(
-    filterableList: FilterableList,
-    minStartDate: Date,
-    maxEndDate: Date
-  ) async {
-    let sortOrder = createFiltersGroup(
-      earliestDate: minStartDate,
-      latestDate: maxEndDate
-    ).sortOrder
-    await filterValidator.updateLists(sortOrder: sortOrder, filterableList: filterableList)
   }
 
   func applySearch(query: String) async {

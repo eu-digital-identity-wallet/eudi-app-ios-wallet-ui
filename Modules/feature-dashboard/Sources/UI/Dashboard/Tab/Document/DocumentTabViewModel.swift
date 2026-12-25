@@ -142,12 +142,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
       switch state {
       case .success(let documents):
 
-        if viewState.lifecycle != .active {
-          await interactor.initializeFilters(filterableList: documents)
-        } else {
-          await interactor.updateLists(filterableList: documents)
-        }
-
+        await interactor.initializeFilters(filterableList: documents)
         await interactor.applyFilters()
 
         guard !Task.isCancelled else { return }

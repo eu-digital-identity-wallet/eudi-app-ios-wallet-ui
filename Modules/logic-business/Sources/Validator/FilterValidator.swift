@@ -22,7 +22,6 @@ public enum FilterResultPartialState: Sendable {
 public protocol FilterValidator: Sendable {
   func getFilterResultStream() -> AsyncStream<FilterResultPartialState>
   func initializeValidator(filters: Filters, filterableList: FilterableList) async
-  func updateLists(sortOrder: SortOrderType, filterableList: FilterableList) async
   func applyFilters(sortOrder: SortOrderType) async
   func applySearch(query: String) async
   func resetFilters() async
@@ -274,12 +273,6 @@ final actor FilterValidatorImpl: FilterValidator {
         )
       )
     )
-  }
-
-  func updateLists(sortOrder: SortOrderType, filterableList: FilterableList) async {
-    self.initialList = filterableList.sortedByOrder(sortOrder: sortOrder) {
-      $0.attributes.sortingKey
-    }
   }
 
   private func applyMultipleSelectionFilter(

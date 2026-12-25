@@ -62,7 +62,6 @@ public protocol DocumentTabInteractor: Sendable {
   func revertFilters() async
   func applySearch(query: String) async
   func updateFilters(sectionID: String, filterID: String) async
-  func updateLists(filterableList: FilterableList) async
   func addDynamicFilters(documents: FilterableList, filters: Filters) async -> Filters
 }
 
@@ -166,11 +165,6 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
 
   func updateFilters(sectionID: String, filterID: String)  async {
     await filterValidator.updateFilter(filterGroupId: sectionID, filterId: filterID)
-  }
-
-  func updateLists(filterableList: FilterableList) async {
-    let sortOrder = createFiltersGroup().sortOrder
-    await filterValidator.updateLists(sortOrder: sortOrder, filterableList: filterableList)
   }
 
   func fetchDocuments(shouldRefreshCounters: Bool) async -> DocumentsPartialState {

@@ -191,25 +191,6 @@ final class TestTransactionTabInteractor: EudiTest {
     verify(filterValidator).applyFilters(sortOrder: Self.sortOrderDescending)
   }
   
-  func testUpdateLists_WhenTransactionsFetchedAndStateIsSuccess_ThenUsesFilterValidatorToUpdateLists() async throws {
-    // Given
-    stubInitializeValidator()
-    stubUpdateLists()
-    
-    // When
-    await interactor.updateLists(
-      filterableList: Self.mockFilterableList,
-      minStartDate: Self.mockMinStartDate,
-      maxEndDate: Self.mockMaxEndDate
-    )
-     
-    // Then
-    verify(filterValidator).updateLists(
-      sortOrder: Self.sortOrderDescending,
-      filterableList: Self.mockFilterableList
-    )
-  }
-  
   func testResetFilters_WhenFilterValidatorResetFilters_ThenResetFiltersWasCalled() async {
     // Given
     stubInitializeValidator()
@@ -616,16 +597,6 @@ private extension TestTransactionTabInteractor {
     stub(filterValidator) { mock in
       when(mock.applyFilters(sortOrder: Self.sortOrderDescending))
         .thenDoNothing()
-    }
-  }
-  
-  func stubUpdateLists() {
-    stub(filterValidator) { mock in
-      when(mock.updateLists(
-        sortOrder: any(),
-        filterableList: any())
-      )
-      .thenDoNothing()
     }
   }
   

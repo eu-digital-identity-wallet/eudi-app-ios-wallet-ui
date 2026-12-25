@@ -35,7 +35,6 @@ final class TestTransactionTabViewModel: EudiTest {
     stub(interactor) { mock in
       when(mock.onFilterChangeState()).thenReturn(stream)
       when(mock.initializeFilters(filterableList: any(), minStartDate: any(), maxEndDate: any())).thenDoNothing()
-      when(mock.updateLists(filterableList: any(), minStartDate: any(), maxEndDate: any())).thenDoNothing()
       when(mock.applyFilters()).thenDoNothing()
     }
   }
@@ -161,7 +160,7 @@ final class TestTransactionTabViewModel: EudiTest {
     XCTAssertEqual(viewModel.viewState.minStartDate, date(day: 2))
   }
 
-  /// The tab counts as active only once it is back on screen, so its filters are set up again then.
+  /// The tab counts as active only once it is back on screen.
   @MainActor
   func testOnDisappear_WhenALoadIsRunning_ThenItsHistoryIsNotShownAndTheTabStaysPaused() async {
     // Given
@@ -244,22 +243,23 @@ final class TestTransactionTabViewModel: EudiTest {
     verify(interactor, times(2)).fetchTransactions()
   }
 
+  /// A party that is new to the history has no filter yet, and its entries would stay hidden.
   @MainActor
-  func testHandleDayChange_WhenTheHistoryIsShown_ThenItIsReadAgainAndTheFiltersStay() async {
+  func testHandleDayChange_WhenTheHistoryIsShown_ThenItIsReadAgainWithTheFiltersForIt() async {
     // Given
     stubHistory()
+    let loads = recordLoads()
     let viewModel = makeViewModel()
     viewModel.onAppear()
     await waitUntil { viewModel.viewState.lifecycle == .active }
 
     // When
     viewModel.handleDayChange()
-    try? await Task.sleep(seconds: 0.2)
+    await waitUntil { loads.entries.count == 2 }
 
     // Then
     verify(interactor, times(2)).fetchTransactions()
-    verify(interactor, times(1)).initializeFilters(filterableList: any(), minStartDate: any(), maxEndDate: any())
-    verify(interactor, times(1)).updateLists(filterableList: any(), minStartDate: any(), maxEndDate: any())
+    verify(interactor, times(2)).initializeFilters(filterableList: any(), minStartDate: any(), maxEndDate: any())
   }
 
   /// 1. The user chooses filters and leaves the app before the choice is applied.
@@ -301,6 +301,7 @@ final class TestTransactionTabViewModel: EudiTest {
   func testApplyFilters_WhenTheSheetCloses_ThenTheHistoryIsReadOnce() async {
     // Given
     stubHistory()
+    let loads = recordLoads()
     let viewModel = makeViewModel()
     viewModel.onAppear()
     await waitUntil { viewModel.viewState.lifecycle == .active }
@@ -309,6 +310,7 @@ final class TestTransactionTabViewModel: EudiTest {
     // When
     viewModel.applyFilters()
     viewModel.onFiltersDismissed()
+    await waitUntil { loads.entries.count == 2 }
     try? await Task.sleep(seconds: 0.2)
 
     // Then
@@ -319,7 +321,7 @@ final class TestTransactionTabViewModel: EudiTest {
     viewModel.showFilters()
     viewModel.isFilterModalShowing = false
     viewModel.onFiltersDismissed()
-    try? await Task.sleep(seconds: 0.2)
+    await waitUntil { loads.entries.count == 3 }
 
     // Then
     verify(interactor, times(3)).fetchTransactions()
@@ -480,6 +482,15 @@ private extension TestTransactionTabViewModel {
     Date(timeIntervalSince1970: TimeInterval(day * 24 * 60 * 60))
   }
 
+  /// Applying the filters is the last thing a load asks for.
+  func recordLoads() -> RecordingCallLog {
+    let loads = RecordingCallLog()
+    stub(interactor) { mock in
+      when(mock.applyFilters()).then { loads.record("applyFilters") }
+    }
+    return loads
+  }
+
   func stubHistory() {
     stub(interactor) { mock in
       when(mock.fetchTransactions()).thenReturn(
@@ -528,10 +539,6 @@ private actor StubTransactionTabInteractor: TransactionTabInteractor {
   }
 
   func initializeFilters(filterableList: FilterableList, minStartDate: Date, maxEndDate: Date) async {
-    shownHistories.append(minStartDate)
-  }
-
-  func updateLists(filterableList: FilterableList, minStartDate: Date, maxEndDate: Date) async {
     shownHistories.append(minStartDate)
   }
 

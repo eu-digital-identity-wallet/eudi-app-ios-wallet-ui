@@ -129,20 +129,11 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
         switch state {
         case .success(let transactions, let minStartDate, let maxEndDate):
 
-          if viewState.lifecycle != .active {
-            await interactor.initializeFilters(
-              filterableList: transactions,
-              minStartDate: minStartDate,
-              maxEndDate: maxEndDate
-            )
-          } else {
-            await interactor.updateLists(
-              filterableList: transactions,
-              minStartDate: minStartDate,
-              maxEndDate: maxEndDate
-            )
-          }
-
+          await interactor.initializeFilters(
+            filterableList: transactions,
+            minStartDate: minStartDate,
+            maxEndDate: maxEndDate
+          )
           await interactor.applyFilters()
 
           guard !Task.isCancelled else { return }
