@@ -94,7 +94,7 @@ private struct GenericSuccessViewContainer: View {
             title: button.title,
             onAction: onButtonClicked(button)
           )
-          .ignoreChilrenAccessibility(
+          .combineChilrenAccessibility(
             locator: GenericSuccessLocators.successPrimaryButton
           )
         }

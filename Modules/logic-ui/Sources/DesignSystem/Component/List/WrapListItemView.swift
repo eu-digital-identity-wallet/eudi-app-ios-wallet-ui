@@ -191,6 +191,7 @@ public struct WrapListItemView: View {
             .resizable().scaledToFit()
             .frame(width: 16, height: 16)
             .foregroundColor(color)
+            .accessibilityHidden(locator != nil)
         case .checkbox(let enabled, let isChecked, _):
           WrapCheckboxView(checkboxData: checkboxData(isEnabled: enabled, isChecked: isChecked))
             .accessibilityHidden(true)
@@ -201,7 +202,6 @@ public struct WrapListItemView: View {
     }
     .ifLet(locator) { view, locator in
       view
-        .accessibilityElement()
         .combineChilrenAccessibility(
           locator: locator
         )
