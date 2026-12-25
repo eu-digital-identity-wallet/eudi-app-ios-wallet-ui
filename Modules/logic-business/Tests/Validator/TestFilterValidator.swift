@@ -93,6 +93,34 @@ final class TestFilterValidator: EudiTest {
     XCTAssertEqual(selection, ["2"])
   }
 
+  /// 1. The user unticks a filter in the sheet.
+  /// 2. The list is read again, and a filter is new.
+  /// 3. The user applies the choice.
+  ///
+  /// Expected result: the new filter is ticked, so its items aren't hidden, and the choice of the user stays.
+  func testInitializeValidator_WhenAFilterAppearsWhileTheUserChooses_ThenItIsAppliedWithTheChoice() async {
+    // Given
+    let filters = filtersWithMultipleSelectionSize3
+    let groupId = filters.filterGroups[0].id
+    let known = filters.filterGroups[0].filters
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
+    await filterValidator.updateFilter(filterGroupId: groupId, filterId: known[0].id)
+
+    // When
+    await filterValidator.initializeValidator(
+      filters: filtersWithMultipleSelectionSize4,
+      filterableList: filterableList
+    )
+    await filterValidator.applyFilters(sortOrder: .ascending)
+
+    // Then
+    let applied = await newestAppliedFilters(in: &stream)
+    XCTAssertEqual(applied?.count, known.count + 1)
+    XCTAssertEqual(applied?.first?.selected, !known[0].selected)
+    XCTAssertEqual(applied?.last?.selected, true)
+  }
+
   func testInitializeValidator_WhenCalledTwiceWithDifferentFilters_ThenEmitsMergedFilterUpdate() async {
     // Given
     let initialFilters = filtersWithMultipleSelectionSize3
