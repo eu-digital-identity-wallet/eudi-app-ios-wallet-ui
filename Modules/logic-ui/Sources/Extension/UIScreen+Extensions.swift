@@ -20,8 +20,4 @@ public extension UIScreen {
   var zoomFactor: CGFloat {
     nativeScale / scale
   }
-
-  func isZoomedMode() -> Bool {
-    nativeBounds.size != bounds.size
-  }
 }

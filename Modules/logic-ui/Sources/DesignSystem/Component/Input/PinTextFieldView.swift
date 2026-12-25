@@ -41,10 +41,6 @@ public struct PinTextFieldView: View {
 
   let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
-  private var activeIndex: Int {
-    return currentIndex - 1
-  }
-
   private var computeDotsSize: (width: CGFloat, height: CGFloat) {
     guard shouldUseFullScreen else {
       return (
