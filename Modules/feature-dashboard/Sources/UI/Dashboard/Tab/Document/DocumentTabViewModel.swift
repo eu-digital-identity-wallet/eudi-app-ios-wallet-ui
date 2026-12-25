@@ -68,6 +68,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   @ObservationIgnored
   private var filtersTask: Task<Void, Never>?
   @ObservationIgnored
+  private var fetchTask: Task<Void, Never>?
+  @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
   @ObservationIgnored
   private var didApplyFilters = false
@@ -112,16 +114,22 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
   func onDisappear() {
     isOnScreen = false
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabNotActivePaused).copy(error: nil) }
   }
 
+  /// Every call reads the list again. A load that is still running is stopped, so that its older list doesn't
+  /// replace the newer one.
   func fetch() {
     guard !isFilterModalShowing else { return }
-    Task {
+    stopFetching()
+    fetchTask = Task {
 
       let state = await interactor.fetchDocuments(
         shouldRefreshCounters: viewState.lifecycle != .active
       )
+
+      guard !Task.isCancelled else { return }
 
       switch state {
       case .success(let documents):
@@ -133,6 +141,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
         }
 
         await interactor.applyFilters()
+
+        guard !Task.isCancelled else { return }
 
         setState {
           $0.copy(
@@ -148,7 +158,14 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
           )
         }
       }
+
+      fetchTask = nil
     }
+  }
+
+  private func stopFetching() {
+    fetchTask?.cancel()
+    fetchTask = nil
   }
 
   func resetFilters() {
@@ -179,6 +196,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   private func onbackground() {
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabActivePaused) }
   }
 
@@ -277,8 +295,9 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     }
   }
 
+  /// The running load may have read the list before the change, so it starts again too.
   func handleRefreshotification() {
-    if viewState.lifecycle == .active {
+    if viewState.lifecycle == .active || fetchTask != nil {
       fetch()
     }
   }

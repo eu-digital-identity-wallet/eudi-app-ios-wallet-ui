@@ -65,6 +65,177 @@ final class TestDocumentTabViewModel: EudiTest {
     verify(interactor, never()).fetchDocuments(shouldRefreshCounters: any())
   }
 
+  /// 1. A load of the list starts.
+  /// 2. A second one starts, and ends before the first.
+  ///
+  /// Expected result: the older list doesn't replace the newer one.
+  @MainActor
+  func testFetch_WhenAnOlderLoadEndsLast_ThenOnlyTheNewerListIsShown() async {
+    // Given
+    let older = HeldCall()
+    let newer = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(older, list("a")), (newer, list("b"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.fetch()
+    await older.waitUntilReached()
+    viewModel.fetch()
+    await newer.waitUntilReached()
+
+    // When
+    await newer.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    await older.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    let shownLists = await heldInteractor.shownLists
+    XCTAssertEqual(shownLists, [list("b")])
+  }
+
+  /// The running load may have read the list before the change that the refresh reports.
+  @MainActor
+  func testRefresh_WhenTheFirstLoadIsRunning_ThenTheListIsReadAgain() async {
+    // Given
+    let first = HeldCall()
+    let second = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(first, list("a")), (second, list("b"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await first.waitUntilReached()
+
+    // When
+    viewModel.handleRefreshotification()
+    await first.end()
+    await second.waitUntilReached()
+    await second.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    let shownLists = await heldInteractor.shownLists
+    XCTAssertEqual(shownLists, [list("b")])
+  }
+
+  @MainActor
+  func testRefresh_WhenTheTabIsHidden_ThenTheListIsNotRead() async {
+    // Given
+    let viewModel = makeShownViewModel()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDisappear()
+
+    // When
+    viewModel.handleRefreshotification()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
+  }
+
+  @MainActor
+  func testRefresh_WhenTheListIsShown_ThenItIsReadAgain() async {
+    // Given
+    let viewModel = makeShownViewModel()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // When
+    viewModel.handleRefreshotification()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
+    verify(interactor, times(1)).updateLists(filterableList: any())
+  }
+
+  @MainActor
+  func testSetPhase_WhenTheAppReturnsFromTheBackground_ThenTheListIsReadAgain() async {
+    // Given
+    let viewModel = makeShownViewModel()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // When
+    viewModel.setPhase(with: .background)
+    viewModel.handleRefreshotification()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabActivePaused)
+    verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .active)
+    verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
+  }
+
+  /// The list was read, but the filters aren't applied to it yet.
+  @MainActor
+  func testOnDisappear_WhenTheFiltersAreBeingApplied_ThenTheTabStaysPaused() async {
+    // Given
+    let filtering = HeldCall()
+    let viewModel = makeViewModel(interactor: StubDocumentTabInteractor(filtering: filtering))
+    viewModel.onAppear()
+    await filtering.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await filtering.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  /// The tab counts as active only once it is back on screen, so its filters are set up again then.
+  @MainActor
+  func testOnDisappear_WhenALoadIsRunning_ThenItsListIsNotShownAndTheTabStaysPaused() async {
+    // Given
+    let load = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(load, list("a"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await load.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await load.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    let shownLists = await heldInteractor.shownLists
+    XCTAssertEqual(shownLists, [])
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  @MainActor
+  func testShowFilters_WhenALoadIsRunning_ThenItsListWaitsUntilTheyClose() async {
+    // Given
+    let load = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(load, list("a"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.fetch()
+    await load.waitUntilReached()
+
+    // When
+    viewModel.showFilters()
+    await load.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    let listsWhileOpen = await heldInteractor.shownLists
+    XCTAssertEqual(listsWhileOpen, [])
+
+    // When
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    let listsAfterwards = await heldInteractor.shownLists
+    XCTAssertEqual(listsAfterwards.count, 1)
+  }
+
   @MainActor
   func testOnFiltersDismissed_WhenClosedWithoutApplying_ThenReloadsTheListOnce() async {
     // Given
@@ -382,8 +553,24 @@ final class TestDocumentTabViewModel: EudiTest {
 private extension TestDocumentTabViewModel {
 
   @MainActor
-  func makeViewModel() -> DocumentTabViewModel<MockRouterHost> {
-    DocumentTabViewModel(router: MockRouterHost(), interactor: interactor, onUpdateToolbar: { _, _ in })
+  func makeViewModel(interactor: DocumentTabInteractor? = nil) -> DocumentTabViewModel<MockRouterHost> {
+    DocumentTabViewModel(
+      router: MockRouterHost(),
+      interactor: interactor ?? self.interactor,
+      onUpdateToolbar: { _, _ in }
+    )
+  }
+
+  /// A list whose only document has the given name.
+  func list(_ name: String) -> FilterableList {
+    FilterableList(
+      items: [
+        FilterableItem(
+          payload: document(name),
+          attributes: DocumentFilterableAttributes(sortingKey: name, searchTags: [], issuerId: "", issuerName: "")
+        )
+      ]
+    )
   }
 
   /// A view model whose tab is on screen, as issued documents are pointed out only then.
@@ -422,4 +609,58 @@ private extension TestDocumentTabViewModel {
       try? await Task.sleep(seconds: 0.02)
     }
   }
+}
+
+/// Holds its loads, in their order, and its filtering. Records the lists that reach the filters.
+private actor StubDocumentTabInteractor: DocumentTabInteractor {
+
+  private(set) var shownLists: [FilterableList] = []
+
+  private let filtering: HeldCall?
+  private var loads: [(call: HeldCall, list: FilterableList)]
+
+  init(loads: [(call: HeldCall, list: FilterableList)] = [], filtering: HeldCall? = nil) {
+    self.filtering = filtering
+    self.loads = loads
+  }
+
+  func fetchDocuments(shouldRefreshCounters: Bool) async -> DocumentsPartialState {
+    guard !loads.isEmpty else { return .success(FilterableList(items: [])) }
+    let load = loads.removeFirst()
+    await load.call.hold()
+    return .success(load.list)
+  }
+
+  func deleteDeferredDocument(with id: String) async -> DeleteDeferredPartialState {
+    .success
+  }
+
+  func initializeFilters(filterableList: FilterableList) async {
+    shownLists.append(filterableList)
+  }
+
+  func updateLists(filterableList: FilterableList) async {
+    shownLists.append(filterableList)
+  }
+
+  func onFilterChangeState() async -> AsyncStream<DocumentFiltersPartialState> {
+    AsyncStream { _ in }
+  }
+
+  func markIssuedDocumentsSeen(_ ids: Set<String>) async -> Set<String> {
+    []
+  }
+
+  func addDynamicFilters(documents: FilterableList, filters: Filters) async -> Filters {
+    filters
+  }
+
+  func applyFilters() async {
+    await filtering?.hold()
+  }
+
+  func resetFilters() async {}
+  func revertFilters() async {}
+  func applySearch(query: String) async {}
+  func updateFilters(sectionID: String, filterID: String) async {}
 }
