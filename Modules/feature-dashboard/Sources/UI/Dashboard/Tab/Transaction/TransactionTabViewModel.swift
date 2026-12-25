@@ -58,6 +58,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   @ObservationIgnored
   private var filtersTask: Task<Void, Never>?
+  @ObservationIgnored
+  private var fetchTask: Task<Void, Never>?
   /// Between `onAppear()` and `onDisappear()`. A hidden tab leaves the toolbar, which the tabs share, to the one on
   /// screen.
   @ObservationIgnored
@@ -103,14 +105,20 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   func onDisappear() {
     isOnScreen = false
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabNotActivePaused) }
   }
 
+  /// Every call reads the history again. A load that is still running is stopped, so that its older list doesn't
+  /// replace the newer one.
   func fetch() {
-    Task {
+    stopFetching()
+    fetchTask = Task {
 
       do {
         let state = try await interactor.fetchTransactions()
+
+        guard !Task.isCancelled else { return }
 
         switch state {
         case .success(let transactions, let minStartDate, let maxEndDate):
@@ -130,6 +138,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
           }
 
           await interactor.applyFilters()
+
+          guard !Task.isCancelled else { return }
 
           setState {
             $0.copy(
@@ -153,9 +163,17 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
           showError(error)
         }
       } catch {
+        guard !Task.isCancelled else { return }
         showError(error)
       }
+
+      fetchTask = nil
     }
+  }
+
+  private func stopFetching() {
+    fetchTask?.cancel()
+    fetchTask = nil
   }
 
   /// The headings depend on the day, which changes at midnight or when the user sets another time or time zone.
@@ -226,6 +244,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   private func onbackground() {
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabActivePaused) }
   }
 

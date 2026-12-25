@@ -133,6 +133,117 @@ final class TestTransactionTabViewModel: EudiTest {
     verify(interactor, times(1)).fetchTransactions()
   }
 
+  /// 1. A load of the history starts.
+  /// 2. A second one starts, and ends before the first.
+  ///
+  /// Expected result: the history of the second load stays on screen.
+  @MainActor
+  func testFetch_WhenAnOlderLoadEndsLast_ThenOnlyTheNewerHistoryIsShown() async {
+    // Given
+    let older = HeldCall()
+    let newer = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(loads: [(older, date(day: 1)), (newer, date(day: 2))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.fetch()
+    await older.waitUntilReached()
+    viewModel.fetch()
+    await newer.waitUntilReached()
+
+    // When
+    await newer.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    await older.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    let shownHistories = await heldInteractor.shownHistories
+    XCTAssertEqual(shownHistories, [date(day: 2)])
+    XCTAssertEqual(viewModel.viewState.minStartDate, date(day: 2))
+  }
+
+  /// The tab counts as active only once it is back on screen, so its filters are set up again then.
+  @MainActor
+  func testOnDisappear_WhenALoadIsRunning_ThenItsHistoryIsNotShownAndTheTabStaysPaused() async {
+    // Given
+    let load = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(loads: [(load, date(day: 1))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await load.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await load.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    let shownHistories = await heldInteractor.shownHistories
+    XCTAssertEqual(shownHistories, [])
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+    XCTAssertNil(viewModel.viewState.error)
+  }
+
+  /// The history was read, but the filters aren't applied to it yet.
+  @MainActor
+  func testOnDisappear_WhenTheFiltersAreBeingApplied_ThenTheTabStaysPaused() async {
+    // Given
+    let filtering = HeldCall()
+    let viewModel = makeViewModel(interactor: StubTransactionTabInteractor(filtering: filtering))
+    viewModel.onAppear()
+    await filtering.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await filtering.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  /// A stopped load may end in an error of its own, which is not one the user has to know about.
+  @MainActor
+  func testOnDisappear_WhenTheStoppedLoadFails_ThenNoErrorIsShown() async {
+    // Given
+    let load = HeldCall()
+    let failingInteractor = StubTransactionTabInteractor(loads: [(load, date(day: 1))], loadFails: true)
+    let viewModel = makeViewModel(interactor: failingInteractor)
+    viewModel.onAppear()
+    await load.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await load.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+  }
+
+  @MainActor
+  func testSetPhase_WhenTheAppReturnsFromTheBackground_ThenTheHistoryIsReadAgain() async {
+    // Given
+    stubHistory()
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // When
+    viewModel.setPhase(with: .background)
+    viewModel.handleDayChange()
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabActivePaused)
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .active)
+    verify(interactor, times(2)).fetchTransactions()
+  }
+
   @MainActor
   func testHandleDayChange_WhenTheHistoryIsShown_ThenItIsReadAgainAndTheFiltersStay() async {
     // Given
@@ -284,6 +395,10 @@ private extension TestTransactionTabViewModel {
     )
   }
 
+  func date(day: Int) -> Date {
+    Date(timeIntervalSince1970: TimeInterval(day * 24 * 60 * 60))
+  }
+
   func stubHistory() {
     stub(interactor) { mock in
       when(mock.fetchTransactions()).thenReturn(
@@ -298,4 +413,58 @@ private extension TestTransactionTabViewModel {
       try? await Task.sleep(seconds: 0.02)
     }
   }
+}
+
+/// Holds its loads, in their order, and its filtering. Records the histories that reach the filters, each by the date
+/// of its first entry.
+private actor StubTransactionTabInteractor: TransactionTabInteractor {
+
+  private(set) var shownHistories: [Date] = []
+
+  private let filtering: HeldCall?
+  private let loadFails: Bool
+  private var loads: [(call: HeldCall, startDate: Date)]
+
+  init(
+    loads: [(call: HeldCall, startDate: Date)] = [],
+    filtering: HeldCall? = nil,
+    loadFails: Bool = false
+  ) {
+    self.loads = loads
+    self.filtering = filtering
+    self.loadFails = loadFails
+  }
+
+  func fetchTransactions() async throws -> TransactionsPartialState {
+    var startDate = Date()
+    if !loads.isEmpty {
+      let load = loads.removeFirst()
+      await load.call.hold()
+      startDate = load.startDate
+    }
+    if loadFails { throw WalletCoreError.unableToFetchTransactionLog }
+    return .success(filterableList: FilterableList(items: []), minStartDate: startDate, maxEndDate: startDate)
+  }
+
+  func initializeFilters(filterableList: FilterableList, minStartDate: Date, maxEndDate: Date) async {
+    shownHistories.append(minStartDate)
+  }
+
+  func updateLists(filterableList: FilterableList, minStartDate: Date, maxEndDate: Date) async {
+    shownHistories.append(minStartDate)
+  }
+
+  func applyFilters() async {
+    await filtering?.hold()
+  }
+
+  func onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState> {
+    AsyncStream { $0.finish() }
+  }
+
+  func resetFilters() async {}
+  func revertFilters() async {}
+  func updateFilters(sectionID: String, filterID: String) async {}
+  func updateDateFilters(sectionID: String, filterID: String, startDate: Date, endDate: Date) async {}
+  func applySearch(query: String) async {}
 }
