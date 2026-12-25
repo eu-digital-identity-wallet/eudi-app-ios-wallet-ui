@@ -36,8 +36,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: key)
     case .custom(let literal):
       literal
-    case .space:
-      " "
     case .search:
       bundle.localizedString(forKey: "search")
     case .genericErrorTitle:
@@ -208,14 +206,10 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "request_data_share_biometry_caption")
     case .addDocumentTitle:
       bundle.localizedString(forKey: "add_document_title")
-    case .addDocumentRequest:
-      bundle.localizedString(forKey: "add_document_request")
     case .addDocumentSubtitle:
       bundle.localizedString(forKey: "add_document_subtitle")
     case .proximityConnectivityCaption:
       bundle.localizedString(forKey: "proxmity_connectivity_caption")
-    case .unavailableField:
-      bundle.localizedString(forKey: "unavailable_field")
     case .changeQuickPinOption:
       bundle.localizedString(forKey: "change_quick_pin_option")
     case .quickPinSetTitle:
@@ -224,10 +218,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "quick_pin_set_step_one_caption")
     case .quickPinSetCaptionTwo:
       bundle.localizedString(forKey: "quick_pin_set_step_two_caption")
-    case .quickPinNextButton:
-      bundle.localizedString(forKey: "quick_pin_next_button")
-    case .quickPinConfirmButton:
-      bundle.localizedString(forKey: "quick_pin_confirm_button")
     case .quickPinSetSuccess:
       bundle.localizedString(forKey: "quick_pin_set_success")
     case .loginTitle:
@@ -302,10 +292,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "error_unable_fetch_documents")
     case .errorUnableFetchDocument:
       bundle.localizedString(forKey: "error_unable_fetch_document")
-    case .scannerQrTitle:
-      bundle.localizedString(forKey: "scanner_qr_title")
-    case .scannerQrCaption:
-      bundle.localizedString(forKey: "scanner_qr_caption")
     case .cameraError:
       bundle.localizedString(forKey: "camera_error")
     case .cameraUnavailableError:
@@ -394,8 +380,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "trusted_relying_party")
     case .trustedRelyingPartyDescription:
       bundle.localizedString(forKey: "trusted_relying_party_description")
-    case .issuerWantWalletAddition:
-      bundle.localizedString(forKey: "issuer_want_wallet_addition")
     case .filterByIssuer:
       bundle.localizedString(forKey: "filter_by_issuer")
     case .alertAccessOnlineServices:
@@ -414,8 +398,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "online")
     case .savedToFavorites:
       bundle.localizedString(forKey: "saved_to_favorites")
-    case .succesfullyAddedFollowingToWallet:
-      bundle.localizedString(forKey: "succesfully_added_following_to_wallet")
     case .removedFromFavorites:
       bundle.localizedString(forKey: "removed_from_favorites")
     case .savedToFavoritesMessage:
@@ -466,8 +448,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "apply_button")
     case .reset:
       bundle.localizedString(forKey: "reset")
-    case .all:
-      bundle.localizedString(forKey: "all")
     case .descending:
       bundle.localizedString(forKey: "descending")
     case .ascending:
@@ -484,8 +464,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "default")
     case .valid:
       bundle.localizedString(forKey: "valid")
-    case .revoke:
-      bundle.localizedString(forKey: "revoke")
     case .expired:
       bundle.localizedString(forKey: "expired")
     case .dateIssued:
@@ -500,8 +478,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "beyond_thirty_days")
     case .beforeToday:
       bundle.localizedString(forKey: "before_today")
-    case .issuanceRequest:
-      bundle.localizedString(forKey: "issuance_request")
     case .issuanceRequestTitle:
       bundle.localizedString(forKey: "issuance_request_title")
     case .myEuWallet:
@@ -574,8 +550,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "reset_dates")
     case .relyingParty:
       bundle.localizedString(forKey: "relying_party")
-    case .signedDocuments:
-      bundle.localizedString(forKey: "signed_documents")
     case .transactionInformation:
       bundle.localizedString(forKey: "transaction_information")
     case .transactionDetailsDataSigned:
@@ -586,8 +560,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "transaction_details_data_shared")
     case .transactionDetailsScreenCardDateLabel:
       bundle.localizedString(forKey: "transaction_details_screen_card_date_label")
-    case .transactionDetailsCompleted:
-      bundle.localizedString(forKey: "transaction_details_completed")
     case .or:
       bundle.localizedString(forKey: "or")
     case .today:
@@ -646,12 +618,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "settings_menu")
     case .documentDetailsDocumentCredentialsText(let args):
       bundle.localizedStringWithArguments(forKey: "document_details_document_credentials_text", arguments: args)
-    case .documentDetailsDocumentCredentialsExpandedTextSubtitle:
-      bundle.localizedString(forKey: "document_details_document_credentials_expanded_text_subtitle")
     case .documentsListCredentialsUsageText(let args):
       bundle.localizedStringWithArguments(forKey: "documents_list_credentials_usage_text", arguments: args)
-    case .expandableDocumentCredentialsIssueButton:
-      bundle.localizedString(forKey: "expandable_document_credentials_issue_button")
     case .issuanceAddDocumentNoOptions:
       bundle.localizedString(forKey: "issuance_add_document_no_options")
     case .unknown:
@@ -792,12 +760,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "transaction_details_delete_error")
     case .transactionDetailsDataRequested:
       bundle.localizedString(forKey: "transaction_details_data_requested")
-    case .transactionDetailsIssuanceSection:
-      bundle.localizedString(forKey: "transaction_details_issuance_section")
     case .transactionDetailsCredentialsSection:
       bundle.localizedString(forKey: "transaction_details_credentials_section")
-    case .transactionDetailsTechnicalSection:
-      bundle.localizedString(forKey: "transaction_details_technical_section")
     case .transactionDetailsDataDeletionSection:
       bundle.localizedString(forKey: "transaction_details_data_deletion_section")
     case .transactionDetailsNoDataRequested:
@@ -810,20 +774,12 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "transaction_details_no_information")
     case .transactionDetailsUnknownClaim:
       bundle.localizedString(forKey: "transaction_details_unknown_claim")
-    case .transactionDetailsIdentifierLabel:
-      bundle.localizedString(forKey: "transaction_details_identifier_label")
-    case .transactionDetailsIdentifierSchemeLabel:
-      bundle.localizedString(forKey: "transaction_details_identifier_scheme_label")
     case .transactionDetailsContactLabel:
       bundle.localizedString(forKey: "transaction_details_contact_label")
     case .transactionDetailsPurposeLabel:
       bundle.localizedString(forKey: "transaction_details_purpose_label")
-    case .transactionDetailsRegistrarLabel:
-      bundle.localizedString(forKey: "transaction_details_registrar_label")
     case .transactionDetailsPrivacyPolicyLabel:
       bundle.localizedString(forKey: "transaction_details_privacy_policy_label")
-    case .transactionDetailsIssuerTypeLabel:
-      bundle.localizedString(forKey: "transaction_details_issuer_type_label")
     case .transactionDetailsIssuedCountLabel:
       bundle.localizedString(forKey: "transaction_details_issued_count_label")
     case .transactionDetailsRequestedCountLabel:
@@ -836,18 +792,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "transaction_details_requested_by_you")
     case .transactionDetailsRenewedByWallet:
       bundle.localizedString(forKey: "transaction_details_renewed_by_wallet")
-    case .transactionDetailsCertificateLabel:
-      bundle.localizedString(forKey: "transaction_details_certificate_label")
     case .transactionDetailsFilenameLabel:
       bundle.localizedString(forKey: "transaction_details_filename_label")
-    case .transactionDetailsFilesizeLabel:
-      bundle.localizedString(forKey: "transaction_details_filesize_label")
-    case .transactionDetailsDigestLabel:
-      bundle.localizedString(forKey: "transaction_details_digest_label")
-    case .transactionDetailsIssuedCount(let args):
-      bundle.localizedStringWithArguments(forKey: "transaction_details_issued_count", arguments: args)
-    case .transactionDetailsBytes(let args):
-      bundle.localizedStringWithArguments(forKey: "transaction_details_bytes", arguments: args)
     case .transactionDetailsActionUnavailable:
       bundle.localizedString(forKey: "transaction_details_action_unavailable")
     case .transactionDetailsActionOpenFailed:
@@ -868,14 +814,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "hide_details")
     case .transactionDetailsRelyingPartyLabel:
       bundle.localizedString(forKey: "transaction_details_relying_party_label")
-    case .transactionDetailsIssuerLabel:
-      bundle.localizedString(forKey: "transaction_details_issuer_label")
-    case .transactionDetailsSigningServiceLabel:
-      bundle.localizedString(forKey: "transaction_details_signing_service_label")
-    case .transactionDetailsAuthorityLabel:
-      bundle.localizedString(forKey: "transaction_details_authority_label")
-    case .transactionDetailsIntermediaryLabel:
-      bundle.localizedString(forKey: "transaction_details_intermediary_label")
     case .transactionDetailsIntermediaryNameLabel:
       bundle.localizedString(forKey: "transaction_details_intermediary_name_label")
     case .transactionDetailsIntermediaryContactLabel:

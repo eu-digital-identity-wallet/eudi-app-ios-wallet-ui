@@ -18,7 +18,6 @@ import SwiftUI
 public enum LocalizableStringKey: Equatable, Sendable {
   case dynamic(key: String)
   case custom(String)
-  case space
   case search
   case genericErrorTitle
   case genericErrorDesc
@@ -112,9 +111,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case requestDataShareBiometryCaption
   case addDocumentTitle
   case addDocumentSubtitle
-  case addDocumentRequest
   case proximityConnectivityCaption
-  case unavailableField
   case changeQuickPinOption
   case quickPinSetTitle
   case quickPinEnterPin
@@ -122,8 +119,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case quickPinConfirmPin
   case quickPinSetCaptionOne
   case quickPinSetCaptionTwo
-  case quickPinNextButton
-  case quickPinConfirmButton
   case quickPinSetSuccess
   case quickPinSetNoActivationSuccess
   case loginTitle
@@ -144,7 +139,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case quickPinUpdateCancellationCaption
   case quickPinUpdateCancellationContinue
   case successTitlePunctuated
-  case issuerWantWalletAddition
   case unknownVerifier
   case unknownIssuer
   case genericIssuer
@@ -172,8 +166,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case scannerQrTitlePresentation
   case scannerQrCaptionIssuing
   case scannerQrCaptionPresentation
-  case scannerQrTitle
-  case scannerQrCaption
   case cameraError
   case cameraUnavailableError
   case missingPid
@@ -214,7 +206,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case dataSharingTitle
   case close
   case reset
-  case all
   case descending
   case ascending
   case trustedRelyingParty
@@ -227,7 +218,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case inPerson
   case online
   case savedToFavorites
-  case succesfullyAddedFollowingToWallet
   case removedFromFavorites
   case savedToFavoritesMessage
   case removedFromFavoritesMessages
@@ -244,7 +234,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case deleteDocumentConfirmDialog
   case defaultLabel
   case valid
-  case revoke
   case expired
   case dateIssued
   case expiryDate
@@ -252,7 +241,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case nextThirtyDays
   case beyondThiryDays
   case beforeToday
-  case issuanceRequest
   case issuanceRequestTitle
   case myEuWallet
   case categoryGovernment
@@ -289,13 +277,11 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case endDate
   case resetDates
   case relyingParty
-  case signedDocuments
   case transactionInformation
   case transactionDetailsDataShare
   case transactionDetailsDataSigned
   case transactionDetailsSigningRequest
   case transactionDetailsScreenCardDateLabel
-  case transactionDetailsCompleted
   case or
   case today
   case thisWeek
@@ -325,9 +311,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case transactionDetailsReportTransactionButton
   case settings
   case documentDetailsDocumentCredentialsText([String])
-  case documentDetailsDocumentCredentialsExpandedTextSubtitle
   case documentsListCredentialsUsageText([String])
-  case expandableDocumentCredentialsIssueButton
   case issuanceAddDocumentNoOptions
   case unknown
   case pidCombined
@@ -396,34 +380,23 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case transactionDetailsDeleteMessage
   case transactionDetailsDeleteError
   case transactionDetailsDataRequested
-  case transactionDetailsIssuanceSection
   case transactionDetailsCredentialsSection
-  case transactionDetailsTechnicalSection
   case transactionDetailsDataDeletionSection
   case transactionDetailsNoDataRequested
   case transactionDetailsNoDataShared
   case transactionDetailsNoClaims
   case transactionDetailsNoInformation
   case transactionDetailsUnknownClaim
-  case transactionDetailsIdentifierLabel
-  case transactionDetailsIdentifierSchemeLabel
   case transactionDetailsContactLabel
   case transactionDetailsPurposeLabel
-  case transactionDetailsRegistrarLabel
   case transactionDetailsPrivacyPolicyLabel
-  case transactionDetailsIssuerTypeLabel
   case transactionDetailsIssuedCountLabel
   case transactionDetailsRequestedCountLabel
   case transactionDetailsCredentialsIssuedSection
-  case transactionDetailsIssuedCount([String])
   case transactionDetailsTriggerLabel
   case transactionDetailsRequestedByYou
   case transactionDetailsRenewedByWallet
-  case transactionDetailsCertificateLabel
   case transactionDetailsFilenameLabel
-  case transactionDetailsFilesizeLabel
-  case transactionDetailsBytes([String])
-  case transactionDetailsDigestLabel
   case transactionDetailsActionUnavailable
   case transactionDetailsActionOpenFailed
   case transactionDetailsActionError
@@ -434,10 +407,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case transactionDetailsReportEmailIntermediary([String])
   case hideDetails
   case transactionDetailsRelyingPartyLabel
-  case transactionDetailsIssuerLabel
-  case transactionDetailsSigningServiceLabel
-  case transactionDetailsAuthorityLabel
-  case transactionDetailsIntermediaryLabel
   case transactionDetailsIntermediaryNameLabel
   case transactionDetailsIntermediaryContactLabel
   case transactionDetailsSigningIdentifierLabel

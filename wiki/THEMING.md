@@ -415,7 +415,7 @@ in the theme. If you rename the product, search the catalog for `EUDI`/`Wallet` 
 * `login_caption` / `login_caption_quick_pin_only` ("…access the EUDI Wallet…") — login auth prompts,
   shown at app unlock and before a request in the ID Provider extension. The system biometric prompt
   shows `biometry_unlock_reason`, which names no product.
-* `add_document_subtitle`, `add_documents_to_wallet`, `issuer_want_wallet_addition`,
+* `add_document_subtitle`, `add_documents_to_wallet`, `request_credential_offer_title`,
   `request_data_no_document` — issuance/presentation copy.
 
 Keep the launcher label ([App name](#app-name-and-bundle-identity)) and these in-copy names
