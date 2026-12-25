@@ -411,7 +411,7 @@ final class LocalizableManager: LocalizableManagerType {
     case .inPerson:
       bundle.localizedString(forKey: "in_person")
     case .online:
-      bundle.localizedString(forKey: "Online")
+      bundle.localizedString(forKey: "online")
     case .savedToFavorites:
       bundle.localizedString(forKey: "saved_to_favorites")
     case .succesfullyAddedFollowingToWallet:
