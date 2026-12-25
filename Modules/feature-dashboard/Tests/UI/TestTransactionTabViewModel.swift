@@ -275,6 +275,93 @@ final class TestTransactionTabViewModel: EudiTest {
     XCTAssertEqual(shownHistories, [date(day: 2)])
   }
 
+  /// 1. The user leaves the app while another screen covers the tab.
+  /// 2. That screen closes in the background, which brings the tab back on screen.
+  ///
+  /// Expected result: the history is read only when the user returns.
+  @MainActor
+  func testOnAppear_WhenTheAppIsInTheBackground_ThenTheHistoryIsReadOnReturn() async {
+    // Given
+    let heldInteractor = StubTransactionTabInteractor()
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDisappear()
+    viewModel.setPhase(with: .background)
+
+    // When
+    viewModel.onAppear()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters"])
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "fetchTransactions", "applyFilters"]
+    )
+  }
+
+  /// The user leaves the app while another tab is open.
+  @MainActor
+  func testSetPhase_WhenTheTabIsHidden_ThenTheHistoryIsNotReadOnReturn() async {
+    // Given
+    let heldInteractor = StubTransactionTabInteractor()
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDisappear()
+
+    // When
+    viewModel.setPhase(with: .background)
+    viewModel.setPhase(with: .active)
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters"])
+  }
+
+  /// 1. The user returns to the app, which starts a load.
+  /// 2. The user opens Control Center and closes it before the load ends.
+  /// 3. The user does the same once the history is shown.
+  ///
+  /// Expected result: the history is read once after the return.
+  @MainActor
+  func testSetPhase_WhenControlCenterClosesAfterTheReturn_ThenTheHistoryIsNotReadAgain() async {
+    // Given
+    let first = HeldCall()
+    let second = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(loads: [(first, date(day: 1)), (second, date(day: 2))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await first.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.setPhase(with: .background)
+    viewModel.setPhase(with: .active)
+    await second.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .inactive)
+    viewModel.setPhase(with: .active)
+    await second.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.setPhase(with: .inactive)
+    viewModel.setPhase(with: .active)
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "fetchTransactions", "applyFilters"]
+    )
+  }
+
   @MainActor
   func testHandleDayChange_WhenTheLastLoadFailed_ThenTheHistoryIsReadAgain() async {
     // Given
@@ -472,6 +559,99 @@ final class TestTransactionTabViewModel: EudiTest {
     // Then
     XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters", "revertFilters"])
     XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  /// The day changes while Control Center is open. The app is on screen all the time.
+  @MainActor
+  func testHandleDayChange_WhenControlCenterIsOpen_ThenTheHistoryIsReadAgain() async {
+    // Given
+    let heldInteractor = StubTransactionTabInteractor()
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.setPhase(with: .inactive)
+
+    // When
+    viewModel.handleDayChange()
+    await waitUntil { heldInteractor.calls.entries.count == 4 }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "fetchTransactions", "applyFilters"]
+    )
+  }
+
+  /// 1. The user closes the filters without applying the choice.
+  /// 2. The user leaves the app before the choice is dropped.
+  ///
+  /// Expected result: the history is read only when the user returns.
+  @MainActor
+  func testOnFiltersDismissed_WhenTheAppLeavesMeanwhile_ThenTheHistoryIsReadOnReturn() async {
+    // Given
+    let reverting = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(reverting: reverting)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await reverting.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await reverting.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters", "revertFilters"])
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "revertFilters", "fetchTransactions", "applyFilters"]
+    )
+  }
+
+  /// 1. The user applies a choice of filters.
+  /// 2. The user leaves the app before the choice is applied.
+  ///
+  /// Expected result: the history is read only when the user returns.
+  @MainActor
+  func testApplyFilters_WhenTheAppLeavesMeanwhile_ThenTheHistoryIsReadOnReturn() async {
+    // Given
+    let filtering = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(filtering: filtering)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await filtering.waitUntilReached()
+    viewModel.showFilters()
+    viewModel.applyFilters()
+    viewModel.onFiltersDismissed()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await filtering.end()
+    await waitUntil { heldInteractor.calls.entries.count == 3 }
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters", "applyFilters"])
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "applyFilters", "fetchTransactions", "applyFilters"]
+    )
   }
 
   /// 1. The user applies a choice of filters.

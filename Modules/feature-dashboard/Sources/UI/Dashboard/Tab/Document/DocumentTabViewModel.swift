@@ -79,6 +79,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
   @ObservationIgnored
   private var didApplyFilters = false
+  @ObservationIgnored
+  private var isInBackground = false
   /// Between `onAppear()` and `onDisappear()`. A hidden tab points out no issued document, and it leaves the toolbar,
   /// which the tabs share, to the one on screen.
   @ObservationIgnored
@@ -128,8 +130,11 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
   /// Every call reads the list again. A load that is still running is stopped, so that its older list doesn't
   /// replace the newer one.
+  ///
+  /// The list isn't read while the filters are open or the app is in the background. It is read once they close or the
+  /// user returns.
   func fetch() {
-    guard !isFilterModalShowing else { return }
+    guard !isFilterModalShowing, !isInBackground else { return }
     stopFetching()
     fetchTask = Task {
 
@@ -172,8 +177,10 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   /// A load that is still running when the app leaves is stopped and repeated on return, like the one of a shown list.
+  /// One that has started since the return goes on.
   func setPhase(with phase: ScenePhase) {
-    if phase == .active, viewState.lifecycle == .tabActivePaused {
+    isInBackground = phase == .background
+    if phase == .active, isOnScreen, viewState.lifecycle != .active, fetchTask == nil {
       onAppear()
     }
     if phase == .background, viewState.lifecycle == .active || fetchTask != nil {

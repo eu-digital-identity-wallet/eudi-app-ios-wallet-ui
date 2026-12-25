@@ -61,6 +61,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   private var fetchTask: Task<Void, Never>?
   @ObservationIgnored
   private var didApplyFilters = false
+  @ObservationIgnored
+  private var isInBackground = false
   /// Between `onAppear()` and `onDisappear()`. A hidden tab leaves the toolbar, which the tabs share, to the one on
   /// screen.
   @ObservationIgnored
@@ -113,9 +115,9 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   /// replace the newer one.
   ///
   /// A load applies the filters, also those the user has only chosen in the open sheet. It therefore waits until the
-  /// sheet is closed.
+  /// sheet is closed. In the background it waits until the user returns.
   func fetch() {
-    guard !isFilterModalShowing else { return }
+    guard !isFilterModalShowing, !isInBackground else { return }
     stopFetching()
     fetchTask = Task {
 
@@ -229,8 +231,10 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   /// A load that is still running when the app leaves is stopped and repeated on return, like the one of a shown list.
+  /// One that has started since the return goes on.
   func setPhase(with phase: ScenePhase) {
-    if phase == .active, viewState.lifecycle == .tabActivePaused {
+    isInBackground = phase == .background
+    if phase == .active, isOnScreen, viewState.lifecycle != .active, fetchTask == nil {
       onAppear()
     }
     if phase == .background, viewState.lifecycle == .active || fetchTask != nil {

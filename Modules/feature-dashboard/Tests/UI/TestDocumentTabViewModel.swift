@@ -200,6 +200,99 @@ final class TestDocumentTabViewModel: EudiTest {
     XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
   }
 
+  /// A document changes while Control Center is open. The app is on screen all the time.
+  @MainActor
+  func testRefresh_WhenControlCenterIsOpen_ThenTheListIsReadAgain() async {
+    // Given
+    let heldInteractor = StubDocumentTabInteractor()
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.setPhase(with: .inactive)
+
+    // When
+    viewModel.handleRefreshotification()
+    await waitUntil { heldInteractor.calls.entries.count == 4 }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchDocuments", "applyFilters", "fetchDocuments", "applyFilters"]
+    )
+  }
+
+  /// 1. The user closes the filters without applying the choice.
+  /// 2. The user leaves the app before the choice is dropped.
+  ///
+  /// Expected result: the list is read only when the user returns.
+  @MainActor
+  func testOnFiltersDismissed_WhenTheAppLeavesMeanwhile_ThenTheListIsReadOnReturn() async {
+    // Given
+    let reverting = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(reverting: reverting)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await reverting.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await reverting.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "revertFilters"])
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchDocuments", "applyFilters", "revertFilters", "fetchDocuments", "applyFilters"]
+    )
+  }
+
+  /// 1. The user applies a choice of filters.
+  /// 2. The user leaves the app before the choice is applied.
+  ///
+  /// Expected result: the list is read only when the user returns.
+  @MainActor
+  func testApplyFilters_WhenTheAppLeavesMeanwhile_ThenTheListIsReadOnReturn() async {
+    // Given
+    let filtering = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(filtering: filtering)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await filtering.waitUntilReached()
+    viewModel.showFilters()
+    viewModel.applyFilters()
+    viewModel.onFiltersDismissed()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await filtering.end()
+    await waitUntil { heldInteractor.calls.entries.count == 3 }
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "applyFilters"])
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchDocuments", "applyFilters", "applyFilters", "fetchDocuments", "applyFilters"]
+    )
+  }
+
   /// 1. The user applies a choice of filters.
   /// 2. The user opens the filters again before the list was read, which stops the load.
   ///
@@ -289,6 +382,87 @@ final class TestDocumentTabViewModel: EudiTest {
     // Then
     let shownLists = await heldInteractor.shownLists
     XCTAssertEqual(shownLists, [list("b")])
+  }
+
+  /// 1. The user leaves the app while another screen covers the tab.
+  /// 2. That screen closes in the background, which brings the tab back on screen.
+  ///
+  /// Expected result: the list is read only when the user returns.
+  @MainActor
+  func testOnAppear_WhenTheAppIsInTheBackground_ThenTheListIsReadOnReturn() async {
+    // Given
+    let heldInteractor = StubDocumentTabInteractor()
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDisappear()
+    viewModel.setPhase(with: .background)
+
+    // When
+    viewModel.onAppear()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters"])
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "fetchDocuments", "applyFilters"])
+  }
+
+  /// The user leaves the app while another tab is open.
+  @MainActor
+  func testSetPhase_WhenTheTabIsHidden_ThenTheListIsNotReadOnReturn() async {
+    // Given
+    let heldInteractor = StubDocumentTabInteractor()
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDisappear()
+
+    // When
+    viewModel.setPhase(with: .background)
+    viewModel.setPhase(with: .active)
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters"])
+  }
+
+  /// 1. The user returns to the app, which starts a load.
+  /// 2. The user opens Control Center and closes it before the load ends.
+  /// 3. The user does the same once the list is shown.
+  ///
+  /// Expected result: the list is read once after the return.
+  @MainActor
+  func testSetPhase_WhenControlCenterClosesAfterTheReturn_ThenTheListIsNotReadAgain() async {
+    // Given
+    let first = HeldCall()
+    let second = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(first, list("a")), (second, list("b"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await first.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.setPhase(with: .background)
+    viewModel.setPhase(with: .active)
+    await second.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .inactive)
+    viewModel.setPhase(with: .active)
+    await second.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.setPhase(with: .inactive)
+    viewModel.setPhase(with: .active)
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "fetchDocuments", "applyFilters"])
   }
 
   /// The list was read, but the filters aren't applied to it yet.
