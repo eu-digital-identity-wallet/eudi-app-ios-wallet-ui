@@ -192,6 +192,7 @@ private struct DocumentTabViewContainer: View {
 #Preview {
   let state = DocumentTabState(
     isLoading: false,
+    deletingDocumentIds: [],
     documents: [:],
     filterUIModel: [],
     lifecycle: .active,

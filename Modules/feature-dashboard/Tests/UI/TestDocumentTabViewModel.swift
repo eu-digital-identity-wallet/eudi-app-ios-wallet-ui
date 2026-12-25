@@ -448,6 +448,7 @@ final class TestDocumentTabViewModel: EudiTest {
 
     // Then
     XCTAssertFalse(viewModel.viewState.isLoading)
+    XCTAssertEqual(viewModel.viewState.deletingDocumentIds, [])
     XCTAssertEqual(
       viewModel.viewState.error?.description,
       .custom(WalletCoreError.unableFetchDocument.errorMessage)
@@ -460,6 +461,102 @@ final class TestDocumentTabViewModel: EudiTest {
     // Then
     XCTAssertNil(viewModel.viewState.error)
     verify(interactor, times(2)).deleteDeferredDocument(with: "a")
+  }
+
+  /// 1. The user deletes a document, and the deletion takes a moment.
+  /// 2. A refresh of the list ends before it.
+  ///
+  /// Expected result: the list stays marked as loading until the deletion has ended and the list was read again.
+  @MainActor
+  func testDeleteDeferredDocument_WhenARefreshEndsFirst_ThenTheListStaysMarkedAsLoading() async {
+    // Given
+    let deletion = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(deletion: deletion)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await deletion.waitUntilReached()
+
+    // When
+    heldInteractor.filterResults.yield(.filterApplyResult([.Government: [document("a", state: .pending)]], [], true))
+    await waitUntil { !viewModel.viewState.documents.isEmpty }
+
+    // Then
+    XCTAssertFalse(viewModel.viewState.documents.isEmpty)
+    XCTAssertTrue(viewModel.viewState.isLoading)
+
+    // When
+    await deletion.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    heldInteractor.filterResults.yield(.filterApplyResult([:], [], true))
+    await waitUntil { !viewModel.viewState.isLoading }
+
+    // Then
+    XCTAssertFalse(viewModel.viewState.isLoading)
+    XCTAssertEqual(viewModel.viewState.deletingDocumentIds, [])
+  }
+
+  /// The document is gone from the list while its deletion still waits, for example for the registrations.
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheDocumentLeavesTheListFirst_ThenTheListIsNoLongerLoading() async {
+    // Given
+    let deletion = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(deletion: deletion)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await deletion.waitUntilReached()
+
+    // When
+    heldInteractor.filterResults.yield(.filterApplyResult([.Government: [document("b")]], [], true))
+    await waitUntil { !viewModel.viewState.isLoading }
+
+    // Then
+    XCTAssertFalse(viewModel.viewState.isLoading)
+    await deletion.end()
+  }
+
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheListCannotBeReadMeanwhile_ThenItStaysMarkedAsLoading() async {
+    // Given
+    let deletion = HeldCall()
+    let failingInteractor = StubDocumentTabInteractor(deletion: deletion, loadFails: true)
+    let viewModel = makeViewModel(interactor: failingInteractor)
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await deletion.waitUntilReached()
+
+    // When
+    viewModel.fetch()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .active)
+    XCTAssertTrue(viewModel.viewState.isLoading)
+    await deletion.end()
+  }
+
+  @MainActor
+  func testOnDeleteDeferredDocument_WhenItIsBeingDeleted_ThenTheUserIsNotAskedAgain() async {
+    // Given
+    let deletion = HeldCall()
+    let viewModel = makeViewModel(interactor: StubDocumentTabInteractor(deletion: deletion))
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await deletion.waitUntilReached()
+
+    // When
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+
+    // Then
+    XCTAssertFalse(viewModel.isDeleteDeferredModalShowing)
+
+    // When
+    viewModel.onDeleteDeferredDocument(with: document("b", state: .pending))
+
+    // Then
+    XCTAssertTrue(viewModel.isDeleteDeferredModalShowing)
+    await deletion.end()
   }
 
   @MainActor
@@ -611,20 +708,36 @@ private extension TestDocumentTabViewModel {
   }
 }
 
-/// Holds its loads, in their order, and its filtering. Records the lists that reach the filters.
+/// Holds its loads, in their order, its deletion and its filtering. Records the lists that reach the filters.
 private actor StubDocumentTabInteractor: DocumentTabInteractor {
+
+  let filterResults: AsyncStream<DocumentFiltersPartialState>.Continuation
 
   private(set) var shownLists: [FilterableList] = []
 
+  private let filterStates: AsyncStream<DocumentFiltersPartialState>
+  private let deletion: HeldCall?
   private let filtering: HeldCall?
+  private let loadFails: Bool
   private var loads: [(call: HeldCall, list: FilterableList)]
 
-  init(loads: [(call: HeldCall, list: FilterableList)] = [], filtering: HeldCall? = nil) {
+  init(
+    loads: [(call: HeldCall, list: FilterableList)] = [],
+    deletion: HeldCall? = nil,
+    filtering: HeldCall? = nil,
+    loadFails: Bool = false
+  ) {
+    let (stream, continuation) = AsyncStream.makeStream(of: DocumentFiltersPartialState.self)
+    self.filterStates = stream
+    self.filterResults = continuation
+    self.deletion = deletion
     self.filtering = filtering
+    self.loadFails = loadFails
     self.loads = loads
   }
 
   func fetchDocuments(shouldRefreshCounters: Bool) async -> DocumentsPartialState {
+    guard !loadFails else { return .failure(WalletCoreError.unableFetchDocument) }
     guard !loads.isEmpty else { return .success(FilterableList(items: [])) }
     let load = loads.removeFirst()
     await load.call.hold()
@@ -632,7 +745,8 @@ private actor StubDocumentTabInteractor: DocumentTabInteractor {
   }
 
   func deleteDeferredDocument(with id: String) async -> DeleteDeferredPartialState {
-    .success
+    await deletion?.hold()
+    return .success
   }
 
   func initializeFilters(filterableList: FilterableList) async {
@@ -644,7 +758,7 @@ private actor StubDocumentTabInteractor: DocumentTabInteractor {
   }
 
   func onFilterChangeState() async -> AsyncStream<DocumentFiltersPartialState> {
-    AsyncStream { _ in }
+    filterStates
   }
 
   func markIssuedDocumentsSeen(_ ids: Set<String>) async -> Set<String> {

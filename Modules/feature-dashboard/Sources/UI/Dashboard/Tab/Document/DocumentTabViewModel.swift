@@ -22,6 +22,8 @@ import Observation
 @Copyable
 struct DocumentTabState: ViewState {
   let isLoading: Bool
+  /// The documents that are being deleted. The list stays marked as loading while it shows one of them.
+  let deletingDocumentIds: Set<String>
   let documents: [DocumentCategory: [DocumentTabUIModel]]
   let filterUIModel: [FilterUISection]
   let lifecycle: Lifecycle
@@ -32,6 +34,10 @@ struct DocumentTabState: ViewState {
 
   var pendingDocumentTitle: String {
     pendingDeletionDocument?.value.title ?? ""
+  }
+
+  func isDeleting(in documents: [DocumentCategory: [DocumentTabUIModel]]) -> Bool {
+    documents.values.joined().contains { deletingDocumentIds.contains($0.value.id) }
   }
 }
 
@@ -88,6 +94,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
       router: router,
       initialState: .init(
         isLoading: true,
+        deletingDocumentIds: [],
         documents: [:],
         filterUIModel: [],
         lifecycle: .tabNotActivePaused,
@@ -152,7 +159,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
       case .failure:
         setState {
           $0.copy(
-            isLoading: false,
+            isLoading: !$0.deletingDocumentIds.isEmpty,
             documents: [:],
             lifecycle: .active
           )
@@ -209,6 +216,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   func onDeleteDeferredDocument(with document: DocumentTabUIModel) {
+    guard !viewState.deletingDocumentIds.contains(document.value.id) else { return }
     setState { $0.copy(pendingDeletionDocument: document) }
     toggleDeleteDeferredModal()
   }
@@ -231,7 +239,13 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
   private func deleteDeferredDocument(with documentId: String) {
 
-    setState { $0.copy(isLoading: true).copy(error: nil) }
+    setState {
+      $0.copy(
+        isLoading: true,
+        deletingDocumentIds: $0.deletingDocumentIds.union([documentId])
+      )
+      .copy(error: nil)
+    }
 
     Task {
 
@@ -239,6 +253,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
       switch state {
       case .success:
+        setState { $0.copy(deletingDocumentIds: $0.deletingDocumentIds.subtracting([documentId])) }
         fetch()
       case .noDocuments:
         router.popTo(with: .featureStartupModule(.startup))
@@ -253,6 +268,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     setState {
       $0.copy(
         isLoading: false,
+        deletingDocumentIds: $0.deletingDocumentIds.subtracting([documentId]),
         error: .init(
           description: .custom(error.errorMessage),
           cancelAction: onDismiss(),
@@ -328,7 +344,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     case .filterApplyResult(let documents, let filterSections, let hasDefaultFilters):
       setState {
         $0.copy(
-          isLoading: false,
+          isLoading: $0.isDeleting(in: documents),
           documents: documents,
           filterUIModel: filterSections,
           hasDefaultFilters: hasDefaultFilters
