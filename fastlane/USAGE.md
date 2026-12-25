@@ -39,7 +39,7 @@ The lanes build the Xcode project, schemes and configurations described in
 | `ios check_browserstack` | Returns `false` when `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` are both empty. Otherwise it stops unless both are set together with `BROWSERSTACK_CUSTOM_ID` and `BROWSERSTACK_IOS_KEYCHAIN_SUPPORT` (`true` or `false`), and returns `true`. |
 | `ios upload_browserstack` | Runs `check_browserstack` and stops when the upload is not configured, then uploads an IPA to BrowserStack App Automate with the BrowserStack plugin and the `BROWSERSTACK_` variables: the IPA given as `filePath:`, otherwise `APP_IPA_PATH`. Run it on its own to retry an upload that failed in `deploy`, passing the renamed IPA as `filePath:`. |
 | `ios github_release` | Creates a GitHub release from the repository, token, tag and version that `deploy` passes in. |
-| `ios upload_tag` | Sets the URL of the `origin` remote to the given remote and pushes a Git tag to it. The previous URL is not restored. |
+| `ios upload_tag` | Pushes a Git tag to the given remote (`remoteUrl:`). It stops when no remote or no tag is given. The `origin` remote of the clone is not used or changed. |
 | `ios update_build_number` | Updates build numbers in plist and Xcode project values for configured targets. |
 | `ios update_version` | Updates marketing version in the Xcode project for configured targets and configuration. |
 | `ios reset_project` | Restores every tracked `.pbxproj` and `.plist` file from Git (`git checkout`), which puts the build number and version values back to the repository defaults and keeps the project file in the layout it was committed in. Uncommitted edits to those files are discarded; other files are left alone. |
@@ -88,8 +88,8 @@ The `deploy` lane expects:
 | `CONNECT_ITC_TEAM_ID` | App Store Connect | App Store Connect team ID. |
 | `CONNECT_TEAM_NAME` | App Store Connect | Apple Developer team name. |
 | `CONNECT_TEAM_ID` | App Store Connect | Apple Developer team ID. |
-| `PROD_REMOTE_REPO` | Optional tag upload | Remote URL to push tags to a production mirror. `upload_tag` sets `origin` to this URL. |
-| `DEV_REMOTE_REPO` | Optional tag upload | Remote URL to push tags to a development mirror, after the production one. `upload_tag` sets `origin` to this URL. |
+| `PROD_REMOTE_REPO` | Optional tag upload | Remote URL to push tags to a production mirror. |
+| `DEV_REMOTE_REPO` | Optional tag upload | Remote URL to push tags to a development mirror, after the production one. |
 | `GITHUB_RELEASE_REPO` | Optional GitHub release | Repository name for GitHub releases, for example `owner/repo`. |
 | `GITHUB_RELEASE_TOKEN` | Optional GitHub release | Token used by Fastlane to create the release. |
 | `BROWSERSTACK_USERNAME` | Optional BrowserStack upload | BrowserStack user name. `deploy` skips the BrowserStack upload when this and `BROWSERSTACK_ACCESS_KEY` are both empty. When either is set, `deploy` checks before it builds anything that both are set, with `BROWSERSTACK_CUSTOM_ID` and `BROWSERSTACK_IOS_KEYCHAIN_SUPPORT`, and stops if one is missing. |
@@ -193,10 +193,9 @@ credentials are set, it then renames the IPA to the full version name (`prepare_
 it to BrowserStack App Automate; if that upload fails, the lane stops there: the TestFlight build
 stays without a tag (the next run takes the next build number), and the renamed IPA is kept, so
 `upload_browserstack` can retry it. Then it deletes the IPA and
-dSYM files. Only then does it create a Git tag, push it to the configured remotes and, if
-configured, create a GitHub release. To push the tag, `upload_tag` sets the URL of the `origin`
-remote to `PROD_REMOTE_REPO` or `DEV_REMOTE_REPO` and does not restore it, so after a run `origin`
-points at the last of them. Run the lane from a controlled CI environment.
+dSYM files. Only then does it create a Git tag, push it to the configured remotes (`upload_tag`) and, if
+configured, create a GitHub release. The `origin` remote of the clone is not used or changed. Run the lane
+from a controlled CI environment.
 
 BrowserStack re-signs the IPA with its own profile and keeps only the entitlements it lists: keychain
 access groups, and app groups only when the upload asks for them, which this lane does not. The
