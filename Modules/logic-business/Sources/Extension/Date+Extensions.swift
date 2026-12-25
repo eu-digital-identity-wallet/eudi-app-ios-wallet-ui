@@ -82,23 +82,16 @@ public extension Date {
 
 public extension Date {
 
-  static let monthYearFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "MMMM yyyy"
-    formatter.locale = Locale.current.userSelectedLocale
-    return formatter
-  }()
-
-  func isToday() -> Bool {
+  func isToday(now: Date) -> Bool {
     let calendar = Calendar.current
-    let todayStart = calendar.startOfDay(for: Date())
+    let todayStart = calendar.startOfDay(for: now)
     let todayEnd = calendar.date(byAdding: .day, value: 1, to: todayStart)!
     return self >= todayStart && self < todayEnd
   }
 
-  func isThisWeek() -> Bool {
+  func isThisWeek(now: Date) -> Bool {
     let calendar = Calendar.current
-    let startOfWeek = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: Date()))!
+    let startOfWeek = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now))!
     let endOfWeek = calendar.date(byAdding: .day, value: 7, to: startOfWeek)!
     return self >= startOfWeek && self < endOfWeek
   }

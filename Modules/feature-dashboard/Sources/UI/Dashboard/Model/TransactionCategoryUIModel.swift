@@ -17,48 +17,44 @@
 import Foundation
 import logic_resources
 
+/// The heading a transaction stands under in the history.
 public enum TransactionCategory: Hashable, Equatable, Sendable {
 
-  case month(dateTime: String)
+  case today
+  case thisWeek
+  /// A month before this week, with its name and its place among the months. Both are read once, so the heading
+  /// stays the same when the phone changes its time zone.
+  case month(name: String, order: Int)
 
   public var title: LocalizableStringKey {
     switch self {
-    case .month(let dateTime):
-      switch dateTime {
-      case LocalizableStringKey.today.toString:
-        return .today
-      case LocalizableStringKey.thisWeek.toString:
-        return .thisWeek
-      default:
-        return LocalizableStringKey.custom(dateTime)
-      }
+    case .today:
+      return .today
+    case .thisWeek:
+      return .thisWeek
+    case .month(let name, _):
+      return .custom(name)
     }
   }
 
   public var order: Int {
     switch self {
-    case .month(let dateTime):
-      switch dateTime {
-      case LocalizableStringKey.today.toString:
-        return Int.max - 2
-      case LocalizableStringKey.thisWeek.toString:
-        return Int.max - 3
-      default:
-        if let date = Date.monthYearFormatter.date(from: dateTime) {
-          return date.monthYearOrder
-        }
-        return 0
-      }
+    case .today:
+      return Int.max - 2
+    case .thisWeek:
+      return Int.max - 3
+    case .month(_, let order):
+      return order
     }
   }
 
-  public static func category(for date: Date) -> TransactionCategory {
-    if date.isToday() {
-      return .month(dateTime: LocalizableStringKey.today.toString)
-    } else if date.isThisWeek() {
-      return .month(dateTime: LocalizableStringKey.thisWeek.toString)
+  public static func category(for date: Date, now: Date) -> TransactionCategory {
+    if date.isToday(now: now) {
+      return .today
+    } else if date.isThisWeek(now: now) {
+      return .thisWeek
     } else {
-      return .month(dateTime: date.formattedMonthYear())
+      return .month(name: date.formattedMonthYear(), order: date.monthYearOrder)
     }
   }
 }

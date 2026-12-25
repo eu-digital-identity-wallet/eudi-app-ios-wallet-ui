@@ -88,7 +88,7 @@ final class TestTransactionTabViewModel: EudiTest {
 
     // Then
     XCTAssertNil(viewModel.viewState.error)
-    XCTAssertTrue(viewModel.viewState.transactions.isEmpty)
+    XCTAssertTrue(viewModel.viewState.sections.isEmpty)
     XCTAssertEqual(viewModel.viewState.lifecycle, .active)
   }
 
@@ -130,6 +130,75 @@ final class TestTransactionTabViewModel: EudiTest {
     // Then
     XCTAssertNil(viewModel.viewState.error)
     verify(interactor, times(1)).fetchTransactions()
+  }
+
+  @MainActor
+  func testHandleDayChange_WhenTheHistoryIsShown_ThenItIsReadAgainAndTheFiltersStay() async {
+    // Given
+    stubHistory()
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // When
+    viewModel.handleDayChange()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    verify(interactor, times(2)).fetchTransactions()
+    verify(interactor, times(1)).initializeFilters(filterableList: any(), minStartDate: any(), maxEndDate: any())
+    verify(interactor, times(1)).updateLists(filterableList: any(), minStartDate: any(), maxEndDate: any())
+  }
+
+  /// The history is read again anyway when its tab is shown, and an open filter sheet must not change.
+  @MainActor
+  func testHandleDayChange_WhenTheTabIsHiddenOrTheFiltersAreOpen_ThenTheHistoryIsNotRead() async {
+    // Given
+    stubHistory()
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+
+    // When
+    viewModel.handleDayChange()
+    viewModel.isFilterModalShowing = false
+    viewModel.onDisappear()
+    viewModel.handleDayChange()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    verify(interactor, times(1)).fetchTransactions()
+  }
+
+  @MainActor
+  func testOnFiltersChanged_WhenAResultArrives_ThenTheListShowsItsSectionsInTheirOrder() async {
+    // Given
+    let viewModel = makeViewModel()
+    let row = TransactionTabUIModel(
+      id: "1",
+      name: "Verifier",
+      status: .completed,
+      transactionDate: Date(),
+      transactionType: .presentation
+    )
+    let sections = [TransactionCategory.today, .thisWeek, .month(name: "MARCH 2026", order: 1)].map {
+      TransactionSectionUIModel(category: $0, transactions: [row])
+    }
+
+    // When
+    filterResults.yield(.filterApplyResult(sections, [], true))
+    await waitUntil { !viewModel.viewState.sections.isEmpty }
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.sections, sections)
+
+    // When
+    filterResults.yield(.filterApplyResult([], [], false))
+    await waitUntil { viewModel.viewState.sections.isEmpty }
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.sections.isEmpty)
   }
 
   @MainActor
@@ -183,6 +252,14 @@ private extension TestTransactionTabViewModel {
   @MainActor
   func makeViewModel() -> TransactionTabViewModel<MockRouterHost> {
     TransactionTabViewModel(router: MockRouterHost(), interactor: interactor, onUpdateToolbar: { _, _ in })
+  }
+
+  func stubHistory() {
+    stub(interactor) { mock in
+      when(mock.fetchTransactions()).thenReturn(
+        .success(filterableList: FilterableList(items: []), minStartDate: Date(), maxEndDate: Date())
+      )
+    }
   }
 
   @MainActor

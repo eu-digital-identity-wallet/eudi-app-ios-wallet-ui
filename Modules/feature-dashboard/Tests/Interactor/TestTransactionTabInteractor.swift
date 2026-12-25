@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import os
 @testable import logic_core
 @testable import logic_test
 @testable import feature_test
@@ -422,9 +423,9 @@ final class TestTransactionTabInteractor: EudiTest {
     let first = await iterator.next()
 
     // Then
-    if case let .filterApplyResult(transactions, sections, _) = first {
+    if case let .filterApplyResult(transactions, filterSections, _) = first {
       XCTAssertTrue(transactions.isEmpty)
-      XCTAssertEqual(sections.count, 0)
+      XCTAssertEqual(filterSections.count, 0)
     } else {
       XCTFail("Expected .filterApplyResult, but got \(String(describing: first))")
     }
@@ -442,9 +443,106 @@ final class TestTransactionTabInteractor: EudiTest {
 
     inputContinuation.finish()
   }
+
+  /// The same history is shown again after midnight, as a search, a filter or a return to the tab does.
+  func testOnFilterChangeState_WhenTheDayChangesBetweenResults_ThenTheTransactionLeavesToday() async {
+    // Given
+    let evening = Self.mockTransactionTabUIModel.transactionDate
+    let clock = OSAllocatedUnfairLock(initialState: evening)
+    interactor = TransactionTabInteractorImpl(
+      walletKitController: walletKitController,
+      filterValidator: filterValidator,
+      now: { clock.withLock { $0 } }
+    )
+    let filterResults = stubFilterResultStream()
+    var iterator = await interactor.onFilterChangeState().makeAsyncIterator()
+
+    // When
+    filterResults.yield(Self.filterResult(dates: [evening], sortOrder: .descending))
+    let before = await iterator.next()
+
+    // Then
+    XCTAssertEqual(headings(of: before), [.today])
+
+    // When
+    let laterDay = evening.addingTimeInterval(40 * 24 * 60 * 60)
+    clock.withLock { $0 = laterDay }
+    filterResults.yield(Self.filterResult(dates: [evening], sortOrder: .descending))
+    let after = await iterator.next()
+
+    // Then
+    XCTAssertEqual(headings(of: after), [TransactionCategory.category(for: evening, now: laterDay)])
+    filterResults.finish()
+  }
+
+  func testOnFilterChangeState_WhenTheHistoryIsGrouped_ThenTheHeadingsFollowTheSortOrder() async {
+    // Given
+    let now = Self.mockTransactionTabUIModel.transactionDate
+    interactor = TransactionTabInteractorImpl(
+      walletKitController: walletKitController,
+      filterValidator: filterValidator,
+      now: { now }
+    )
+    let lastMonth = now.addingTimeInterval(-31 * 24 * 60 * 60)
+    let lastYear = now.addingTimeInterval(-365 * 24 * 60 * 60)
+    let latestFirst = [now, lastMonth, lastYear].map { TransactionCategory.category(for: $0, now: now) }
+    let filterResults = stubFilterResultStream()
+    var iterator = await interactor.onFilterChangeState().makeAsyncIterator()
+
+    // When
+    filterResults.yield(Self.filterResult(dates: [lastMonth, now, lastYear], sortOrder: .descending))
+    let descending = await iterator.next()
+
+    // Then
+    XCTAssertEqual(headings(of: descending), latestFirst)
+
+    // When
+    filterResults.yield(Self.filterResult(dates: [lastMonth, now, lastYear], sortOrder: .ascending))
+    let ascending = await iterator.next()
+
+    // Then
+    XCTAssertEqual(headings(of: ascending), latestFirst.reversed())
+    filterResults.finish()
+  }
 }
 
 private extension TestTransactionTabInteractor {
+
+  func headings(of state: TransactionFiltersPartialState?) -> [TransactionCategory] {
+    guard case .filterApplyResult(let sections, _, _) = state else { return [] }
+    return sections.map(\.category)
+  }
+
+  func stubFilterResultStream() -> AsyncStream<FilterResultPartialState>.Continuation {
+    let (stream, continuation) = AsyncStream<FilterResultPartialState>.makeStream()
+    stub(filterValidator) { stub in
+      when(stub.getFilterResultStream()).thenReturn(stream)
+    }
+    return continuation
+  }
+
+  static func filterResult(dates: [Date], sortOrder: SortOrderType) -> FilterResultPartialState {
+    .success(
+      .filterApplyResult(
+        filteredList: FilterableList(
+          items: dates.enumerated().map { index, date in
+            FilterableItem(
+              payload: TransactionTabUIModel(
+                id: "\(index)",
+                name: "Verifier",
+                status: .completed,
+                transactionDate: date,
+                transactionType: .presentation
+              ),
+              attributes: mockTransactionFilterableAttributes
+            )
+          }
+        ),
+        updatedFilters: Filters(filterGroups: [], sortOrder: sortOrder),
+        hasDefaultFilters: true
+      )
+    )
+  }
   
   static let mockMaxEndDate = Date()
   static let mockMinStartDate = Date()

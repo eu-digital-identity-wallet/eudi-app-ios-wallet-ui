@@ -21,12 +21,11 @@ import Combine
 @Copyable
 struct TransactionTabState: ViewState {
   let isLoading: Bool
-  let transactions: [TransactionCategory: [TransactionTabUIModel]]
+  let sections: [TransactionSectionUIModel]
   let filterUIModel: [FilterUISection]
   let lifecycle: Lifecycle
   let hasDefaultFilters: Bool
   let dateHasChanged: Bool
-  let sortIsDescending: Bool
   let minStartDate: Date
   let maxEndDate: Date
   let error: ContentErrorView.Config?
@@ -73,12 +72,11 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
       router: router,
       initialState: .init(
         isLoading: true,
-        transactions: [:],
+        sections: [],
         filterUIModel: [],
         lifecycle: .tabNotActivePaused,
         hasDefaultFilters: true,
         dateHasChanged: false,
-        sortIsDescending: false,
         minStartDate: Date(),
         maxEndDate: Date(),
         error: nil
@@ -140,7 +138,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
           setState {
             $0.copy(
               isLoading: false,
-              transactions: [:],
+              sections: [],
               lifecycle: .active
             )
             .copy(error: nil)
@@ -152,6 +150,12 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
         showError(error)
       }
     }
+  }
+
+  /// The headings depend on the day, which changes at midnight or when the user sets another time or time zone.
+  func handleDayChange() {
+    guard viewState.lifecycle == .active, !isFilterModalShowing else { return }
+    fetch()
   }
 
   func showIndicator() {
@@ -310,13 +314,12 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   private func onFiltersChanged(_ state: TransactionFiltersPartialState) {
     switch state {
 
-    case .filterApplyResult(let transactions, let filterSections, let hasDefaultFilters):
+    case .filterApplyResult(let sections, let filterSections, let hasDefaultFilters):
       setState {
         $0.copy(
-          transactions: transactions,
+          sections: sections,
           filterUIModel: filterSections,
-          hasDefaultFilters: viewState.dateHasChanged ? false : hasDefaultFilters,
-          sortIsDescending: sortIsDescending(filterSections)
+          hasDefaultFilters: viewState.dateHasChanged ? false : hasDefaultFilters
         )
       }
       updateToolBar()
@@ -328,12 +331,5 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
       }
     case .cancelled: break
     }
-  }
-
-  private func sortIsDescending(_ filterSections: [FilterUISection]) -> Bool {
-    guard let firstFilter = filterSections.first?.filters.first else {
-      return false
-    }
-    return firstFilter.selected
   }
 }

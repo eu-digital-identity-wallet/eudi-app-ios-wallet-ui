@@ -29,7 +29,7 @@ public enum TransactionsPartialState: Sendable {
 }
 
 public enum TransactionFiltersPartialState: Sendable {
-  case filterApplyResult([TransactionCategory: [TransactionTabUIModel]], [FilterUISection], Bool)
+  case filterApplyResult([TransactionSectionUIModel], [FilterUISection], Bool)
   case filterUpdateResult([FilterUISection])
   case cancelled
 }
@@ -61,16 +61,19 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
 
   private let walletKitController: WalletKitController
   private let filterValidator: FilterValidator
+  private let now: @Sendable () -> Date
 
   private var filtersStateAsync: AsyncStream<TransactionFiltersPartialState>.Continuation?
   private var lastRead: (revision: String, state: TransactionsPartialState)?
 
   init(
     walletKitController: WalletKitController,
-    filterValidator: FilterValidator
+    filterValidator: FilterValidator,
+    now: @escaping @Sendable () -> Date = { Date() }
   ) {
     self.walletKitController = walletKitController
     self.filterValidator = filterValidator
+    self.now = now
   }
 
   deinit {
@@ -188,11 +191,11 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
               let transactionsUI = filteredList.items.compactMap { filterableItem in
                 return filterableItem.payload as? TransactionTabUIModel
               }
-              let transactions = Dictionary(grouping: transactionsUI, by: { $0.transactionCategory })
+              let sections = transactionSections(of: transactionsUI, sortOrder: updatedFilters.sortOrder)
 
               let filterSections = filterUISection(filters: updatedFilters)
 
-              continuation.yield(.filterApplyResult(transactions, filterSections, hasDefaultFilters))
+              continuation.yield(.filterApplyResult(sections, filterSections, hasDefaultFilters))
             case .filterUpdateResult(let updatedFilters):
               let filterSections = filterUISection(filters: updatedFilters)
               continuation.yield(.filterUpdateResult(filterSections))
@@ -398,6 +401,24 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     }
 
     return FilterableList(items: filterableItems)
+  }
+
+  /// The headings are worked out for every result, not when the history is read, so that yesterday's transactions do
+  /// not stay under "Today" while the wallet is open past midnight.
+  private func transactionSections(
+    of transactions: [TransactionTabUIModel],
+    sortOrder: SortOrderType
+  ) -> [TransactionSectionUIModel] {
+    let now = now()
+    return Dictionary(grouping: transactions) { TransactionCategory.category(for: $0.transactionDate, now: now) }
+      .map { category, transactions in
+        TransactionSectionUIModel(category: category, transactions: transactions)
+      }
+      .sorted {
+        sortOrder == .descending
+        ? $0.category.order > $1.category.order
+        : $0.category.order < $1.category.order
+      }
   }
 
   private func filterUISection(filters: Filters) -> [FilterUISection] {
