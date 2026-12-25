@@ -84,6 +84,9 @@ public struct ExpandableCardView<Content: View>: View {
                 toggle()
               }
           }
+          .ifLet(headerAccessibilityValue) {
+            $0.accessibilityValue(Text($1))
+          }
 
           if isExpandable, isExpanded {
             content()
@@ -128,5 +131,13 @@ extension ExpandableCardView {
       parts.append(supportingText.toString)
     }
     return parts.joined(separator: ", ")
+  }
+
+  /// What VoiceOver reads after the header: whether the card is open; nil for a card that does not open.
+  var headerAccessibilityValue: LocalizableStringKey? {
+    guard isExpandable else {
+      return nil
+    }
+    return isExpanded ? .expandedDescription : .collapsedDescription
   }
 }

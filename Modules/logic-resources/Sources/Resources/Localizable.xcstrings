@@ -551,6 +551,17 @@
         }
       }
     },
+    "collapsed_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
     "completed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1111,6 +1122,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Issue new"
+          }
+        }
+      }
+    },
+    "expanded_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
           }
         }
       }
