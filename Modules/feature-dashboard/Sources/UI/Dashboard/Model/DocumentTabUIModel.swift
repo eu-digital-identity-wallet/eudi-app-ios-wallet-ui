@@ -132,6 +132,10 @@ extension DocClaimsDecodable {
           indicatorImage(state, documentIsLowOnCredentials: documentIsLowOnCredentials),
           indicatorImageColor(state, documentIsLowOnCredentials: documentIsLowOnCredentials),
           getUsageCount(usage: usageCount)
+        ),
+        trailingAccessibilityLabel: indicatorDescription(
+          state,
+          documentIsLowOnCredentials: documentIsLowOnCredentials
         )
       )
     )
@@ -220,6 +224,15 @@ extension DocClaimsDecodable {
     case .failed, .revoked, .suspended:
       return Theme.shared.image.errorIndicator
     }
+  }
+
+  /// The meaning of the indicator, for VoiceOver, when no text of the row says it.
+  func indicatorDescription(
+    _ state: DocumentTabUIModel.Value.State,
+    documentIsLowOnCredentials: Bool
+  ) -> LocalizableStringKey? {
+    guard state == .issued, !hasExpired, documentIsLowOnCredentials else { return nil }
+    return .lowOnCredentialsIconDescription
   }
 
   func getUsageCount(usage: (remaining: Int?, total: Int?)? = nil) -> LocalizableStringKey {

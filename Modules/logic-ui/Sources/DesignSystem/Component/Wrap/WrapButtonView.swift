@@ -116,6 +116,7 @@ public struct WrapButtonView: View {
               .scaledToFit()
               .frame(width: 22, height: 22)
               .foregroundColor(resolvedIconColor)
+              .accessibilityHidden(true)
 
             HSpacer.small()
           }

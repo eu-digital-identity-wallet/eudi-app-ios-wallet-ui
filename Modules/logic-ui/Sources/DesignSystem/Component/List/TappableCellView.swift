@@ -52,17 +52,11 @@ public struct TappableCellView: View {
             .resizable().scaledToFit()
             .frame(width: 24, height: 24)
             .foregroundStyle(Theme.shared.color.accent)
+            .accessibilityHidden(true)
         }
-
-        Text(title)
-          .typography(Theme.shared.font.bodyLarge)
-          .foregroundColor(Theme.shared.color.primaryLabel)
-          .minimumScaleFactor(0.8)
-          .frame(maxWidth: .infinity, alignment: .leading)
 
         if isToggle {
           Toggle(
-            "",
             isOn: Binding(
               get: { isOn },
               set: { newValue in
@@ -70,11 +64,15 @@ public struct TappableCellView: View {
                 action()
               }
             )
-          )
-          .labelsHidden()
+          ) {
+            titleView
+          }
         } else {
+          titleView
+
           Theme.shared.image.chevronRight
             .foregroundColor(Theme.shared.color.accent)
+            .accessibilityHidden(true)
         }
       }
       if showDivider {
@@ -88,7 +86,17 @@ public struct TappableCellView: View {
       $0.onTapGesture {
         action()
       }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
     }
+  }
+
+  private var titleView: some View {
+    Text(title)
+      .typography(Theme.shared.font.bodyLarge)
+      .foregroundColor(Theme.shared.color.primaryLabel)
+      .minimumScaleFactor(0.8)
+      .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 

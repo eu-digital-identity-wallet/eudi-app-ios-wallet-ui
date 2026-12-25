@@ -210,6 +210,7 @@ private struct TransactionActionViewContainer: View {
           .resizable().scaledToFit()
           .frame(width: 16, height: 16)
           .foregroundStyle(Theme.shared.color.accent)
+          .accessibilityHidden(true)
       }
       .padding(.vertical, SPACING_MEDIUM)
     }

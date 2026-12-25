@@ -496,6 +496,11 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case moreIconDescription
   case bookmarkIconDescription
   case bookmarkFilledIconDescription
+  case verifiedIconDescription
+  case qrCodeIconDescription
+  case pinDigitDescription([String])
+  case lowOnCredentialsIconDescription
+  case linkIconDescription
 }
 
 public extension LocalizableStringKey {

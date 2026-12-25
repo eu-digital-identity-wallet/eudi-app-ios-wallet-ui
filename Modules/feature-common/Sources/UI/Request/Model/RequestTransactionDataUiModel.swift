@@ -221,7 +221,8 @@ private struct TransactionDataRowsBuilder<T: Sendable> {
               id: actionId,
               mainContent: .text(.requestTransactionDataOpenDocument),
               mainTextColor: Theme.shared.color.accent,
-              trailingContent: .icon(Theme.shared.image.arrowUpRightSquare)
+              trailingContent: .icon(Theme.shared.image.arrowUpRightSquare),
+              trailingAccessibilityLabel: .linkIconDescription
             ),
             domainModel: nil
           )

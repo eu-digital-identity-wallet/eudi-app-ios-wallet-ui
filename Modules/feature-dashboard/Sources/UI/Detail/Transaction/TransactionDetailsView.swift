@@ -226,6 +226,7 @@ private struct TransactionDetailsViewContainer: View {
               .resizable().scaledToFit()
               .frame(width: 16, height: 16)
               .foregroundStyle(Theme.shared.color.accent)
+              .accessibilityHidden(true)
           }
         }
         .disabled(state.isLoading)

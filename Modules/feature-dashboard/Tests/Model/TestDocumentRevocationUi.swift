@@ -194,6 +194,43 @@ final class TestDocumentRevocationUi: EudiTest {
     }
   }
 
+  func testTransformToDocumentTabUi_WhenFewInstancesRemain_ThenTheIndicatorSaysSo() {
+    // When
+    let few = Constants.createEuPidModel().transformToDocumentTabUi(
+      categories: [:],
+      revocationStatus: nil,
+      documentIsLowOnCredentials: true,
+      issuerLogoOrigins: Self.noOrigins
+    )
+    let enough = Constants.createEuPidModel()
+      .transformToDocumentTabUi(categories: [:], revocationStatus: nil, issuerLogoOrigins: Self.noOrigins)
+
+    // Then
+    XCTAssertEqual(few.listItem.trailingAccessibilityLabel, .lowOnCredentialsIconDescription)
+    XCTAssertNil(enough.listItem.trailingAccessibilityLabel)
+  }
+
+  func testTransformToDocumentTabUi_WhenTheRowSaysWhyTheDocumentIsBlocked_ThenTheIndicatorIsNotRead() {
+    // Given
+    let expired = Constants.createEuPidModel(validUntil: Date.now.addingTimeInterval(-1))
+    let documents: [(any DocClaimsDecodable, DocumentRevocationStatus?)] = [
+      (Constants.createEuPidModel(), .revoked), (Constants.createEuPidModel(), .suspended), (expired, nil)
+    ]
+
+    for (document, status) in documents {
+      // When
+      let model = document.transformToDocumentTabUi(
+        categories: [:],
+        revocationStatus: status,
+        documentIsLowOnCredentials: true,
+        issuerLogoOrigins: Self.noOrigins
+      )
+
+      // Then
+      XCTAssertNil(model.listItem.trailingAccessibilityLabel)
+    }
+  }
+
   func testTransformToDocumentTabUi_WhenTheValidityEndsLaterToday_ThenItHasNotExpired() {
     // When
     let ended = Constants.createEuPidModel(validUntil: Date.now.addingTimeInterval(-1))

@@ -317,7 +317,8 @@ extension TransactionDetailsFieldUi {
         mainContent: .text(.custom(value)),
         overlineText: label,
         mainTextColor: url != nil ? Theme.shared.color.accent : Theme.shared.color.primaryLabel,
-        trailingContent: url != nil ? .icon(Theme.shared.image.arrowUpRightSquare) : nil
+        trailingContent: url != nil ? .icon(Theme.shared.image.arrowUpRightSquare) : nil,
+        trailingAccessibilityLabel: url != nil ? .linkIconDescription : nil
       ),
       url: url
     )

@@ -1709,6 +1709,17 @@
         }
       }
     },
+    "link_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        }
+      }
+    },
     "load_sample_data" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1760,6 +1771,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Authenticate with biometrics"
+          }
+        }
+      }
+    },
+    "low_on_credentials_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Few instances remaining"
           }
         }
       }
@@ -2017,6 +2039,17 @@
         }
       }
     },
+    "pin_digit_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digit %@ of %@"
+          }
+        }
+      }
+    },
     "pin_not_found_error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2079,6 +2112,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show this QR code to an interacting party within close proximity to authenticate your identity."
+          }
+        }
+      }
+    },
+    "qr_code_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR Code"
           }
         }
       }
@@ -5192,6 +5236,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check Registration Certificates"
+          }
+        }
+      }
+    },
+    "verified_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified"
           }
         }
       }

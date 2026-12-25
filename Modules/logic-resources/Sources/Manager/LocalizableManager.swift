@@ -992,6 +992,16 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "bookmark_icon_description")
     case .bookmarkFilledIconDescription:
       bundle.localizedString(forKey: "bookmark_filled_icon_description")
+    case .verifiedIconDescription:
+      bundle.localizedString(forKey: "verified_icon_description")
+    case .qrCodeIconDescription:
+      bundle.localizedString(forKey: "qr_code_icon_description")
+    case .pinDigitDescription(let args):
+      bundle.localizedStringWithArguments(forKey: "pin_digit_description", arguments: args)
+    case .lowOnCredentialsIconDescription:
+      bundle.localizedString(forKey: "low_on_credentials_icon_description")
+    case .linkIconDescription:
+      bundle.localizedString(forKey: "link_icon_description")
     }
   }
 }

@@ -129,6 +129,7 @@ public struct RelyingPartyRegistrationView: View {
             .typography(Theme.shared.font.bodyMedium)
             .multilineTextAlignment(.leading)
           Theme.shared.image.arrowUpRightSquare
+            .accessibilityHidden(true)
         }
         .foregroundColor(Theme.shared.color.accent)
       }

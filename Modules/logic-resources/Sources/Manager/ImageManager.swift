@@ -171,16 +171,16 @@ final class ImageManager: ImageManagerProtocol {
     Image(systemName: ImageEnum.faceIdMenu.rawValue)
   }
   var id: Image {
-    Image(ImageEnum.id.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.id.rawValue, bundle: bundle)
   }
   var ble: Image {
-    Image(ImageEnum.ble.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.ble.rawValue, bundle: bundle)
   }
   var touchId: Image {
     Image(ImageEnum.touchId.rawValue, bundle: bundle)
   }
   var logo: Image {
-    Image(ImageEnum.logo.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.logo.rawValue, bundle: bundle)
   }
   var arrowLeft: Image {
     Image(systemName: ImageEnum.arrowLeft.rawValue)
@@ -261,7 +261,7 @@ final class ImageManager: ImageManagerProtocol {
     Image(systemName: ImageEnum.viewFinder.rawValue)
   }
   var clock: Image {
-    Image(ImageEnum.clock.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.clock.rawValue, bundle: bundle)
   }
   var clockIndicator: Image {
     Image(systemName: ImageEnum.clockIndicator.rawValue)
@@ -300,10 +300,10 @@ final class ImageManager: ImageManagerProtocol {
     Image(ImageEnum.hourglassImage.rawValue, bundle: bundle)
   }
   var chooseDocumentImage: Image {
-    Image(ImageEnum.chooseDocumentImage.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.chooseDocumentImage.rawValue, bundle: bundle)
   }
   var scanDocumentImage: Image {
-    Image(ImageEnum.scanDocumentImage.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.scanDocumentImage.rawValue, bundle: bundle)
   }
   var qrCodeViewfinder: Image {
     Image(systemName: ImageEnum.qrCodeViewfinder.rawValue)
@@ -312,28 +312,32 @@ final class ImageManager: ImageManagerProtocol {
     Image(systemName: ImageEnum.infoCircle.rawValue)
   }
   var relyingPartyVerified: Image {
-    Image(ImageEnum.relyingPartyVerified.rawValue, bundle: bundle)
+    Image(
+      ImageEnum.relyingPartyVerified.rawValue,
+      bundle: bundle,
+      label: Text(.verifiedIconDescription)
+    )
   }
   var docFill: Image {
     Image(systemName: ImageEnum.docFill.rawValue)
   }
   var logoEuDigitalIndentityWallet: Image {
-    Image(ImageEnum.logoEuDigitalIndentityWallet.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.logoEuDigitalIndentityWallet.rawValue, bundle: bundle)
   }
   var homeContract: Image {
-    Image(ImageEnum.homeContract.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.homeContract.rawValue, bundle: bundle)
   }
   var homeIdentity: Image {
-    Image(ImageEnum.homeIdentity.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.homeIdentity.rawValue, bundle: bundle)
   }
   var successSecuredWallet: Image {
-    Image(ImageEnum.successSecuredWallet.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.successSecuredWallet.rawValue, bundle: bundle)
   }
   var digitalIdIssuance: Image {
-    Image(ImageEnum.digitalIdIssuance.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.digitalIdIssuance.rawValue, bundle: bundle)
   }
   var documentSuccessPending: Image {
-    Image(ImageEnum.documentSuccessPending.rawValue, bundle: bundle)
+    Image(decorative: ImageEnum.documentSuccessPending.rawValue, bundle: bundle)
   }
   var verified: Image {
     Image(ImageEnum.verified.rawValue, bundle: bundle)

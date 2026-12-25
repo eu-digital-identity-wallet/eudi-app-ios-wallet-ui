@@ -42,6 +42,8 @@ public struct ListItemData: Identifiable, Sendable, Equatable {
   public let isBlur: Bool
   public let isEnable: Bool
   public let trailingContent: TrailingContent?
+  /// What the trailing icon tells the user, for VoiceOver, when it is more than the sign that a tap opens something.
+  public let trailingAccessibilityLabel: LocalizableStringKey?
 
   public init(
     id: String = UUID().uuidString,
@@ -56,7 +58,8 @@ public struct ListItemData: Identifiable, Sendable, Equatable {
     leadingContent: LeadingContent? = nil,
     isBlur: Bool = false,
     isEnable: Bool = true,
-    trailingContent: TrailingContent? = nil
+    trailingContent: TrailingContent? = nil,
+    trailingAccessibilityLabel: LocalizableStringKey? = nil
   ) {
     self.id = id
     self.groupId = groupId ?? id
@@ -69,6 +72,7 @@ public struct ListItemData: Identifiable, Sendable, Equatable {
     self.overlineTextColor = overlineTextColor
     self.leadingContent = leadingContent
     self.trailingContent = trailingContent
+    self.trailingAccessibilityLabel = trailingAccessibilityLabel
     self.isBlur = isBlur
     self.isEnable = isEnable
   }

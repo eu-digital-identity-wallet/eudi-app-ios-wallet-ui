@@ -100,6 +100,7 @@ private struct OfferCodeViewContainer: View {
     VSpacer.large()
 
     PinTextFieldView(
+      accessibilityName: viewState.caption,
       numericText: $codeInput,
       maxDigits: viewState.config.txCodeLength,
       isSecureEntry: true,

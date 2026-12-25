@@ -62,6 +62,21 @@ final class TestTransactionLogUi: EudiTest {
     XCTAssertEqual(fields.map(\.url), [URL(string: "https://rp.example/privacy"), nil])
   }
 
+  func testPrivacyPolicyFields_WhenOnlyOneLinkCanBeOpened_ThenOnlyThatOneIsReadAsALink() {
+    // When
+    let fields = TransactionDetailsFieldUi.privacyPolicyFields(
+      .init(
+        registrarUrl: nil,
+        purpose: nil,
+        privacyPolicyUrls: ["https://rp.example/privacy", "http://rp.example/privacy"],
+        dpa: nil
+      )
+    )
+
+    // Then
+    XCTAssertEqual(fields.map(\.listItem.trailingAccessibilityLabel), [.linkIconDescription, nil])
+  }
+
   func testTransformToTransactionUI_WhenPresentation_ThenUsesPartyNameAndType() {
     // When
     let ui = Constants.eudiRemoteVerifierMock.transformToTransactionUI()

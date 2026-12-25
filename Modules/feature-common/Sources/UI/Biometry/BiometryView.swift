@@ -114,6 +114,8 @@ private struct BiometryViewContainer: View {
           .onTapGesture {
             onBiometry()
           }
+          .accessibilityLabel(Text(.loginWithBiometrics))
+          .accessibilityAddTraits(.isButton)
       }
       .padding(.horizontal)
     }
@@ -156,6 +158,7 @@ private struct BiometryViewContainer: View {
 
       PinTextFieldView(
         pinTitle: biometryPinTitle(),
+        accessibilityName: .enterYourPin,
         numericText: $uiPinInputField,
         maxDigits: viewState.quickPinSize,
         isSecureEntry: true,
