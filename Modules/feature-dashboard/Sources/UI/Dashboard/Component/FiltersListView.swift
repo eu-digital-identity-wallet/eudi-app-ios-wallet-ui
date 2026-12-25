@@ -179,11 +179,17 @@ struct FiltersListView: View {
       .tint(Theme.shared.color.green)
 
     case .datePicker:
+      let limits = FilterDateLimits(
+        chosenStartDate: startDate,
+        chosenEndDate: endDate,
+        minStartDate: minStartDate,
+        maxEndDate: maxEndDate
+      )
       VStack(alignment: .leading, spacing: .zero) {
         datePickerRow(
           title: .startDate,
           selection: $startDate,
-          range: minStartDate...endDate,
+          range: limits.startDate,
           sectionID: sectionID,
           filter: filter
         )
@@ -194,7 +200,7 @@ struct FiltersListView: View {
         datePickerRow(
           title: .endDate,
           selection: $endDate,
-          range: startDate...maxEndDate,
+          range: limits.endDate,
           sectionID: sectionID,
           filter: filter
         )
