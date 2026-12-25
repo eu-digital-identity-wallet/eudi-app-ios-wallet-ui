@@ -57,6 +57,11 @@ public struct ContentEmptyView: View {
     .onTapGesture {
       onClick?()
     }
+    .if(onClick != nil) {
+      $0
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
   }
 }
 

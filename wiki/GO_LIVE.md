@@ -966,11 +966,12 @@ Run these cases:
 | Status | Status list not reachable | The last state stays, with a notice in the details. |
 | Status | Expired document | Listed, but not offered. |
 | Status | One-time copies used up | Not offered until re-issued. |
-| Presentation | Same device and cross device | The verifier gets exactly what the screen showed. |
+| Presentation | Same device and cross device | The verifier gets the data the screen showed, and any data the issuer made always visible. |
 | Presentation | Verifier outside the access certificate list | Refused. |
 | Presentation | Registration missing, invalid or exceeded | Warning. "Share" waits until the user accepts it. |
 | Presentation | More than one document fits | The user can choose. |
 | Presentation | Verifier accepts several documents (`multiple: true`) | None is ticked. Only ticked ones are sent. A blocked one is left out. |
+| Presentation | Request that names only a document type | The card says "No details requested". The verifier gets only the data the issuer made always visible. |
 | Presentation | QES approval and QES request with transaction data | Every entry is shown before "Share", and in the history. |
 | Presentation | Transaction data the wallet cannot show in full | Declined. |
 | Presentation | Request for the portrait | A notice, and a confirmation before sharing. |

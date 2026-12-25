@@ -79,6 +79,48 @@ final class TestRequestDataUiModelSelection: EudiTest {
     XCTAssertNil(supportingText(of: group.expanded.first))
   }
 
+  func testFilterSelectedRows_WhenADocumentHasNoRows_ThenItIsKept() {
+    // Given
+    let models = [
+      requestDataUiModel(rows: []),
+      requestDataUiModel(rows: [row(title: "Age", isSelected: false)])
+    ]
+
+    // When
+    let sections = models.filterSelectedRows()
+
+    // Then
+    XCTAssertEqual(sections.map(\.listItems.isEmpty), [true])
+  }
+
+  func testCardSupportingText_WhenADocumentHasNoRows_ThenItSaysThatNoDetailsAreRequested() {
+    // Given
+    let withoutRows = requestDataUiModel(rows: []).section
+    let withRows = requestDataUiModel(rows: [row(title: "Age", isSelected: false)]).section
+
+    // Then
+    XCTAssertEqual(withoutRows.cardSupportingText, .requestDataNoDetailsRequested)
+    XCTAssertEqual(LocalizableStringKey.requestDataNoDetailsRequested.toString, "No details requested")
+    XCTAssertEqual(withRows.cardSupportingText, .viewDetails)
+  }
+
+  func testCanShare_WhenADocumentHasNoRows_ThenItCanBeSharedAsItIs() {
+    // Given
+    let models = [requestDataUiModel(rows: [])]
+
+    // Then
+    XCTAssertTrue(models.canShare())
+    XCTAssertFalse([RequestDataUiModel]().canShare())
+  }
+
+  func testCanShare_WhenNoClaimIsSelected_ThenThereIsNothingToShare() {
+    // Given
+    let models = [requestDataUiModel(rows: [row(title: "Age", isSelected: false)])]
+
+    // Then
+    XCTAssertFalse(models.canShare())
+  }
+
   func testRequestsUserImage_WhenADocumentHasAPictureOfTheHolder_ThenIsTrue() {
     // Given
     let models = [requestDataUiModel(rows: [pictureRow(isSelected: false)], userImageItemIds: ["portrait-id"])]

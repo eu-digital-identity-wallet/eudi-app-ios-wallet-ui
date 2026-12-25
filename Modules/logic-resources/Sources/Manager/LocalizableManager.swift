@@ -286,6 +286,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "ble_disabled_modal_button")
     case .requestDataNoDocument:
       bundle.localizedString(forKey: "request_data_no_document")
+    case .requestDataNoDetailsRequested:
+      bundle.localizedString(forKey: "request_data_no_details_requested")
     case .requestDataNoDetailsShared:
       bundle.localizedString(forKey: "request_data_no_details_shared")
     case .issuanceDetailsDeletionTitle(let args):
@@ -978,6 +980,28 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "trust_mark_image_error")
     case .trustMarkBrowserError:
       bundle.localizedString(forKey: "trust_mark_browser_error")
+    case .menuIconDescription:
+      bundle.localizedString(forKey: "menu_icon_description")
+    case .filtersIconDescription:
+      bundle.localizedString(forKey: "filters_icon_description")
+    case .addIconDescription:
+      bundle.localizedString(forKey: "add_icon_description")
+    case .moreIconDescription:
+      bundle.localizedString(forKey: "more_icon_description")
+    case .bookmarkIconDescription:
+      bundle.localizedString(forKey: "bookmark_icon_description")
+    case .bookmarkFilledIconDescription:
+      bundle.localizedString(forKey: "bookmark_filled_icon_description")
+    case .verifiedIconDescription:
+      bundle.localizedString(forKey: "verified_icon_description")
+    case .qrCodeIconDescription:
+      bundle.localizedString(forKey: "qr_code_icon_description")
+    case .pinDigitDescription(let args):
+      bundle.localizedStringWithArguments(forKey: "pin_digit_description", arguments: args)
+    case .lowOnCredentialsIconDescription:
+      bundle.localizedString(forKey: "low_on_credentials_icon_description")
+    case .linkIconDescription:
+      bundle.localizedString(forKey: "link_icon_description")
     }
   }
 }

@@ -65,6 +65,15 @@ public struct RequestCombinationUiModel: Equatable, Sendable {
   }
 }
 
+extension ListItemSection {
+
+  /// The line under the document's title on its card: "View details", or "No details requested" for a document without
+  /// rows, of which the request asks no claims.
+  var cardSupportingText: LocalizableStringKey {
+    listItems.isEmpty ? .requestDataNoDetailsRequested : .viewDetails
+  }
+}
+
 extension RequestDataUiModel {
 
   /// True when Share sends this document: unless the user can choose it and has not.
@@ -215,6 +224,8 @@ public extension Array where Element == RequestDataUiModel {
     return requestConvertible
   }
 
+  /// The documents with the rows Share sends, for the success screen. A document none of whose rows is selected is left
+  /// out; one without rows, of which the request asks no claims, is kept because it is shared as it is.
   func filterSelectedRows() -> [PresentationListItemSection] {
 
     func filterSelection(
@@ -263,7 +274,7 @@ public extension Array where Element == RequestDataUiModel {
 
       filterSelection(currentList: model.section.listItems, newList: &expandableList)
 
-      if !expandableList.isEmpty {
+      if !expandableList.isEmpty || model.section.listItems.isEmpty {
         sections.append(
           .init(
             id: model.section.id,
@@ -277,6 +288,8 @@ public extension Array where Element == RequestDataUiModel {
     return sections
   }
 
+  /// True when these documents give Share something to send: a selected claim, or, where the claims have no checkbox,
+  /// any claim or a document of which the request asks no claims.
   func canShare() -> Bool {
 
     func getAllSingleItems(
@@ -306,7 +319,7 @@ public extension Array where Element == RequestDataUiModel {
     }
 
     if checkboxSelections.isEmpty {
-      return !listItems.isEmpty
+      return !listItems.isEmpty || contains(where: \.section.listItems.isEmpty)
     }
     return checkboxSelections.contains(true)
   }
@@ -454,9 +467,11 @@ public extension RequestDataUiModel {
 }
 
 public extension Array where Element == DocElements {
+  /// A document is left out when none of the claims requested from it can be shown.
   /// - Parameter claimsAreSelectable: When `true` each claim row gets a checkbox so the user picks
   ///   what to disclose (proximity). When `false` rows are read-only and the whole set is disclosed
-  ///   (presentation, where selection happens at the combination level).
+  ///   (presentation, where selection happens at the combination level); a document of which the request
+  ///   asks no claims is then kept, without rows, because it is shared without data.
   func toUiModels(
     with walletKitController: WalletKitController,
     claimsAreSelectable: Bool = true,
@@ -514,7 +529,7 @@ public extension Array where Element == DocElements {
 
       let dataRows = dataFields.sorted { $0.title.lowercased() < $1.title.lowercased() }
 
-      guard !dataFields.isEmpty else {
+      guard !dataFields.isEmpty || (!claimsAreSelectable && element.asksForNoClaims) else {
         return nil
       }
 
@@ -531,6 +546,17 @@ public extension Array where Element == DocElements {
         ),
         userImageItemIds: dataFields.userImageItemIds(userImageClaimKeys: userImageClaimKeys)
       )
+    }
+  }
+}
+
+private extension DocElements {
+
+  /// True when the request names only the type of this document and asks for none of its claims.
+  var asksForNoClaims: Bool {
+    switch self {
+    case .msoMdoc(let doc): doc.nameSpacedElements.isEmpty
+    case .sdJwt(let doc): doc.sdJwtElements.isEmpty
     }
   }
 }

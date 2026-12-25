@@ -25,6 +25,12 @@ import XCTest
 final class TestTransactionLogUi: EudiTest {
   private let time = Date(timeIntervalSince1970: 1_700_000_000)
   private let noParty = InteractingPartyDomain(name: nil, identifier: nil, contacts: [])
+  private let sharedClaims: [CredentialClaimsDomain] = [
+    .init(
+      credential: .init(identifier: .mDocPid),
+      claims: [.init(segments: [.key(name: "ns"), .key(name: "family_name")])]
+    )
+  ]
 
   private var allTransactionKinds: [TransactionLogDomain] {
     let issuance = IssuanceDetailsDomain(
@@ -54,6 +60,21 @@ final class TestTransactionLogUi: EudiTest {
 
     // Then
     XCTAssertEqual(fields.map(\.url), [URL(string: "https://rp.example/privacy"), nil])
+  }
+
+  func testPrivacyPolicyFields_WhenOnlyOneLinkCanBeOpened_ThenOnlyThatOneIsReadAsALink() {
+    // When
+    let fields = TransactionDetailsFieldUi.privacyPolicyFields(
+      .init(
+        registrarUrl: nil,
+        purpose: nil,
+        privacyPolicyUrls: ["https://rp.example/privacy", "http://rp.example/privacy"],
+        dpa: nil
+      )
+    )
+
+    // Then
+    XCTAssertEqual(fields.map(\.listItem.trailingAccessibilityLabel), [.linkIconDescription, nil])
   }
 
   func testTransformToTransactionUI_WhenPresentation_ThenUsesPartyNameAndType() {
@@ -475,6 +496,19 @@ final class TestTransactionLogUi: EudiTest {
     XCTAssertEqual(warning, .transactionDetailsRegistrationNotBoundWarning)
   }
 
+  func testContacts_WhenADocumentWasSharedWithoutClaims_ThenOffersNoDeletion() {
+    // Given
+    let presentation = sharedPresentation(
+      registrationCheck: .verified,
+      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+    )
+
+    // Then
+    XCTAssertTrue(presentation.contacts(for: .requestDataDeletion).isEmpty)
+    XCTAssertFalse(presentation.contacts(for: .reportSuspiciousTransaction).isEmpty)
+    XCTAssertFalse(sharedPresentation(registrationCheck: .verified).contacts(for: .requestDataDeletion).isEmpty)
+  }
+
   func testRegistrationWarning_WhenTheRegistrationWasNotVerifiedOrNotRecorded_ThenWarns() {
     // Then
     for check in [RecordedRegistrationCheck.notVerified, .notEvaluated, nil] {
@@ -620,7 +654,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: nil, identifier: nil, contacts: ["https://verifier.example/erasure"]),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -644,7 +678,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: nil, identifier: nil, contacts: ["support@verifier.example"]),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -665,7 +699,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: nil, identifier: nil, contacts: []),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -687,7 +721,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: "Verifier", identifier: nil, contacts: ["+30 210 1234567", "support@verifier.example", "https://verifier.example/erasure"]),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -710,7 +744,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: "Verifier", identifier: nil, contacts: ["+30 210 1234567", "support@verifier.example"]),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -731,7 +765,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: "Verifier", identifier: nil, contacts: ["+30 210 1234567"]),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -753,7 +787,7 @@ final class TestTransactionLogUi: EudiTest {
       party: .init(name: "Verifier", identifier: nil, contacts: []),
       intermediary: nil, registration: nil,
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])]
+      claimsPresented: sharedClaims
     )
 
     // When
@@ -821,14 +855,17 @@ final class TestTransactionLogUi: EudiTest {
 }
 
 private extension TestTransactionLogUi {
-  func sharedPresentation(registrationCheck: RecordedRegistrationCheck?) -> TransactionLogDomain.Presentation {
+  func sharedPresentation(
+    registrationCheck: RecordedRegistrationCheck?,
+    claimsPresented: [CredentialClaimsDomain]? = nil
+  ) -> TransactionLogDomain.Presentation {
     TransactionLogDomain.Presentation(
       id: "1", time: time, result: .completed,
       party: .init(name: "Verifier", identifier: nil, contacts: ["support@verifier.example"]),
       intermediary: nil,
       registration: .init(registrarUrl: nil, purpose: nil, privacyPolicyUrls: [], dpa: .init(name: "DPA", country: nil, contacts: ["https://dpa.example"])),
       claimsRequested: [],
-      claimsPresented: [.init(credential: .init(identifier: .mDocPid), claims: [])],
+      claimsPresented: claimsPresented ?? sharedClaims,
       registrationCheck: registrationCheck
     )
   }

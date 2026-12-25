@@ -378,6 +378,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
           .init(
             image: Theme.shared.image.plus,
             accessibilityLocator: DocumentTabLocators.plusButton,
+            accessibilityLabel: .addIconDescription,
             tintColor: Theme.shared.color.accent
           ) {
             self.onAdd()
@@ -385,6 +386,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
           .init(
             image: Theme.shared.image.filterMenuIcon,
             accessibilityLocator: DocumentTabLocators.filterButton,
+            accessibilityLabel: .filtersIconDescription,
             hasIndicator: !viewState.hasDefaultFilters,
             disabled: viewState.filterUIModel.isEmpty
           ) {
@@ -394,7 +396,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
         leadingActions: [
           .init(
             image: Theme.shared.image.menuIcon,
-            accessibilityLocator: ToolbarLocators.menuButton
+            accessibilityLocator: ToolbarLocators.menuButton,
+            accessibilityLabel: .menuIconDescription
           ) {
             self.onMyWallet()
           }

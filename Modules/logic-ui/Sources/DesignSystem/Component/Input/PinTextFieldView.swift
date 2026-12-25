@@ -20,6 +20,8 @@ public struct PinTextFieldView: View {
 
   // MARK: - Properties
   private let pinTitle: LocalizableStringKey?
+  /// What the user types here, for VoiceOver.
+  private let accessibilityName: LocalizableStringKey
   private let maxDigits: Int
   private let isSecureEntry: Bool
   private let shouldUseFullScreen: Bool
@@ -56,6 +58,7 @@ public struct PinTextFieldView: View {
 
   public init(
     pinTitle: LocalizableStringKey? = nil,
+    accessibilityName: LocalizableStringKey,
     numericText: Binding<String>,
     maxDigits: Int,
     isSecureEntry: Bool,
@@ -65,6 +68,7 @@ public struct PinTextFieldView: View {
     isDisabled: Bool = false
   ) {
     self.pinTitle = pinTitle
+    self.accessibilityName = accessibilityName
     self._numericText = numericText
     self._canFocus = canFocus
     self.maxDigits = maxDigits
@@ -104,7 +108,8 @@ public struct PinTextFieldView: View {
                   stateForDigit[index].color
               )
           )
-          .accessibilityLocator(Locators.pinTextField, with: "_\(index)")
+          .accessibilityLocator(Locators.pinTextField, with: "_\(index)", label: accessibilityName(ofDigitAt: index))
+          .accessibilityValue(Text(accessibilityText(for: getEachDigit(at: index))))
         if shouldUseFullScreen && index < (maxDigits - 1) {
           Spacer()
         }
@@ -185,6 +190,8 @@ public struct PinTextFieldView: View {
     .foregroundColor(.clear)
     .keyboardType(.numberPad)
     .textContentType(.oneTimeCode)
+    .accessibilityLabel(Text(accessibilityName))
+    .accessibilityValue(Text(accessibilityText(for: numericText)))
     .frame(width: self.isInEditMode ? 0 : nil, height: nil)
     .focused($focused)
     .disabled(isDisabled)
@@ -241,6 +248,21 @@ private extension Int {
 }
 
 extension PinTextFieldView {
+
+  /// The spoken name of the box of one digit. The first box says what to type too, because the field itself has no size
+  /// while the user types, and VoiceOver skips it.
+  func accessibilityName(ofDigitAt index: Int) -> String {
+    let digit = LocalizableStringKey.pinDigitDescription([(index + 1).string, maxDigits.string]).toString
+    return index == 0 ? "\(accessibilityName.toString), \(digit)" : digit
+  }
+
+  /// What VoiceOver reads for the typed text: a secure entry is never read aloud, only a bullet for each digit.
+  func accessibilityText(for input: String) -> String {
+    isSecureEntry ? String(repeating: "\u{2022}", count: input.count) : input
+  }
+}
+
+extension PinTextFieldView {
   enum FieldState {
     case inactive
     case active
@@ -262,18 +284,21 @@ struct PinTextFieldViewPreview: View {
   var body: some View {
     VStack(alignment: .center) {
       PinTextFieldView(
+        accessibilityName: .enterYourPin,
         numericText: $numerText,
         maxDigits: 6,
         isSecureEntry: false
       )
 
       PinTextFieldView(
+        accessibilityName: .enterYourPin,
         numericText: $numerText,
         maxDigits: 6,
         isSecureEntry: true
       )
 
       PinTextFieldView(
+        accessibilityName: .enterYourPin,
         numericText: $numerText,
         maxDigits: 6,
         isSecureEntry: false,

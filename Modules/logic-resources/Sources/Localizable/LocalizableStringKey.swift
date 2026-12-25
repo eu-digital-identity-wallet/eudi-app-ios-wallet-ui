@@ -160,6 +160,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case bleDisabledModalCaption
   case bleDisabledModalButton
   case requestDataNoDocument
+  case requestDataNoDetailsRequested
   case requestDataNoDetailsShared
   case issuanceDetailsDeletionTitle([String])
   case deleteDocument
@@ -489,6 +490,17 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case trustMarkLoadError
   case trustMarkImageError
   case trustMarkBrowserError
+  case menuIconDescription
+  case filtersIconDescription
+  case addIconDescription
+  case moreIconDescription
+  case bookmarkIconDescription
+  case bookmarkFilledIconDescription
+  case verifiedIconDescription
+  case qrCodeIconDescription
+  case pinDigitDescription([String])
+  case lowOnCredentialsIconDescription
+  case linkIconDescription
 }
 
 public extension LocalizableStringKey {

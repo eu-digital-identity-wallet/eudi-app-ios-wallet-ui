@@ -74,6 +74,20 @@ final class TestRequestTransactionDataUiModel: EudiTest {
     )
   }
 
+  func testToRequestTransactionDataUiModel_WhenADocumentCanBeOpened_ThenOnlyItsRowIsReadAsALink() throws {
+    // Given
+    let transactions = [approval()]
+
+    // When
+    let model = try XCTUnwrap(transactions.toRequestTransactionDataUiModel(sectionId: sectionId))
+
+    // Then
+    XCTAssertEqual(
+      linkRowIds(model.details.listItems),
+      ["\(sectionId)/transaction-0/document-0/open"]
+    )
+  }
+
   func testToRequestTransactionDataUiModel_WhenQesRequest_ThenListsEachSignatureRequest() throws {
     // Given
     let transactions = [request()]
@@ -212,6 +226,18 @@ private extension TestRequestTransactionDataUiModel {
     items.compactMap { item in
       guard case .single(let data) = item else { return nil }
       return Row(data.collapsed.id, data.collapsed.overlineText, data.collapsed.mainContent.asString)
+    }
+  }
+
+  func linkRowIds<T: Sendable>(_ items: [ExpandableListItem<T>]) -> [String] {
+    items.compactMap { item in
+      guard
+        case .single(let data) = item,
+        data.collapsed.trailingAccessibilityLabel == .linkIconDescription
+      else {
+        return nil
+      }
+      return data.collapsed.id
     }
   }
 

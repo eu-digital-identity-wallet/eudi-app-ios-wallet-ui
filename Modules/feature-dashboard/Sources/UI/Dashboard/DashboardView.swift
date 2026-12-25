@@ -159,6 +159,7 @@ private struct DashboardViewContainer: View {
           Theme.shared.image.chevronRight
             .renderingMode(.template)
             .foregroundStyle(Theme.shared.color.accent)
+            .accessibilityHidden(true)
         }
         .padding()
         .background(Theme.shared.color.groupedBackground)
@@ -166,6 +167,8 @@ private struct DashboardViewContainer: View {
         .onTapGesture {
           onDocumentDetails(documentId)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
       }
     }
     .padding(.vertical)

@@ -24,12 +24,15 @@ public struct WrapExpandableListView<T: Sendable>: View {
   private let onItemClick: ((ListItemData) -> Void)?
   private let hideSensitiveContent: Bool
   private let hasHeader: Bool
+  private let isExpandable: Bool
   private let isLoading: Bool
   private let expandsWhen: Bool
   private let onExpand: ((String?, CGFloat) -> Void)?
 
   @State private var height: CGFloat = .zero
 
+  /// With `isExpandable` false the list's own header stays closed, without a chevron (see `ExpandableCardView`).
+  ///
   /// `onExpand` runs each time the user opens a header card in the list, once it is laid out (see
   /// `ExpandableCardView`). It passes the opened header's id, `nil` for the list's own header and the header's
   /// `ListItemData.id` for a group inside the list, and the opened card's height. Each group carries its header's id
@@ -41,6 +44,7 @@ public struct WrapExpandableListView<T: Sendable>: View {
     backgroundColor: Color = Theme.shared.color.groupedBackground,
     hideSensitiveContent: Bool,
     hasHeader: Bool = true,
+    isExpandable: Bool = true,
     isLoading: Bool = false,
     expandsWhen: Bool = false,
     onItemClick: ((ListItemData) -> Void)? = nil,
@@ -51,6 +55,7 @@ public struct WrapExpandableListView<T: Sendable>: View {
     self.backgroundColor = backgroundColor
     self.hideSensitiveContent = hideSensitiveContent
     self.hasHeader = hasHeader
+    self.isExpandable = isExpandable
     self.isLoading = isLoading
     self.expandsWhen = expandsWhen
     self.onItemClick = onItemClick
@@ -64,6 +69,7 @@ public struct WrapExpandableListView<T: Sendable>: View {
           ExpandableCardView(
             backgroundColor: backgroundColor,
             header: header,
+            isExpandable: isExpandable,
             isLoading: isLoading,
             expandsWhen: expandsWhen,
             onExpand: onExpand.map { report in { report(nil, height) } }

@@ -205,7 +205,8 @@ final class AddDocumentViewModel<Router: RouterHost>: ViewModel<Router, AddDocum
   private func scanToolbarAction() -> ToolBarContent.Action {
     .init(
       image: Theme.shared.image.qrCodeViewfinder,
-      accessibilityLocator: AddDocumentLocators.scanQrCode
+      accessibilityLocator: AddDocumentLocators.scanQrCode,
+      accessibilityLabel: .scanQrCode
     ) {
       self.onScanClick()
     }

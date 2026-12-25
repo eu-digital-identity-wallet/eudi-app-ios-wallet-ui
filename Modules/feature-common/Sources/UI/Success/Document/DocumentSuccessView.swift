@@ -112,14 +112,16 @@ private func documents<RequestItem: Sendable>(
     VStack(alignment: .leading, spacing: SPACING_MEDIUM) {
       ForEach(viewState.items.indices, id: \.self) { index in
         let section = viewState.items[index]
+        let isExpandable = !section.listItems.isEmpty || viewState.config.isIssuingDocument
         WrapExpandableListView(
           header: .init(
             mainContent: .text(.custom(section.title)),
-            supportingText: .viewDetails
+            supportingText: isExpandable ? .viewDetails : section.cardSupportingText
           ),
           items: section.listItems,
           backgroundColor: backgroundColor,
           hideSensitiveContent: false,
+          isExpandable: isExpandable,
           isLoading: viewState.isLoading,
           onItemClick: { onSelectionChanged($0.groupId) }
         )

@@ -239,11 +239,12 @@ struct FiltersListView: View {
       Spacer(minLength: SPACING_MEDIUM)
 
       DatePicker(
-        "",
         selection: selection,
         in: range,
         displayedComponents: .date
-      )
+      ) {
+        Text(title)
+      }
       .labelsHidden()
       .datePickerStyle(.compact)
       .tint(Theme.shared.color.accent)

@@ -258,9 +258,51 @@ final class TestWrapListItemView: EudiTest {
     XCTAssertTrue(data.enabled)
     XCTAssertFalse(data.isChecked)
   }
+
+  @MainActor
+  func testIsButton_WhenARowWithAnIconIsTappable_ThenItIsReadAsAButton() {
+    // Then
+    XCTAssertTrue(row(trailingContent: .icon(Theme.shared.image.plus)).isButton)
+    XCTAssertTrue(row(trailingContent: .textWithIcon(Theme.shared.image.chevronRight)).isButton)
+  }
+
+  @MainActor
+  func testIsButton_WhenARowWithAnIconIsNotTappableAsAWhole_ThenItIsNotReadAsAButton() {
+    // Given
+    let icon = TrailingContent.icon(Theme.shared.image.plus)
+
+    // Then
+    XCTAssertFalse(row(trailingContent: icon, action: nil).isButton)
+    XCTAssertFalse(row(trailingContent: icon, clickableArea: .trailingContent).isButton)
+  }
+
+  @MainActor
+  func testIsButton_WhenARowOnlyShowsDataOrAChoice_ThenItIsNotReadAsAButton() {
+    // Then
+    XCTAssertFalse(row(trailingContent: nil).isButton)
+    XCTAssertFalse(row(trailingContent: .empty).isButton)
+    XCTAssertFalse(claimRow(isEnabled: true, isChecked: true).isButton)
+  }
 }
 
 private extension TestWrapListItemView {
+
+  /// A row that shows a document, as the lists of the app build it, with the given end.
+  @MainActor
+  func row(
+    trailingContent: TrailingContent?,
+    clickableArea: WrapListItemView.ClickableArea = .entireRow,
+    action: (() -> Void)? = {}
+  ) -> WrapListItemView {
+    WrapListItemView(
+      listItem: ListItemData(
+        mainContent: .text(.custom("PID")),
+        trailingContent: trailingContent
+      ),
+      clickableArea: clickableArea,
+      action: action
+    )
+  }
 
   /// A claim row built as the request screen builds it: the claim's name above its value, and a checkbox at its end
   /// whose toggles are recorded in `toggles`.

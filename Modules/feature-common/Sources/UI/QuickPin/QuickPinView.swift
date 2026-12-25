@@ -119,6 +119,7 @@ private struct QuickPinViewContainer: View {
 
       PinTextFieldView(
         pinTitle: viewState.pinTextFieldTitle,
+        accessibilityName: viewState.pinTextFieldTitle,
         numericText: $uiPinInputField,
         maxDigits: viewState.quickPinSize,
         isSecureEntry: true,

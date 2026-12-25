@@ -20,6 +20,7 @@ public struct ExpandableCardView<Content: View>: View {
   private let header: ListItemData
   private let backgroundColor: Color
   private let mainTextVerticalPadding: CGFloat?
+  private let isExpandable: Bool
   private let isLoading: Bool
   private let expandsWhen: Bool
   private let onExpand: (() -> Void)?
@@ -28,11 +29,13 @@ public struct ExpandableCardView<Content: View>: View {
   /// The card opens when it appears with `expandsWhen` true, and again whenever `expandsWhen` becomes true;
   /// the user can still close it. `onExpand` runs each time the user opens the card, once the opening animation
   /// has finished and the content is laid out, so a screen can bring the opened content into view; it does not
-  /// run when `expandsWhen` opens the card.
+  /// run when `expandsWhen` opens the card. With `isExpandable` false there is nothing to open: the card shows only its
+  /// header, without the chevron, and does not react to taps.
   public init(
     backgroundColor: Color = Theme.shared.color.groupedBackground,
     header: ListItemData,
     mainTextVerticalPadding: CGFloat? = nil,
+    isExpandable: Bool = true,
     isLoading: Bool = false,
     expandsWhen: Bool = false,
     onExpand: (() -> Void)? = nil,
@@ -41,6 +44,7 @@ public struct ExpandableCardView<Content: View>: View {
     self.header = header
     self.backgroundColor = backgroundColor
     self.mainTextVerticalPadding = mainTextVerticalPadding
+    self.isExpandable = isExpandable
     self.isLoading = isLoading
     self.expandsWhen = expandsWhen
     self.onExpand = onExpand
@@ -63,9 +67,9 @@ public struct ExpandableCardView<Content: View>: View {
               supportingText: header.supportingText,
               supportingTextColor: header.supportingTextColor,
               leadingContent: header.leadingContent,
-              trailingContent: .icon(
-                isExpanded ? Theme.shared.image.chevronUp : Theme.shared.image.chevronDown
-              )
+              trailingContent: isExpandable
+              ? .icon(isExpanded ? Theme.shared.image.chevronUp : Theme.shared.image.chevronDown)
+              : nil
             ),
             mainTextVerticalPadding: mainTextVerticalPadding
           ) {
@@ -73,12 +77,15 @@ public struct ExpandableCardView<Content: View>: View {
           }
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(headerAccessibilityLabel)
-          .accessibilityAddTraits(.isButton)
-          .accessibilityAction {
-            toggle()
+          .if(isExpandable) {
+            $0
+              .accessibilityAddTraits(.isButton)
+              .accessibilityAction {
+                toggle()
+              }
           }
 
-          if isExpanded {
+          if isExpandable, isExpanded {
             content()
           }
         }
@@ -92,9 +99,10 @@ public struct ExpandableCardView<Content: View>: View {
     }
   }
 
-  /// Opens or closes the card on a tap on its header or VoiceOver's activation; nothing happens while it loads.
+  /// Opens or closes the card on a tap on its header or VoiceOver's activation; nothing happens while it loads or when
+  /// it is not expandable.
   private func toggle() {
-    if !isLoading {
+    if isExpandable, !isLoading {
       let isOpening = !isExpanded
       withAnimation {
         isExpanded.toggle()

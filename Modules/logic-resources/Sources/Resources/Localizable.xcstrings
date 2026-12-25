@@ -67,6 +67,17 @@
         }
       }
     },
+    "add_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "alert_access_online_services" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,6 +349,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enable bluetooth?"
+          }
+        }
+      }
+    },
+    "bookmark_filled_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark filled"
+          }
+        }
+      }
+    },
+    "bookmark_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark"
           }
         }
       }
@@ -1236,6 +1269,17 @@
         }
       }
     },
+    "filters_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filters"
+          }
+        }
+      }
+    },
     "generic_error_description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1665,6 +1709,17 @@
         }
       }
     },
+    "link_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        }
+      }
+    },
     "load_sample_data" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1720,6 +1775,28 @@
         }
       }
     },
+    "low_on_credentials_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Few instances remaining"
+          }
+        }
+      }
+    },
+    "menu_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu"
+          }
+        }
+      }
+    },
     "minute_ago" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1760,6 +1837,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wallet needs to be activated first with a National ID"
+          }
+        }
+      }
+    },
+    "more_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More Items"
           }
         }
       }
@@ -1951,6 +2039,17 @@
         }
       }
     },
+    "pin_digit_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digit %@ of %@"
+          }
+        }
+      }
+    },
     "pin_not_found_error" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2013,6 +2112,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show this QR code to an interacting party within close proximity to authenticate your identity."
+          }
+        }
+      }
+    },
+    "qr_code_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR Code"
           }
         }
       }
@@ -2508,6 +2618,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Why we need your data?"
+          }
+        }
+      }
+    },
+    "request_data_no_details_requested" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No details requested"
           }
         }
       }
@@ -3409,7 +3530,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The document was successfully added from your favorite list"
+            "value" : "The document was successfully added to your favorite list"
           }
         }
       }
@@ -5115,6 +5236,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check Registration Certificates"
+          }
+        }
+      }
+    },
+    "verified_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verified"
           }
         }
       }

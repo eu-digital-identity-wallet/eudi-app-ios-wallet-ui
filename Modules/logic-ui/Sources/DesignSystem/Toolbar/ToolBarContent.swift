@@ -21,6 +21,8 @@ public extension ToolBarContent {
     public let id = UUID()
     public let title: LocalizableStringKey?
     public let accessibilityLocator: LocatorType
+    /// The spoken name of an action whose icon does not say what it does; without one, the name of the icon is read.
+    public let accessibilityLabel: LocalizableStringKey?
     public let image: Image?
     public let hasIndicator: Bool?
     public let disabled: Bool
@@ -32,6 +34,7 @@ public extension ToolBarContent {
       title: LocalizableStringKey? = nil,
       image: Image? = nil,
       accessibilityLocator: LocatorType,
+      accessibilityLabel: LocalizableStringKey? = nil,
       hasIndicator: Bool? = nil,
       disabled: Bool = false,
       tintColor: Color? = nil,
@@ -40,6 +43,7 @@ public extension ToolBarContent {
     ) {
       self.title = title
       self.accessibilityLocator = accessibilityLocator
+      self.accessibilityLabel = accessibilityLabel
       self.image = image
       self.hasIndicator = hasIndicator
       self.disabled = disabled
@@ -111,15 +115,16 @@ private struct ActionView: View {
             : action.tintColor
         )
         .disabled(disabled)
-        .accessibilityElement()
         .accessibilityLocator(
-          action.accessibilityLocator
+          action.accessibilityLocator,
+          label: action.accessibilityLabel?.toString
         )
       } else {
         content
-          .accessibilityElement()
+          .accessibilityElement(children: .combine)
           .accessibilityLocator(
-            action.accessibilityLocator
+            action.accessibilityLocator,
+            label: action.accessibilityLabel?.toString
           )
       }
     }

@@ -79,6 +79,7 @@ private struct ProximityConnectionViewContainer: View {
           Image(uiImage: image)
             .resizable()
             .transition(.opacity)
+            .accessibilityLabel(Text(.qrCodeIconDescription))
         } else {
           ContentLoaderView(showLoader: .constant(true))
         }

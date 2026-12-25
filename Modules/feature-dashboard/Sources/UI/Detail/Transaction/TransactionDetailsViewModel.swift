@@ -139,6 +139,7 @@ final class TransactionDetailsViewModel<Router: RouterHost>: ViewModel<Router, T
         .init(
           image: Theme.shared.image.trash,
           accessibilityLocator: TransactionDetailsLocators.deleteNavigationBarButton,
+          accessibilityLabel: .transactionDetailsDeleteButton,
           disabled: viewState.isLoading || viewState.error != nil
         ) {
           self.onShowDeleteModal()

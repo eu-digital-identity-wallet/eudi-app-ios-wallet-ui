@@ -39,12 +39,13 @@ public struct TransactionPresentationActionsUi: Equatable, Sendable {
 }
 
 extension TransactionLogDomain.Presentation {
-  /// No deletion request is offered when the registration certificate was issued to another party than the one that
-  /// asked, since its contacts are not that party's, as on Android.
+  /// No deletion request is offered when no claims were shared, only documents without data, or when the registration
+  /// certificate was issued to another party than the one that asked, since its contacts are not that party's, as on
+  /// Android.
   func contacts(for action: TransactionDataProtectionAction) -> [TransactionContactUi] {
     let sources: [String] = switch action {
     case .requestDataDeletion:
-      claimsPresented.isEmpty || registrationCheck == .notBoundToRequester ? [] : party.contacts
+      claimsPresented.allSatisfy(\.claims.isEmpty) || registrationCheck == .notBoundToRequester ? [] : party.contacts
     case .reportSuspiciousTransaction:
       registration?.dpa?.contacts ?? []
     }
