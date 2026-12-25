@@ -186,14 +186,20 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   func applyFilters() {
     didApplyFilters = true
     isFilterModalShowing = false
-    fetch()
+    Task {
+      await interactor.applyFilters()
+      fetchAfterFilters()
+    }
   }
 
   func onFiltersDismissed() {
-    if didApplyFilters {
+    guard !didApplyFilters else {
       didApplyFilters = false
-    } else {
-      fetch()
+      return
+    }
+    Task {
+      await interactor.revertFilters()
+      fetchAfterFilters()
     }
   }
 
@@ -207,6 +213,13 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
     Task {
       await interactor.resetFilters()
     }
+  }
+
+  /// Reads the history again once the choice made in the sheet is applied or dropped. A load would apply it in either
+  /// case, or not at all when it is stopped. The tab may have left the screen by then.
+  private func fetchAfterFilters() {
+    guard isOnScreen else { return }
+    fetch()
   }
 
   func revertFilters() {

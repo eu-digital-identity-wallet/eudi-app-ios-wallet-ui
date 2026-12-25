@@ -36,6 +36,7 @@ final class TestTransactionTabViewModel: EudiTest {
       when(mock.onFilterChangeState()).thenReturn(stream)
       when(mock.initializeFilters(filterableList: any(), minStartDate: any(), maxEndDate: any())).thenDoNothing()
       when(mock.applyFilters()).thenDoNothing()
+      when(mock.revertFilters()).thenDoNothing()
     }
   }
 
@@ -318,7 +319,7 @@ final class TestTransactionTabViewModel: EudiTest {
     // When
     viewModel.applyFilters()
     viewModel.onFiltersDismissed()
-    await waitUntil { loads.entries.count == 2 }
+    await waitUntil { loads.entries.count == 3 }
     try? await Task.sleep(seconds: 0.2)
 
     // Then
@@ -329,7 +330,7 @@ final class TestTransactionTabViewModel: EudiTest {
     viewModel.showFilters()
     viewModel.isFilterModalShowing = false
     viewModel.onFiltersDismissed()
-    await waitUntil { loads.entries.count == 3 }
+    await waitUntil { loads.entries.count == 4 }
 
     // Then
     verify(interactor, times(3)).fetchTransactions()
@@ -354,6 +355,90 @@ final class TestTransactionTabViewModel: EudiTest {
     // Then
     let shownHistories = await heldInteractor.shownHistories
     XCTAssertEqual(shownHistories, [date(day: 2)])
+  }
+
+  @MainActor
+  func testOnFiltersDismissed_WhenTheChoiceIsNotConfirmed_ThenItIsDroppedBeforeTheHistoryIsReadAgain() async {
+    // Given
+    let reverting = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(reverting: reverting)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+
+    // When
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await reverting.waitUntilReached()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters", "revertFilters"])
+
+    // When
+    await reverting.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "revertFilters", "fetchTransactions", "applyFilters"]
+    )
+  }
+
+  @MainActor
+  func testOnFiltersDismissed_WhenTheTabIsHiddenMeanwhile_ThenItsHistoryIsNotRead() async {
+    // Given
+    let reverting = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(reverting: reverting)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await reverting.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await reverting.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchTransactions", "applyFilters", "revertFilters"])
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  /// 1. The user applies a choice of filters.
+  /// 2. The user opens the filters again before the history was read, which stops the load.
+  ///
+  /// Expected result: the choice was applied all the same.
+  @MainActor
+  func testApplyFilters_WhenTheNextSheetStopsTheLoad_ThenTheChoiceIsAppliedAllTheSame() async {
+    // Given
+    let first = HeldCall()
+    let second = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(loads: [(first, date(day: 1)), (second, date(day: 2))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await first.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+
+    // When
+    viewModel.applyFilters()
+    viewModel.onFiltersDismissed()
+    await second.waitUntilReached()
+    viewModel.showFilters()
+    await second.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchTransactions", "applyFilters", "applyFilters", "fetchTransactions"]
+    )
   }
 
   /// The history is read again anyway when its tab is shown.
@@ -515,27 +600,33 @@ private extension TestTransactionTabViewModel {
   }
 }
 
-/// Holds its loads, in their order, and its filtering. Records the histories that reach the filters, each by the date
-/// of its first entry.
+/// Holds its loads, in their order, its filtering and its reverting. Records its calls, and the histories that reach
+/// the filters, each by the date of its first entry.
 private actor StubTransactionTabInteractor: TransactionTabInteractor {
+
+  let calls = RecordingCallLog()
 
   private(set) var shownHistories: [Date] = []
 
   private let filtering: HeldCall?
+  private let reverting: HeldCall?
   private let loadFails: Bool
   private var loads: [(call: HeldCall, startDate: Date)]
 
   init(
     loads: [(call: HeldCall, startDate: Date)] = [],
     filtering: HeldCall? = nil,
+    reverting: HeldCall? = nil,
     loadFails: Bool = false
   ) {
     self.loads = loads
     self.filtering = filtering
+    self.reverting = reverting
     self.loadFails = loadFails
   }
 
   func fetchTransactions() async throws -> TransactionsPartialState {
+    calls.record("fetchTransactions")
     var startDate = Date()
     if !loads.isEmpty {
       let load = loads.removeFirst()
@@ -551,6 +642,7 @@ private actor StubTransactionTabInteractor: TransactionTabInteractor {
   }
 
   func applyFilters() async {
+    calls.record("applyFilters")
     await filtering?.hold()
   }
 
@@ -559,7 +651,11 @@ private actor StubTransactionTabInteractor: TransactionTabInteractor {
   }
 
   func resetFilters() async {}
-  func revertFilters() async {}
+  func revertFilters() async {
+    calls.record("revertFilters")
+    await reverting?.hold()
+  }
+
   func updateFilters(sectionID: String, filterID: String) async {}
   func updateDateFilters(sectionID: String, filterID: String, startDate: Date, endDate: Date) async {}
   func applySearch(query: String) async {}

@@ -284,15 +284,28 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   func applyFilters() {
     didApplyFilters = true
     isFilterModalShowing = false
-    fetch()
+    Task {
+      await interactor.applyFilters()
+      fetchAfterFilters()
+    }
   }
 
   func onFiltersDismissed() {
-    if didApplyFilters {
+    guard !didApplyFilters else {
       didApplyFilters = false
-    } else {
-      fetch()
+      return
     }
+    Task {
+      await interactor.revertFilters()
+      fetchAfterFilters()
+    }
+  }
+
+  /// Reads the list again once the choice made in the sheet is applied or dropped. A load would apply it in either
+  /// case, or not at all when it is stopped. The tab may have left the screen by then.
+  private func fetchAfterFilters() {
+    guard isOnScreen else { return }
+    fetch()
   }
 
   /// The running load may have read the list before the change, so it starts again too.

@@ -147,6 +147,87 @@ final class TestDocumentTabViewModel: EudiTest {
     verify(interactor, times(2)).initializeFilters(filterableList: any())
   }
 
+  @MainActor
+  func testOnFiltersDismissed_WhenTheChoiceIsNotConfirmed_ThenItIsDroppedBeforeTheListIsReadAgain() async {
+    // Given
+    let reverting = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(reverting: reverting)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+
+    // When
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await reverting.waitUntilReached()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "revertFilters"])
+
+    // When
+    await reverting.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(
+      heldInteractor.calls.entries,
+      ["fetchDocuments", "applyFilters", "revertFilters", "fetchDocuments", "applyFilters"]
+    )
+  }
+
+  @MainActor
+  func testOnFiltersDismissed_WhenTheTabIsHiddenMeanwhile_ThenItsListIsNotRead() async {
+    // Given
+    let reverting = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(reverting: reverting)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await reverting.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await reverting.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "revertFilters"])
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  /// 1. The user applies a choice of filters.
+  /// 2. The user opens the filters again before the list was read, which stops the load.
+  ///
+  /// Expected result: the choice was applied all the same.
+  @MainActor
+  func testApplyFilters_WhenTheNextSheetStopsTheLoad_ThenTheChoiceIsAppliedAllTheSame() async {
+    // Given
+    let first = HeldCall()
+    let second = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(first, list("a")), (second, list("b"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await first.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+
+    // When
+    viewModel.applyFilters()
+    viewModel.onFiltersDismissed()
+    await second.waitUntilReached()
+    viewModel.showFilters()
+    await second.end()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(heldInteractor.calls.entries, ["fetchDocuments", "applyFilters", "applyFilters", "fetchDocuments"])
+  }
+
   /// The last document was deleted. Without the empty list the filters would keep the old one.
   @MainActor
   func testFetch_WhenThereAreNoDocuments_ThenTheFiltersGetTheEmptyList() async {
@@ -232,7 +313,7 @@ final class TestDocumentTabViewModel: EudiTest {
     let load = HeldCall()
     let heldInteractor = StubDocumentTabInteractor(loads: [(load, list("a"))])
     let viewModel = makeViewModel(interactor: heldInteractor)
-    viewModel.fetch()
+    viewModel.onAppear()
     await load.waitUntilReached()
 
     // When
@@ -257,7 +338,8 @@ final class TestDocumentTabViewModel: EudiTest {
   @MainActor
   func testOnFiltersDismissed_WhenClosedWithoutApplying_ThenReloadsTheListOnce() async {
     // Given
-    let viewModel = makeViewModel()
+    let viewModel = makeShownViewModel()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
     viewModel.showFilters()
     viewModel.handleRefreshotification()
 
@@ -267,13 +349,14 @@ final class TestDocumentTabViewModel: EudiTest {
     await waitUntil { viewModel.viewState.lifecycle == .active }
 
     // Then
-    verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
+    verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
   }
 
   @MainActor
   func testApplyFilters_WhenTheFiltersAreOpen_ThenClosesThemAndTheDismissalDoesNotReloadAgain() async {
     // Given
-    let viewModel = makeViewModel()
+    let viewModel = makeShownViewModel()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
     viewModel.showFilters()
 
     // When
@@ -284,7 +367,7 @@ final class TestDocumentTabViewModel: EudiTest {
 
     // Then
     XCTAssertFalse(viewModel.isFilterModalShowing)
-    verify(interactor, times(1)).fetchDocuments(shouldRefreshCounters: any())
+    verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
   }
 
   @MainActor
@@ -805,32 +888,39 @@ private extension TestDocumentTabViewModel {
   }
 }
 
-/// Holds its loads, in their order, its deletion and its filtering. Records the lists that reach the filters.
+/// Holds its loads, in their order, its deletion, its filtering and its reverting. Records its calls, and the lists
+/// that reach the filters.
 private actor StubDocumentTabInteractor: DocumentTabInteractor {
 
   let filterResults: AsyncStream<DocumentFiltersPartialState>.Continuation
+
+  let calls = RecordingCallLog()
 
   private(set) var shownLists: [FilterableList] = []
 
   private let filterStates: AsyncStream<DocumentFiltersPartialState>
   private let deletion: HeldCall?
   private let filtering: HeldCall?
+  private let reverting: HeldCall?
   private var loads: [(call: HeldCall, list: FilterableList)]
 
   init(
     loads: [(call: HeldCall, list: FilterableList)] = [],
     deletion: HeldCall? = nil,
-    filtering: HeldCall? = nil
+    filtering: HeldCall? = nil,
+    reverting: HeldCall? = nil
   ) {
     let (stream, continuation) = AsyncStream.makeStream(of: DocumentFiltersPartialState.self)
     self.filterStates = stream
     self.filterResults = continuation
     self.deletion = deletion
     self.filtering = filtering
+    self.reverting = reverting
     self.loads = loads
   }
 
   func fetchDocuments(shouldRefreshCounters: Bool) async -> FilterableList {
+    calls.record("fetchDocuments")
     guard !loads.isEmpty else { return FilterableList(items: []) }
     let load = loads.removeFirst()
     await load.call.hold()
@@ -859,11 +949,16 @@ private actor StubDocumentTabInteractor: DocumentTabInteractor {
   }
 
   func applyFilters() async {
+    calls.record("applyFilters")
     await filtering?.hold()
   }
 
   func resetFilters() async {}
-  func revertFilters() async {}
+  func revertFilters() async {
+    calls.record("revertFilters")
+    await reverting?.hold()
+  }
+
   func applySearch(query: String) async {}
   func updateFilters(sectionID: String, filterID: String) async {}
 }
