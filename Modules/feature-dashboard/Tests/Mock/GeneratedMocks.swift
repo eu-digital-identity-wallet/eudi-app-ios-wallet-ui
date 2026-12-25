@@ -9689,26 +9689,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
         )
     }
 
-    public func updateSortOrder(sortOrder p0: SortOrderType) async {
-        return await cuckoo_manager.call(
-            "updateSortOrder(sortOrder p0: SortOrderType) async",
-            parameters: (p0),
-            escapingParameters: (p0),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.updateSortOrder(sortOrder: p0)
-        )
-    }
-
-    public func updateSort(filterId p0: String) async {
-        return await cuckoo_manager.call(
-            "updateSort(filterId p0: String) async",
-            parameters: (p0),
-            escapingParameters: (p0),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.updateSort(filterId: p0)
-        )
-    }
-
     public struct __StubbingProxy_FilterValidator: Cuckoo.StubbingProxy {
         private let cuckoo_manager: Cuckoo.MockManager
     
@@ -9768,22 +9748,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
             let matchers: [Cuckoo.ParameterMatcher<(String, String, Date, Date)>] = [wrap(matchable: p0) { $0.0 }, wrap(matchable: p1) { $0.1 }, wrap(matchable: p2) { $0.2 }, wrap(matchable: p3) { $0.3 }]
             return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
                 method: "updateDateFilters(filterGroupId p0: String, filterId p1: String, startDate p2: Date, endDate p3: Date) async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func updateSortOrder<M1: Cuckoo.Matchable>(sortOrder p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(SortOrderType)> where M1.MatchedType == SortOrderType {
-            let matchers: [Cuckoo.ParameterMatcher<(SortOrderType)>] = [wrap(matchable: p0) { $0 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
-                method: "updateSortOrder(sortOrder p0: SortOrderType) async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func updateSort<M1: Cuckoo.Matchable>(filterId p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(String)> where M1.MatchedType == String {
-            let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
-            return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
-                method: "updateSort(filterId p0: String) async",
                 parameterMatchers: matchers
             ))
         }
@@ -9883,30 +9847,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
                 sourceLocation: sourceLocation
             )
         }
-        
-        
-        @discardableResult
-        func updateSortOrder<M1: Cuckoo.Matchable>(sortOrder p0: M1) -> Cuckoo.__DoNotUse<(SortOrderType), Void> where M1.MatchedType == SortOrderType {
-            let matchers: [Cuckoo.ParameterMatcher<(SortOrderType)>] = [wrap(matchable: p0) { $0 }]
-            return cuckoo_manager.verify(
-                "updateSortOrder(sortOrder p0: SortOrderType) async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
-        func updateSort<M1: Cuckoo.Matchable>(filterId p0: M1) -> Cuckoo.__DoNotUse<(String), Void> where M1.MatchedType == String {
-            let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
-            return cuckoo_manager.verify(
-                "updateSort(filterId p0: String) async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
     }
 }
 
@@ -9939,14 +9879,6 @@ public class FilterValidatorStub:FilterValidator, @unchecked Sendable {
     }
     
     public func updateDateFilters(filterGroupId p0: String, filterId p1: String, startDate p2: Date, endDate p3: Date) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func updateSortOrder(sortOrder p0: SortOrderType) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func updateSort(filterId p0: String) async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
 }

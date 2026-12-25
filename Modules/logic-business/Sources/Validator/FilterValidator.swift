@@ -27,35 +27,17 @@ public protocol FilterValidator: Sendable {
   func revertFilters() async
   func updateFilter(filterGroupId: String, filterId: String) async
   func updateDateFilters(filterGroupId: String, filterId: String, startDate: Date, endDate: Date) async
-  func updateSortOrder(sortOrder: SortOrderType) async
-  func updateSort(filterId: String) async
 }
 
 final actor FilterValidatorImpl: FilterValidator {
 
-  private var appliedFilters: Filters
-  private var defaultFilters: Filters
+  private var appliedFilters: Filters = Filters.emptyFilters()
+  private var defaultFilters: Filters = Filters.emptyFilters()
   private var searchQuery: String = ""
-  private var initialList: FilterableList
-  private var filteredList: FilterableList
-  private var filterableList: FilterableList
+  private var initialList: FilterableList = FilterableList(items: [])
   private var snapshotFilters: Filters = Filters.emptyFilters()
   private let filterResultSubject: SendablePassthroughSubject<FilterResultPartialState> = .init()
   private var hasDefaultFilters: Bool = false
-
-  init(
-    filters: Filters? = nil,
-    initialFilters: Filters? = nil,
-    initialList: FilterableList? = nil,
-    filterableList: FilterableList? = nil,
-    filteredList: FilterableList? = nil
-  ) {
-    self.appliedFilters = filters ?? Filters.emptyFilters()
-    self.defaultFilters = initialFilters ?? Filters.emptyFilters()
-    self.initialList = initialList ?? FilterableList(items: [])
-    self.filterableList = filterableList ?? FilterableList(items: [])
-    self.filteredList = filteredList ?? FilterableList(items: [])
-  }
 
   deinit {
     filterResultSubject.send(.completion)
@@ -208,42 +190,6 @@ final actor FilterValidatorImpl: FilterValidator {
   func applySearch(query: String) async {
     searchQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
     await applyFilters()
-  }
-
-  func updateSortOrder(sortOrder: SortOrderType) async {
-    let filterToUpdateOrderChange = snapshotFilters.isEmpty ? appliedFilters : snapshotFilters
-    snapshotFilters = filterToUpdateOrderChange.copy(sortOrder: sortOrder)
-
-    self.filterResultSubject.send(
-      .success(
-        .filterUpdateResult(
-          updatedFilters: snapshotFilters
-        )
-      )
-    )
-  }
-
-  func updateSort(filterId: String) async {
-    let filtersToUpdate = snapshotFilters.isEmpty ? appliedFilters : snapshotFilters
-
-    guard let currentSort = filtersToUpdate.sort else {
-      return
-    }
-
-    let updatedSortFilters = currentSort.filters.map { filter in
-      filter.copy(selected: filter.id == filterId)
-    }
-    let updatedSort = currentSort.copy(filters: updatedSortFilters)
-
-    snapshotFilters = filtersToUpdate.copy(sort: updatedSort)
-
-    self.filterResultSubject.send(
-      .success(
-        .filterUpdateResult(
-          updatedFilters: snapshotFilters
-        )
-      )
-    )
   }
 
   private func applyMultipleSelectionFilter(
