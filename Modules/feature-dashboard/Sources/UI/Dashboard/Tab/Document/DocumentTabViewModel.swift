@@ -79,7 +79,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
   @ObservationIgnored
   private var didApplyFilters = false
-  /// Between `onAppear()` and `onDisappear()`, so an issued document isn't pointed out while the tab is hidden.
+  /// Between `onAppear()` and `onDisappear()`. A hidden tab points out no issued document, and it leaves the toolbar,
+  /// which the tabs share, to the one on screen.
   @ObservationIgnored
   private var isOnScreen = false
 
@@ -254,7 +255,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
       switch state {
       case .success:
         setState { $0.copy(deletingDocumentIds: $0.deletingDocumentIds.subtracting([documentId])) }
-        fetch()
+        handleRefreshotification()
       case .noDocuments:
         router.popTo(with: .featureStartupModule(.startup))
       case .failure(let error):
@@ -407,6 +408,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   private func updateToolBar() {
+    guard isOnScreen else { return }
     self.onUpdateToolbar(
       .init(
         trailingActions: [

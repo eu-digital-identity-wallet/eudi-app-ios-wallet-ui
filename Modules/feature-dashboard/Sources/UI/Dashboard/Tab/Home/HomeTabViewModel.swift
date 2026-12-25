@@ -62,8 +62,10 @@ final class HomeTabViewModel<Router: RouterHost>: ViewModel<Router, HomeTabState
     )
   }
 
+  /// The tabs share the toolbar, so a tab that is no longer on screen leaves it alone.
   func onCreate() async {
     let username = await interactor.fetchUsername()
+    guard !Task.isCancelled else { return }
     setState { $0.copy(username: getUserName(username)) }
     onUpdateToolbar(
       .init(

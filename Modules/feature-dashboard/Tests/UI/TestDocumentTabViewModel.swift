@@ -16,6 +16,7 @@
 import XCTest
 import Cuckoo
 @testable import logic_core
+@testable import logic_resources
 @testable import logic_ui
 @testable import logic_business
 @testable import feature_dashboard
@@ -435,7 +436,8 @@ final class TestDocumentTabViewModel: EudiTest {
   @MainActor
   func testDeleteDeferredDocument_WhenTheDeletionFails_ThenShowsTheErrorAndTryAgainDeletesTheSameDocument() async {
     // Given
-    let viewModel = makeViewModel()
+    let viewModel = makeShownViewModel()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
     stub(interactor) { mock in
       when(mock.deleteDeferredDocument(with: any()))
         .thenReturn(.failure(WalletCoreError.unableFetchDocument), .success)
@@ -456,11 +458,12 @@ final class TestDocumentTabViewModel: EudiTest {
 
     // When
     viewModel.viewState.error?.action?()
-    await waitUntil { viewModel.viewState.lifecycle == .active }
+    try? await Task.sleep(seconds: 0.2)
 
     // Then
     XCTAssertNil(viewModel.viewState.error)
     verify(interactor, times(2)).deleteDeferredDocument(with: "a")
+    verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
   }
 
   /// 1. The user deletes a document, and the deletion takes a moment.
@@ -473,6 +476,8 @@ final class TestDocumentTabViewModel: EudiTest {
     let deletion = HeldCall()
     let heldInteractor = StubDocumentTabInteractor(deletion: deletion)
     let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
     viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
     viewModel.deleteDeferredDocument()
     await deletion.waitUntilReached()
@@ -487,11 +492,14 @@ final class TestDocumentTabViewModel: EudiTest {
 
     // When
     await deletion.end()
-    await waitUntil { viewModel.viewState.lifecycle == .active }
+    await waitUntil { viewModel.viewState.deletingDocumentIds.isEmpty }
     heldInteractor.filterResults.yield(.filterApplyResult([:], [], true))
     await waitUntil { !viewModel.viewState.isLoading }
+    try? await Task.sleep(seconds: 0.2)
 
     // Then
+    let shownLists = await heldInteractor.shownLists
+    XCTAssertEqual(shownLists.count, 2)
     XCTAssertFalse(viewModel.viewState.isLoading)
     XCTAssertEqual(viewModel.viewState.deletingDocumentIds, [])
   }
@@ -534,6 +542,85 @@ final class TestDocumentTabViewModel: EudiTest {
     XCTAssertEqual(viewModel.viewState.lifecycle, .active)
     XCTAssertTrue(viewModel.viewState.isLoading)
     await deletion.end()
+  }
+
+  /// 1. The user deletes a document and opens another tab before the deletion ends.
+  /// 2. The deletion ends.
+  ///
+  /// Expected result: the hidden tab doesn't read its list, which it does anyway once it is shown again.
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheTabIsHiddenBeforeItEnds_ThenTheTabStaysPaused() async {
+    // Given
+    let deletion = HeldCall()
+    let viewModel = makeViewModel(interactor: StubDocumentTabInteractor(deletion: deletion))
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await deletion.waitUntilReached()
+
+    // When
+    viewModel.onDisappear()
+    await deletion.end()
+    await waitUntil { viewModel.viewState.deletingDocumentIds.isEmpty }
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.deletingDocumentIds, [])
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabNotActivePaused)
+  }
+
+  /// The filters would otherwise be prepared while the app is away, and not again when the user returns.
+  @MainActor
+  func testDeleteDeferredDocument_WhenTheAppIsInTheBackground_ThenTheListIsReadOnReturn() async {
+    // Given
+    let deletion = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(deletion: deletion)
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.onDeleteDeferredDocument(with: document("a", state: .pending))
+    viewModel.deleteDeferredDocument()
+    await deletion.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await deletion.end()
+    await waitUntil { viewModel.viewState.deletingDocumentIds.isEmpty }
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    let listsInTheBackground = await heldInteractor.shownLists
+    XCTAssertEqual(listsInTheBackground.count, 1)
+    XCTAssertEqual(viewModel.viewState.lifecycle, .tabActivePaused)
+
+    // When
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    let listsOnReturn = await heldInteractor.shownLists
+    XCTAssertEqual(listsOnReturn.count, 2)
+  }
+
+  @MainActor
+  func testOnFiltersChanged_WhenTheTabIsHidden_ThenTheToolbarIsLeftToTheOtherTab() async {
+    // Given
+    var titles: [LocalizableStringKey] = []
+    let viewModel = makeViewModel { titles.append($0) }
+    viewModel.onAppear()
+    show([document("a")])
+    await waitUntil { !viewModel.viewState.documents.isEmpty }
+    let titlesWhileShown = titles
+
+    // When
+    viewModel.onDisappear()
+    show([])
+    await waitUntil { viewModel.viewState.documents[.Government]?.isEmpty == true }
+
+    // Then
+    XCTAssertEqual(titlesWhileShown, [.documents, .documents])
+    XCTAssertEqual(titles, titlesWhileShown)
   }
 
   @MainActor
@@ -650,11 +737,14 @@ final class TestDocumentTabViewModel: EudiTest {
 private extension TestDocumentTabViewModel {
 
   @MainActor
-  func makeViewModel(interactor: DocumentTabInteractor? = nil) -> DocumentTabViewModel<MockRouterHost> {
+  func makeViewModel(
+    interactor: DocumentTabInteractor? = nil,
+    onTitle: @escaping (LocalizableStringKey) -> Void = { _ in }
+  ) -> DocumentTabViewModel<MockRouterHost> {
     DocumentTabViewModel(
       router: MockRouterHost(),
       interactor: interactor ?? self.interactor,
-      onUpdateToolbar: { _, _ in }
+      onUpdateToolbar: { _, title in onTitle(title) }
     )
   }
 

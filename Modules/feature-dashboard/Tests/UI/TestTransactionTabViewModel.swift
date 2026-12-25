@@ -15,6 +15,7 @@
  */
 import XCTest
 @testable import logic_core
+@testable import logic_resources
 @testable import logic_ui
 @testable import logic_business
 @testable import feature_dashboard
@@ -202,6 +203,28 @@ final class TestTransactionTabViewModel: EudiTest {
   }
 
   @MainActor
+  func testOnFiltersChanged_WhenTheTabIsHidden_ThenTheToolbarIsLeftToTheOtherTab() async {
+    // Given
+    stubHistory()
+    var titles: [LocalizableStringKey] = []
+    let viewModel = makeViewModel { titles.append($0) }
+    let section = TransactionSectionUIModel(category: .today, transactions: [])
+    viewModel.onAppear()
+    filterResults.yield(.filterApplyResult([section], [], true))
+    await waitUntil { !viewModel.viewState.sections.isEmpty }
+    let titlesWhileShown = titles
+
+    // When
+    viewModel.onDisappear()
+    filterResults.yield(.filterApplyResult([], [], true))
+    await waitUntil { viewModel.viewState.sections.isEmpty }
+
+    // Then
+    XCTAssertEqual(titlesWhileShown, [.historyTitle, .historyTitle])
+    XCTAssertEqual(titles, titlesWhileShown)
+  }
+
+  @MainActor
   func testDeinit_WhenAnErrorIsShown_ThenTheTabDoesNotStayInMemory() async {
     // Given
     stub(interactor) { mock in
@@ -250,8 +273,15 @@ final class TestTransactionTabViewModel: EudiTest {
 private extension TestTransactionTabViewModel {
 
   @MainActor
-  func makeViewModel() -> TransactionTabViewModel<MockRouterHost> {
-    TransactionTabViewModel(router: MockRouterHost(), interactor: interactor, onUpdateToolbar: { _, _ in })
+  func makeViewModel(
+    interactor: TransactionTabInteractor? = nil,
+    onTitle: @escaping (LocalizableStringKey) -> Void = { _ in }
+  ) -> TransactionTabViewModel<MockRouterHost> {
+    TransactionTabViewModel(
+      router: MockRouterHost(),
+      interactor: interactor ?? self.interactor,
+      onUpdateToolbar: { _, title in onTitle(title) }
+    )
   }
 
   func stubHistory() {

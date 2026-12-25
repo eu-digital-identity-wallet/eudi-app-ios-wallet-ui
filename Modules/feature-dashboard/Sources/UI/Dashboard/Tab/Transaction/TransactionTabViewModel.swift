@@ -58,6 +58,10 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   @ObservationIgnored
   private var filtersTask: Task<Void, Never>?
+  /// Between `onAppear()` and `onDisappear()`. A hidden tab leaves the toolbar, which the tabs share, to the one on
+  /// screen.
+  @ObservationIgnored
+  private var isOnScreen = false
   @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
 
@@ -92,11 +96,13 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   func onAppear() {
+    isOnScreen = true
     updateToolBar()
     fetch()
   }
 
   func onDisappear() {
+    isOnScreen = false
     self.setState { $0.copy(lifecycle: .tabNotActivePaused) }
   }
 
@@ -276,6 +282,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   private func updateToolBar() {
+    guard isOnScreen else { return }
     self.onUpdateToolbar(
       .init(
         trailingActions: [
