@@ -495,6 +495,30 @@ final class TestFilterValidator: EudiTest {
     }
   }
 
+  /// 1. The user applies another date range.
+  /// 2. The user returns to the full range, at another time of its days.
+  ///
+  /// Expected result: only the first counts as a filter.
+  func testApplyFilters_WhenTheDatesAreChosen_ThenTheyCountUntilTheyAreTheFullRangeAgain() async {
+    // Given
+    let filters = dateRangeFilters(from: 100_000, to: 900_000)
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
+
+    // When
+    await filterValidator.applyFilters(sortOrder: .ascending)
+    let untouched = await hasDefaultFilters(in: &stream)
+    await chooseDates(from: 300_000, to: 900_000)
+    let laterStart = await hasDefaultFilters(in: &stream)
+    await chooseDates(from: 100_000, to: 700_000)
+    let earlierEnd = await hasDefaultFilters(in: &stream)
+    await chooseDates(from: 100_060, to: 900_060)
+    let fullRange = await hasDefaultFilters(in: &stream)
+
+    // Then
+    XCTAssertEqual([untouched, laterStart, earlierEnd, fullRange], [true, false, false, true])
+  }
+
   func testApplySearch_WhenTheListHasBeenEmptied_ThenItsOldItemsDoNotComeBack() async {
     // Given
     var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
@@ -750,38 +774,72 @@ final class TestFilterValidator: EudiTest {
   func testInitializeValidator_WhenTheUserChoseADateRange_ThenLoadingTheListAgainKeepsIt() async {
     // Given
     var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
-    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 5_000), filterableList: filterableList)
+    await filterValidator.initializeValidator(
+      filters: dateRangeFilters(from: 100_000, to: 500_000),
+      filterableList: filterableList
+    )
     await filterValidator.updateDateFilters(
       filterGroupId: FilterIds.FILTER_BY_TRANSACTION_DATE_GROUP_ID,
       filterId: FilterIds.FILTER_BY_TRANSACTION_DATE_RANGE,
-      startDate: Date(timeIntervalSince1970: 2_000),
-      endDate: Date(timeIntervalSince1970: 3_000)
+      startDate: Date(timeIntervalSince1970: 200_000),
+      endDate: Date(timeIntervalSince1970: 300_000)
     )
     await filterValidator.applyFilters(sortOrder: .ascending)
 
     // When
-    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 9_000), filterableList: filterableList)
+    await filterValidator.initializeValidator(
+      filters: dateRangeFilters(from: 100_000, to: 900_000),
+      filterableList: filterableList
+    )
     await filterValidator.applyFilters(sortOrder: .ascending)
 
     // Then
     let filters = await newestAppliedFilters(in: &stream)
-    XCTAssertEqual(filters?.first?.startDate, Date(timeIntervalSince1970: 2_000))
-    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 3_000))
+    XCTAssertEqual(filters?.first?.startDate, Date(timeIntervalSince1970: 200_000))
+    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 300_000))
   }
 
   func testInitializeValidator_WhenTheUserChoseNoDateRange_ThenLoadingTheListAgainFollowsTheNewDates() async {
     // Given
     var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
-    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 5_000), filterableList: filterableList)
+    await filterValidator.initializeValidator(
+      filters: dateRangeFilters(from: 100_000, to: 500_000),
+      filterableList: filterableList
+    )
     await filterValidator.applyFilters(sortOrder: .ascending)
 
     // When
-    await filterValidator.initializeValidator(filters: dateRangeFilters(from: 1_000, to: 9_000), filterableList: filterableList)
+    await filterValidator.initializeValidator(
+      filters: dateRangeFilters(from: 100_000, to: 900_000),
+      filterableList: filterableList
+    )
     await filterValidator.applyFilters(sortOrder: .ascending)
 
     // Then
     let filters = await newestAppliedFilters(in: &stream)
-    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 9_000))
+    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 900_000))
+  }
+
+  /// The full range, chosen by hand at another time of its days.
+  func testInitializeValidator_WhenTheUserChoseTheFullRange_ThenLoadingTheListAgainFollowsTheNewDates() async {
+    // Given
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(
+      filters: dateRangeFilters(from: 100_000, to: 500_000),
+      filterableList: filterableList
+    )
+    await chooseDates(from: 100_060, to: 500_060)
+
+    // When
+    await filterValidator.initializeValidator(
+      filters: dateRangeFilters(from: 100_000, to: 900_000),
+      filterableList: filterableList
+    )
+    await filterValidator.applyFilters(sortOrder: .ascending)
+
+    // Then
+    let filters = await newestAppliedFilters(in: &stream)
+    XCTAssertEqual(filters?.first?.endDate, Date(timeIntervalSince1970: 900_000))
   }
 
   /// A `SingleSelectionFilterGroup` containing the date-range filter id: `updateDateFilters` must set `startDate` and `endDate` on the matching filter rather than toggling its selected flag.
@@ -856,12 +914,29 @@ private extension TestFilterValidator {
     return filters.filterGroups.first?.filters
   }
 
+  func chooseDates(from start: TimeInterval, to end: TimeInterval) async {
+    await filterValidator.updateDateFilters(
+      filterGroupId: FilterIds.FILTER_BY_TRANSACTION_DATE_GROUP_ID,
+      filterId: FilterIds.FILTER_BY_TRANSACTION_DATE_RANGE,
+      startDate: Date(timeIntervalSince1970: start),
+      endDate: Date(timeIntervalSince1970: end)
+    )
+    await filterValidator.applyFilters(sortOrder: .ascending)
+  }
+
+  /// Of the newest event, the only one that the stream keeps.
+  func hasDefaultFilters(in stream: inout AsyncStream<FilterResultPartialState>.Iterator) async -> Bool? {
+    guard case .success(.filterApplyResult(_, _, let hasDefaultFilters)) = await stream.next() else { return nil }
+    return hasDefaultFilters
+  }
+
   /// The date filter of the history, whose default range runs from the oldest entry to the newest.
   func dateRangeFilters(from start: TimeInterval, to end: TimeInterval) -> Filters {
     let dateRange = FilterItem(
       id: FilterIds.FILTER_BY_TRANSACTION_DATE_RANGE,
       name: "Date Range",
       selected: true,
+      isDefault: true,
       startDate: Date(timeIntervalSince1970: start),
       endDate: Date(timeIntervalSince1970: end),
       filterableAction: Filter<TestAttributes>(predicate: { _, _ in true })

@@ -42,8 +42,6 @@ struct TransactionTabView<Router: RouterHost>: View {
         viewModel.resetFilters()
       } applyFiltersAction: {
         viewModel.applyFilters()
-      } showIndicator: {
-        viewModel.showIndicator()
       } revertFilters: {
         viewModel.revertFilters()
       }
@@ -164,7 +162,6 @@ private struct TransactionTabViewContainer: View {
     filterUIModel: [],
     lifecycle: .active,
     hasDefaultFilters: false,
-    dateHasChanged: false,
     minStartDate: Date(),
     maxEndDate: Date(),
     error: nil

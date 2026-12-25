@@ -347,7 +347,7 @@ final actor FilterValidatorImpl: FilterValidator {
 
       let previousDefaultFilter = previousDefaultGroup?.filters.first(where: { $0.id == newFilter.id })
       let userCustomizedDates = previousDefaultFilter.map {
-        existingFilter.startDate != $0.startDate || existingFilter.endDate != $0.endDate
+        !isSameDay(existingFilter.startDate, $0.startDate) || !isSameDay(existingFilter.endDate, $0.endDate)
       } ?? true
 
       return newFilter.copy(
@@ -428,7 +428,18 @@ final actor FilterValidatorImpl: FilterValidator {
 
     let allUnselectedAreNotDefault = allFilters.filter { !$0.selected }.allSatisfy { !$0.isDefault }
 
-    return allSelectedAreDefault && allUnselectedAreNotDefault
+    let defaultFilterItems = defaultFilters.filterGroups.flatMap { $0.filters }
+    let allDatesAreDefault = groups.flatMap { $0.filters }.allSatisfy { filter in
+      guard let defaultFilter = defaultFilterItems.first(where: { $0.id == filter.id }) else { return true }
+      return isSameDay(filter.startDate, defaultFilter.startDate) && isSameDay(filter.endDate, defaultFilter.endDate)
+    }
+
+    return allSelectedAreDefault && allUnselectedAreNotDefault && allDatesAreDefault
+  }
+
+  private func isSameDay(_ date: Date?, _ otherDate: Date?) -> Bool {
+    guard let date, let otherDate else { return date == otherDate }
+    return Calendar.current.isDate(date, inSameDayAs: otherDate)
   }
 
   private func mergeSort(newSort: FilterSort?, existingSort: FilterSort?) -> FilterSort? {

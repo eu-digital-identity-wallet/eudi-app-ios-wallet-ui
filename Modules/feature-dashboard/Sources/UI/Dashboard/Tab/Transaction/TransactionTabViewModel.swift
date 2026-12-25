@@ -25,7 +25,6 @@ struct TransactionTabState: ViewState {
   let filterUIModel: [FilterUISection]
   let lifecycle: Lifecycle
   let hasDefaultFilters: Bool
-  let dateHasChanged: Bool
   let minStartDate: Date
   let maxEndDate: Date
   let error: ContentErrorView.Config?
@@ -84,7 +83,6 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
         filterUIModel: [],
         lifecycle: .tabNotActivePaused,
         hasDefaultFilters: true,
-        dateHasChanged: false,
         minStartDate: Date(),
         maxEndDate: Date(),
         error: nil
@@ -170,14 +168,6 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
     fetch()
   }
 
-  func showIndicator() {
-    setState {
-      $0.copy(
-        dateHasChanged: true
-      )
-    }
-  }
-
   func showFilters() {
     isFilterModalShowing = true
     onbackground()
@@ -204,12 +194,6 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   func resetFilters() {
-    setState {
-      $0.copy(
-        dateHasChanged: false
-      )
-    }
-
     Task {
       await interactor.resetFilters()
     }
@@ -361,7 +345,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
         $0.copy(
           sections: sections,
           filterUIModel: filterSections,
-          hasDefaultFilters: viewState.dateHasChanged ? false : hasDefaultFilters
+          hasDefaultFilters: hasDefaultFilters
         )
       }
       updateToolBar()
