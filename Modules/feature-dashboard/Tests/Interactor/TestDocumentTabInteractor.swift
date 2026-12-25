@@ -322,18 +322,6 @@ final class TestDocumentTabInteractor: EudiTest {
     verify(filterValidator).applyFilters(sortOrder: Self.sortOrderAscending)
   }
   
-  func testResetFilters_WhenFilterValidatorResetFilters_ThenResetFiltersWasCalled() async {
-    // Given
-    stubInitializeValidator()
-    stubResetFilters()
-    
-    // When
-    await interactor.resetFilters()
-    
-    // Then
-    verify(filterValidator).resetFilters()
-  }
-  
   func testRevertFilters_WhenFilterValidatorRevertFilters_ThenRevertFiltersWasCalled() async {
     // Given
     stubInitializeValidator()
@@ -914,12 +902,6 @@ private extension TestDocumentTabInteractor {
     stub(filterValidator) { mock in
       when(mock.applyFilters(sortOrder: Self.sortOrderAscending))
         .thenDoNothing()
-    }
-  }
-  
-  func stubResetFilters() {
-    stub(filterValidator) { mock in
-      when(mock.resetFilters()).thenDoNothing()
     }
   }
   

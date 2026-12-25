@@ -53,7 +53,6 @@ public protocol DocumentTabInteractor: Sendable {
   func onFilterChangeState() async -> AsyncStream<DocumentFiltersPartialState>
   func initializeFilters(filterableList: FilterableList) async
   func applyFilters() async
-  func resetFilters() async
   func revertFilters() async
   func applySearch(query: String) async
   func updateFilters(sectionID: String, filterID: String) async
@@ -154,10 +153,6 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
 
   func applySearch(query: String) async {
     await filterValidator.applySearch(query: query)
-  }
-
-  func resetFilters() async {
-    await filterValidator.resetFilters()
   }
 
   func revertFilters() async {

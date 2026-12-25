@@ -28,7 +28,6 @@ struct FiltersListView: View {
   private let minStartDate: Date
   private let maxEndDate: Date
 
-  private var resetFiltersAction: () -> Void
   private var applyFiltersAction: () -> Void
   private var updateFiltersCallback: ((String, String) -> Void)?
   private var updateDateFiltersCallback: ((String, String, Date, Date) -> Void)?
@@ -40,14 +39,12 @@ struct FiltersListView: View {
     sections: [FilterUISection],
     minStartDate: Date? = nil,
     maxEndDate: Date? = nil,
-    resetFiltersAction: @escaping () -> Void,
     applyFiltersAction: @escaping () -> Void,
     revertFilters: @escaping () -> Void,
     updateFiltersCallback: ((String, String) -> Void)?,
     updateDateFiltersCallback: ((String, String, Date, Date) -> Void)? = nil
   ) {
     self.sections = sections
-    self.resetFiltersAction = resetFiltersAction
     self.applyFiltersAction = applyFiltersAction
     self.updateFiltersCallback = updateFiltersCallback
     self.updateDateFiltersCallback = updateDateFiltersCallback

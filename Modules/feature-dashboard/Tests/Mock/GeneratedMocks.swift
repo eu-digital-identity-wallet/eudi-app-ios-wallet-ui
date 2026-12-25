@@ -1978,16 +1978,6 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
         )
     }
 
-    public func resetFilters() async {
-        return await cuckoo_manager.call(
-            "resetFilters() async",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.resetFilters()
-        )
-    }
-
     public func revertFilters() async {
         return await cuckoo_manager.call(
             "revertFilters() async",
@@ -2079,14 +2069,6 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockDocumentTabInteractor.self,
                 method: "applyFilters() async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func resetFilters() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockDocumentTabInteractor.self,
-                method: "resetFilters() async",
                 parameterMatchers: matchers
             ))
         }
@@ -2209,18 +2191,6 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
         
         
         @discardableResult
-        func resetFilters() -> Cuckoo.__DoNotUse<(), Void> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "resetFilters() async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
         func revertFilters() -> Cuckoo.__DoNotUse<(), Void> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -2294,10 +2264,6 @@ public class DocumentTabInteractorStub:DocumentTabInteractor, @unchecked Sendabl
     }
     
     public func applyFilters() async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func resetFilters() async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
@@ -2587,16 +2553,6 @@ public class MockTransactionTabInteractor: TransactionTabInteractor, Cuckoo.Prot
         )
     }
 
-    public func resetFilters() async {
-        return await cuckoo_manager.call(
-            "resetFilters() async",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.resetFilters()
-        )
-    }
-
     public func revertFilters() async {
         return await cuckoo_manager.call(
             "revertFilters() async",
@@ -2672,14 +2628,6 @@ public class MockTransactionTabInteractor: TransactionTabInteractor, Cuckoo.Prot
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return .init(stub: cuckoo_manager.createStub(for: MockTransactionTabInteractor.self,
                 method: "onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState>",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func resetFilters() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockTransactionTabInteractor.self,
-                method: "resetFilters() async",
                 parameterMatchers: matchers
             ))
         }
@@ -2778,18 +2726,6 @@ public class MockTransactionTabInteractor: TransactionTabInteractor, Cuckoo.Prot
         
         
         @discardableResult
-        func resetFilters() -> Cuckoo.__DoNotUse<(), Void> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "resetFilters() async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
         func revertFilters() -> Cuckoo.__DoNotUse<(), Void> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -2856,10 +2792,6 @@ public class TransactionTabInteractorStub:TransactionTabInteractor, @unchecked S
     
     public func onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState> {
         return DefaultValueRegistry.defaultValue(for: (AsyncStream<TransactionFiltersPartialState>).self)
-    }
-    
-    public func resetFilters() async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     
     public func revertFilters() async {
@@ -4230,6 +4162,21 @@ import logic_resources
 
 
 // MARK: - Mocks generated from file: '../Modules/feature-dashboard/Sources/UI/Dashboard/Model/Filter/DocumentFilterableAttributes.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_api
+@testable import logic_authentication
+@testable import feature_common
+@testable import feature_dashboard
+
+
+
+// MARK: - Mocks generated from file: '../Modules/feature-dashboard/Sources/UI/Dashboard/Model/Filter/FilterDateLimits.swift'
 
 import Cuckoo
 import Foundation
@@ -9712,16 +9659,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
         )
     }
 
-    public func resetFilters() async {
-        return await cuckoo_manager.call(
-            "resetFilters() async",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.resetFilters()
-        )
-    }
-
     public func revertFilters() async {
         return await cuckoo_manager.call(
             "revertFilters() async",
@@ -9807,14 +9744,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
                 method: "applySearch(query p0: String) async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func resetFilters() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
-                method: "resetFilters() async",
                 parameterMatchers: matchers
             ))
         }
@@ -9921,18 +9850,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
         
         
         @discardableResult
-        func resetFilters() -> Cuckoo.__DoNotUse<(), Void> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "resetFilters() async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
         func revertFilters() -> Cuckoo.__DoNotUse<(), Void> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -10010,10 +9927,6 @@ public class FilterValidatorStub:FilterValidator, @unchecked Sendable {
     }
     
     public func applySearch(query p0: String) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func resetFilters() async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     

@@ -24,7 +24,6 @@ public protocol FilterValidator: Sendable {
   func initializeValidator(filters: Filters, filterableList: FilterableList) async
   func applyFilters(sortOrder: SortOrderType) async
   func applySearch(query: String) async
-  func resetFilters() async
   func revertFilters() async
   func updateFilter(filterGroupId: String, filterId: String) async
   func updateDateFilters(filterGroupId: String, filterId: String, startDate: Date, endDate: Date) async
@@ -133,12 +132,6 @@ final actor FilterValidatorImpl: FilterValidator {
         )
       )
     )
-  }
-
-  func resetFilters() async {
-    appliedFilters = defaultFilters
-    snapshotFilters = Filters.emptyFilters()
-    await applyFilters()
   }
 
   func updateFilter(filterGroupId: String, filterId: String) async {

@@ -4267,16 +4267,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
         )
     }
 
-    public func resetFilters() async {
-        return await cuckoo_manager.call(
-            "resetFilters() async",
-            parameters: (),
-            escapingParameters: (),
-            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
-            defaultCall: await __defaultImplStub!.resetFilters()
-        )
-    }
-
     public func revertFilters() async {
         return await cuckoo_manager.call(
             "revertFilters() async",
@@ -4362,14 +4352,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
             let matchers: [Cuckoo.ParameterMatcher<(String)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
                 method: "applySearch(query p0: String) async",
-                parameterMatchers: matchers
-            ))
-        }
-        
-        func resetFilters() -> Cuckoo.ProtocolStubNoReturnFunction<()> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return .init(stub: cuckoo_manager.createStub(for: MockFilterValidator.self,
-                method: "resetFilters() async",
                 parameterMatchers: matchers
             ))
         }
@@ -4476,18 +4458,6 @@ public class MockFilterValidator: FilterValidator, Cuckoo.ProtocolMock, @uncheck
         
         
         @discardableResult
-        func resetFilters() -> Cuckoo.__DoNotUse<(), Void> {
-            let matchers: [Cuckoo.ParameterMatcher<Void>] = []
-            return cuckoo_manager.verify(
-                "resetFilters() async",
-                callMatcher: callMatcher,
-                parameterMatchers: matchers,
-                sourceLocation: sourceLocation
-            )
-        }
-        
-        
-        @discardableResult
         func revertFilters() -> Cuckoo.__DoNotUse<(), Void> {
             let matchers: [Cuckoo.ParameterMatcher<Void>] = []
             return cuckoo_manager.verify(
@@ -4565,10 +4535,6 @@ public class FilterValidatorStub:FilterValidator, @unchecked Sendable {
     }
     
     public func applySearch(query p0: String) async {
-        return DefaultValueRegistry.defaultValue(for: (Void).self)
-    }
-    
-    public func resetFilters() async {
         return DefaultValueRegistry.defaultValue(for: (Void).self)
     }
     

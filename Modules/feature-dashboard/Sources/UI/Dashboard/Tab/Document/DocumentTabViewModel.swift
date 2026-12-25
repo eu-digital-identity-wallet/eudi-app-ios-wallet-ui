@@ -159,12 +159,6 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     fetchTask = nil
   }
 
-  func resetFilters() {
-    Task {
-      await interactor.resetFilters()
-    }
-  }
-
   func revertFilters() {
     Task {
       await interactor.revertFilters()

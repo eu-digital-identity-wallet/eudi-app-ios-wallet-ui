@@ -3257,17 +3257,6 @@
         }
       }
     },
-    "reset" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset"
-          }
-        }
-      }
-    },
     "reset_dates" : {
       "extractionState" : "manual",
       "localizations" : {

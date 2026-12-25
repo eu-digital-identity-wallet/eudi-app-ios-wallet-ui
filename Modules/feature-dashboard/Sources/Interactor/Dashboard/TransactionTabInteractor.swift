@@ -44,7 +44,6 @@ public protocol TransactionTabInteractor: Sendable {
   ) async
   func applyFilters() async
   func onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState>
-  func resetFilters() async
   func revertFilters() async
   func updateFilters(sectionID: String, filterID: String)  async
   func updateDateFilters(sectionID: String, filterID: String, startDate: Date, endDate: Date)  async
@@ -119,10 +118,6 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
 
   func applyFilters() async {
     await filterValidator.applyFilters(sortOrder: .descending)
-  }
-
-  func resetFilters() async {
-    await filterValidator.resetFilters()
   }
 
   func revertFilters() async {

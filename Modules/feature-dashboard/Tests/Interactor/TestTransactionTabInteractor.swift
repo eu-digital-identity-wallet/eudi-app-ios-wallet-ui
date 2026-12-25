@@ -193,18 +193,6 @@ final class TestTransactionTabInteractor: EudiTest {
     verify(filterValidator).applyFilters(sortOrder: Self.sortOrderDescending)
   }
   
-  func testResetFilters_WhenFilterValidatorResetFilters_ThenResetFiltersWasCalled() async {
-    // Given
-    stubInitializeValidator()
-    stubResetFilters()
-    
-    // When
-    await interactor.resetFilters()
-    
-    // Then
-    verify(filterValidator).resetFilters()
-  }
-  
   func testRevertFilters_WhenFilterValidatorRevertFilters_ThenRevertFiltersWasCalled() async {
     // Given
     stubInitializeValidator()
@@ -598,13 +586,6 @@ private extension TestTransactionTabInteractor {
   func stubApplyFilters() {
     stub(filterValidator) { mock in
       when(mock.applyFilters(sortOrder: Self.sortOrderDescending))
-        .thenDoNothing()
-    }
-  }
-  
-  func stubResetFilters() {
-    stub(filterValidator) { mock in
-      when(mock.resetFilters())
         .thenDoNothing()
     }
   }

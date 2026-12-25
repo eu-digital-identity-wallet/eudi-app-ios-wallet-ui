@@ -205,7 +205,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case doneButton
   case dataSharingTitle
   case close
-  case reset
   case descending
   case ascending
   case trustedRelyingParty

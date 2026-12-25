@@ -650,7 +650,6 @@ private actor StubTransactionTabInteractor: TransactionTabInteractor {
     AsyncStream { $0.finish() }
   }
 
-  func resetFilters() async {}
   func revertFilters() async {
     calls.record("revertFilters")
     await reverting?.hold()

@@ -446,8 +446,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "sort_by_issued_date")
     case .applyButton:
       bundle.localizedString(forKey: "apply_button")
-    case .reset:
-      bundle.localizedString(forKey: "reset")
     case .descending:
       bundle.localizedString(forKey: "descending")
     case .ascending:

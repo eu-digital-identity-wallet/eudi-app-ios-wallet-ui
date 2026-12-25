@@ -953,7 +953,6 @@ private actor StubDocumentTabInteractor: DocumentTabInteractor {
     await filtering?.hold()
   }
 
-  func resetFilters() async {}
   func revertFilters() async {
     calls.record("revertFilters")
     await reverting?.hold()

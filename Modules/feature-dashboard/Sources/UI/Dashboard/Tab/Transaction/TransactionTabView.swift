@@ -39,8 +39,6 @@ struct TransactionTabView<Router: RouterHost>: View {
         minStartDate: viewModel.viewState.minStartDate,
         maxEndDate: viewModel.viewState.maxEndDate
       ) {
-        viewModel.resetFilters()
-      } applyFiltersAction: {
         viewModel.applyFilters()
       } revertFilters: {
         viewModel.revertFilters()
