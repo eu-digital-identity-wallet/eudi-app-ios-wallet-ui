@@ -14,7 +14,6 @@
  * governing permissions and limitations under the Licence.
  */
 import SwiftUI
-import AlertToast
 import Shimmer
 
 private let shimmeringGradient = Gradient(
@@ -80,27 +79,6 @@ public extension View {
 public extension View {
   func getScreenRect() -> CGRect {
     return UIScreen.main.bounds
-  }
-}
-
-public extension View {
-  func onError(show: Binding<Bool>, message: String) -> some View {
-    return self
-      .toast(
-        isPresenting: show,
-        alert: {
-          AlertToast(
-            displayMode: .alert,
-            type: .regular,
-            title: message,
-            style: .style(
-              backgroundColor: .red,
-              titleColor: .white,
-              titleFont: .body
-            )
-          )
-        }
-      )
   }
 }
 

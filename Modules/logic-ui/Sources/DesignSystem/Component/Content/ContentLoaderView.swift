@@ -14,7 +14,6 @@
  * governing permissions and limitations under the Licence.
  */
 import SwiftUI
-import ActivityIndicatorView
 import logic_resources
 
 public struct ContentLoaderView: View {
@@ -22,25 +21,17 @@ public struct ContentLoaderView: View {
   @Binding
   private var showLoader: Bool
 
-  private let width: CGFloat
-  private let height: CGFloat
-
-  public init(
-    showLoader: Binding<Bool>,
-    width: CGFloat = 50,
-    height: CGFloat = 50
-  ) {
+  public init(showLoader: Binding<Bool>) {
     self._showLoader = showLoader
-    self.width = width
-    self.height = height
   }
 
   @ViewBuilder
   public var body: some View {
     if showLoader {
-      ActivityIndicatorView(type: .default(count: 8))
-        .frame(width: width, height: height)
-        .foregroundColor(Theme.shared.color.accent)
+      ProgressView()
+        .controlSize(.large)
+        .tint(Theme.shared.color.accent)
+        .frame(width: 50, height: 50)
     }
   }
 }
