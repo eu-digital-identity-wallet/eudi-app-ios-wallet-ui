@@ -980,6 +980,18 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "trust_mark_image_error")
     case .trustMarkBrowserError:
       bundle.localizedString(forKey: "trust_mark_browser_error")
+    case .menuIconDescription:
+      bundle.localizedString(forKey: "menu_icon_description")
+    case .filtersIconDescription:
+      bundle.localizedString(forKey: "filters_icon_description")
+    case .addIconDescription:
+      bundle.localizedString(forKey: "add_icon_description")
+    case .moreIconDescription:
+      bundle.localizedString(forKey: "more_icon_description")
+    case .bookmarkIconDescription:
+      bundle.localizedString(forKey: "bookmark_icon_description")
+    case .bookmarkFilledIconDescription:
+      bundle.localizedString(forKey: "bookmark_filled_icon_description")
     }
   }
 }

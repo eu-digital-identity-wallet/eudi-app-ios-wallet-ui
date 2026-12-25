@@ -490,6 +490,12 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case trustMarkLoadError
   case trustMarkImageError
   case trustMarkBrowserError
+  case menuIconDescription
+  case filtersIconDescription
+  case addIconDescription
+  case moreIconDescription
+  case bookmarkIconDescription
+  case bookmarkFilledIconDescription
 }
 
 public extension LocalizableStringKey {

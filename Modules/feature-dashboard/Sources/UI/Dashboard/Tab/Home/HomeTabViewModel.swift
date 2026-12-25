@@ -71,7 +71,8 @@ final class HomeTabViewModel<Router: RouterHost>: ViewModel<Router, HomeTabState
         leadingActions: [
           .init(
             image: Theme.shared.image.menuIcon,
-            accessibilityLocator: ToolbarLocators.menuButton
+            accessibilityLocator: ToolbarLocators.menuButton,
+            accessibilityLabel: .menuIconDescription
           ) {
             self.onMyWallet()
           }

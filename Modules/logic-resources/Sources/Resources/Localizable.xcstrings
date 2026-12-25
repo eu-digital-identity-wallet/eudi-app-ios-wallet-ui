@@ -67,6 +67,17 @@
         }
       }
     },
+    "add_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "alert_access_online_services" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -338,6 +349,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enable bluetooth?"
+          }
+        }
+      }
+    },
+    "bookmark_filled_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark filled"
+          }
+        }
+      }
+    },
+    "bookmark_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark"
           }
         }
       }
@@ -1236,6 +1269,17 @@
         }
       }
     },
+    "filters_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filters"
+          }
+        }
+      }
+    },
     "generic_error_description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1720,6 +1764,17 @@
         }
       }
     },
+    "menu_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu"
+          }
+        }
+      }
+    },
     "minute_ago" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1760,6 +1815,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wallet needs to be activated first with a National ID"
+          }
+        }
+      }
+    },
+    "more_icon_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More Items"
           }
         }
       }

@@ -176,7 +176,10 @@ private struct DocumentDetailsViewContainer: View {
             }
             .buttonStyle(.plain)
             .padding(-10)
-            .accessibilityLocator(isVisible ? DocumentDetailsLocators.eyeSlash : DocumentDetailsLocators.eye)
+            .accessibilityLocator(
+              isVisible ? DocumentDetailsLocators.eyeSlash : DocumentDetailsLocators.eye,
+              label: (isVisible ? LocalizableStringKey.documentDetailsShow : .documentDetailsHide).toString
+            )
           }
           .zIndex(1)
 

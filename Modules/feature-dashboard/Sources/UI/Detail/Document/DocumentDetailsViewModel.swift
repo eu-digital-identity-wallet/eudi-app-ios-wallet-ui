@@ -247,13 +247,15 @@ final class DocumentDetailsViewModel<Router: RouterHost>: ViewModel<Router, Docu
       trailingActions: [
         .init(
           image: viewState.isBookmarked ? Theme.shared.image.bookmarkIconFill : Theme.shared.image.bookmarkIcon,
-          accessibilityLocator: viewState.isBookmarked ? DocumentDetailsLocators.bookmarkIconFill : DocumentDetailsLocators.bookmarkIcon
+          accessibilityLocator: viewState.isBookmarked ? DocumentDetailsLocators.bookmarkIconFill : DocumentDetailsLocators.bookmarkIcon,
+          accessibilityLabel: viewState.isBookmarked ? .bookmarkFilledIconDescription : .bookmarkIconDescription
         ) {
           self.saveBookmark(self.viewState.document.id)
         },
         .init(
           image: Theme.shared.image.ellipsisVertical,
-          accessibilityLocator: DocumentDetailsLocators.reissueNavigationBarButton
+          accessibilityLocator: DocumentDetailsLocators.reissueNavigationBarButton,
+          accessibilityLabel: .moreIconDescription
         ) {
           self.showReissuanceDialog.toggle()
         }

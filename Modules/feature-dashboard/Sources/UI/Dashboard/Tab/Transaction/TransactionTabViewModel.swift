@@ -278,6 +278,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
           .init(
             image: Theme.shared.image.filterMenuIcon,
             accessibilityLocator: ToolbarLocators.filterButton,
+            accessibilityLabel: .filtersIconDescription,
             hasIndicator: !viewState.hasDefaultFilters,
             disabled: viewState.filterUIModel.isEmpty
           ) {
@@ -287,7 +288,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
         leadingActions: [
           .init(
             image: Theme.shared.image.menuIcon,
-            accessibilityLocator: ToolbarLocators.menuButton
+            accessibilityLocator: ToolbarLocators.menuButton,
+            accessibilityLabel: .menuIconDescription
           ) {
             self.onMyWallet()
           }
