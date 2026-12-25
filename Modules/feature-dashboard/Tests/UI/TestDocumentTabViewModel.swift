@@ -268,6 +268,29 @@ final class TestDocumentTabViewModel: EudiTest {
     verify(interactor, times(2)).fetchDocuments(shouldRefreshCounters: any())
   }
 
+  @MainActor
+  func testSetPhase_WhenTheAppLeavesDuringALoad_ThenTheListIsReadAgainOnReturn() async {
+    // Given
+    let stopped = HeldCall()
+    let repeated = HeldCall()
+    let heldInteractor = StubDocumentTabInteractor(loads: [(stopped, list("a")), (repeated, list("b"))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await stopped.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await stopped.end()
+    try? await Task.sleep(seconds: 0.2)
+    viewModel.setPhase(with: .active)
+    await repeated.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    let shownLists = await heldInteractor.shownLists
+    XCTAssertEqual(shownLists, [list("b")])
+  }
+
   /// The list was read, but the filters aren't applied to it yet.
   @MainActor
   func testOnDisappear_WhenTheFiltersAreBeingApplied_ThenTheTabStaysPaused() async {

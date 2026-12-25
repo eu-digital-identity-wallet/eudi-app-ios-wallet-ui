@@ -228,11 +228,12 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
     }
   }
 
+  /// A load that is still running when the app leaves is stopped and repeated on return, like the one of a shown list.
   func setPhase(with phase: ScenePhase) {
     if phase == .active, viewState.lifecycle == .tabActivePaused {
       onAppear()
     }
-    if phase == .background, viewState.lifecycle == .active {
+    if phase == .background, viewState.lifecycle == .active || fetchTask != nil {
       onbackground()
     }
   }

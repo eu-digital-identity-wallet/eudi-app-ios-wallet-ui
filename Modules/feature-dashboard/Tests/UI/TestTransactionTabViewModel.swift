@@ -253,6 +253,29 @@ final class TestTransactionTabViewModel: EudiTest {
   }
 
   @MainActor
+  func testSetPhase_WhenTheAppLeavesDuringALoad_ThenTheHistoryIsReadAgainOnReturn() async {
+    // Given
+    let stopped = HeldCall()
+    let repeated = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(loads: [(stopped, date(day: 1)), (repeated, date(day: 2))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await stopped.waitUntilReached()
+
+    // When
+    viewModel.setPhase(with: .background)
+    await stopped.end()
+    try? await Task.sleep(seconds: 0.2)
+    viewModel.setPhase(with: .active)
+    await repeated.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    let shownHistories = await heldInteractor.shownHistories
+    XCTAssertEqual(shownHistories, [date(day: 2)])
+  }
+
+  @MainActor
   func testHandleDayChange_WhenTheLastLoadFailed_ThenTheHistoryIsReadAgain() async {
     // Given
     stub(interactor) { mock in
