@@ -501,6 +501,10 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case pinDigitDescription([String])
   case lowOnCredentialsIconDescription
   case linkIconDescription
+  case expandedDescription
+  case collapsedDescription
+  case activeDescription
+  case hiddenValueDescription
 }
 
 public extension LocalizableStringKey {

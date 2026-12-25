@@ -21,8 +21,9 @@ import logic_resources
 @testable import logic_test
 
 /// Checks what a list row that shows a choice gives VoiceOver: a trailing checkbox (a claim on the request screen), a
-/// leading radio button (an option) or a leading checkbox (a document chosen among several). The rendered
-/// accessibility tree cannot be read in this project's unit tests; how VoiceOver speaks it is checked on an iPhone.
+/// leading radio button (an option) or a leading checkbox (a document chosen among several), and what a row gives
+/// whose content is blurred. The rendered accessibility tree cannot be read in this project's unit tests; how
+/// VoiceOver speaks it is checked on an iPhone.
 final class TestWrapListItemView: EudiTest {
 
   @MainActor
@@ -283,9 +284,75 @@ final class TestWrapListItemView: EudiTest {
     XCTAssertFalse(row(trailingContent: .empty).isButton)
     XCTAssertFalse(claimRow(isEnabled: true, isChecked: true).isButton)
   }
+
+  @MainActor
+  func testBlurredMainContentAccessibilityLabel_WhenTheValueIsBlurred_ThenReadsHiddenInItsPlace() {
+    // Given
+    let textRow = valueRow(mainContent: .text(.custom("Doe")), isBlur: true)
+    let imageRow = valueRow(mainContent: .image(Image(systemName: "signature")), isBlur: true)
+
+    // Then
+    XCTAssertEqual(textRow.blurredMainContentAccessibilityLabel?.toString, "Hidden")
+    XCTAssertEqual(imageRow.blurredMainContentAccessibilityLabel?.toString, "Hidden")
+    XCTAssertNil(textRow.blurredPictureAccessibilityValue)
+    XCTAssertNil(imageRow.blurredPictureAccessibilityValue)
+  }
+
+  @MainActor
+  func testBlurredMainContentAccessibilityLabel_WhenTheValueIsShown_ThenReadsTheValueItself() {
+    // Given
+    let textRow = valueRow(mainContent: .text(.custom("Doe")), isBlur: false)
+    let imageRow = valueRow(mainContent: .image(Image(systemName: "signature")), isBlur: false)
+
+    // Then
+    XCTAssertNil(textRow.blurredMainContentAccessibilityLabel)
+    XCTAssertNil(imageRow.blurredMainContentAccessibilityLabel)
+  }
+
+  @MainActor
+  func testBlurredPictureAccessibilityValue_WhenThePictureIsBlurred_ThenReadsItsNameAndHidden() {
+    // Given
+    let row = portraitRow(isBlur: true)
+
+    // Then
+    XCTAssertNil(row.blurredMainContentAccessibilityLabel)
+    XCTAssertEqual(row.blurredPictureAccessibilityValue?.toString, "Hidden")
+  }
+
+  @MainActor
+  func testBlurredPictureAccessibilityValue_WhenThePictureIsShown_ThenThereIsNone() {
+    // Then
+    XCTAssertNil(portraitRow(isBlur: false).blurredPictureAccessibilityValue)
+  }
 }
 
 private extension TestWrapListItemView {
+
+  /// A row of the document details, which only shows a value.
+  @MainActor
+  func valueRow(
+    mainContent: MainContent,
+    leadingContent: LeadingContent? = nil,
+    isBlur: Bool
+  ) -> WrapListItemView {
+    WrapListItemView(
+      listItem: ListItemData(
+        mainContent: mainContent,
+        leadingContent: leadingContent,
+        isBlur: isBlur
+      )
+    )
+  }
+
+  /// The row of a portrait: the picture, and its name beside it.
+  @MainActor
+  func portraitRow(isBlur: Bool) -> WrapListItemView {
+    valueRow(
+      mainContent: .text(.custom("Portrait")),
+      leadingContent: .remoteImage(image: Image(systemName: "person")),
+      isBlur: isBlur
+    )
+  }
 
   /// A row that shows a document, as the lists of the app build it, with the given end.
   @MainActor

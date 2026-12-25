@@ -54,4 +54,54 @@ final class TestExpandableCardView: EudiTest {
     // Then
     XCTAssertEqual(label, "Issuer")
   }
+
+  @MainActor
+  func testHeaderAccessibilityValue_WhenTheCardIsClosed_ThenReadsCollapsed() {
+    // Given
+    let card = ExpandableCardView(
+      header: ListItemData(mainContent: .text(.custom("Issuer")))
+    ) {
+      EmptyView()
+    }
+
+    // When
+    let value = card.headerAccessibilityValue
+
+    // Then
+    XCTAssertEqual(value?.toString, "Collapsed")
+  }
+
+  @MainActor
+  func testHeaderAccessibilityValue_WhenTheCardIsOpen_ThenReadsExpanded() {
+    // Given
+    let card = ExpandableCardView(
+      header: ListItemData(mainContent: .text(.custom("Issuer"))),
+      expandsWhen: true
+    ) {
+      EmptyView()
+    }
+
+    // When
+    let value = card.headerAccessibilityValue
+
+    // Then
+    XCTAssertEqual(value?.toString, "Expanded")
+  }
+
+  @MainActor
+  func testHeaderAccessibilityValue_WhenTheCardDoesNotOpen_ThenThereIsNone() {
+    // Given
+    let card = ExpandableCardView(
+      header: ListItemData(mainContent: .text(.custom("PID"))),
+      isExpandable: false
+    ) {
+      EmptyView()
+    }
+
+    // When
+    let value = card.headerAccessibilityValue
+
+    // Then
+    XCTAssertNil(value)
+  }
 }

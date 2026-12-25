@@ -1002,6 +1002,14 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "low_on_credentials_icon_description")
     case .linkIconDescription:
       bundle.localizedString(forKey: "link_icon_description")
+    case .expandedDescription:
+      bundle.localizedString(forKey: "expanded_description")
+    case .collapsedDescription:
+      bundle.localizedString(forKey: "collapsed_description")
+    case .activeDescription:
+      bundle.localizedString(forKey: "active_description")
+    case .hiddenValueDescription:
+      bundle.localizedString(forKey: "hidden_value_description")
     }
   }
 }

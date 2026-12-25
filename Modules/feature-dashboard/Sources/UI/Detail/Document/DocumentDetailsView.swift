@@ -170,12 +170,12 @@ private struct DocumentDetailsViewContainer: View {
                 .resizable().scaledToFit()
                 .frame(width: 24, height: 24)
                 .foregroundStyle(Theme.shared.color.accent)
-                .shimmer(isLoading: viewState.isLoading)
                 .padding(10)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .padding(-10)
+            .shimmer(isLoading: viewState.isLoading)
             .accessibilityLocator(
               isVisible ? DocumentDetailsLocators.eyeSlash : DocumentDetailsLocators.eye,
               label: (isVisible ? LocalizableStringKey.documentDetailsShow : .documentDetailsHide).toString

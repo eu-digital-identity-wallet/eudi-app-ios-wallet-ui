@@ -87,7 +87,9 @@ public struct WrapListItemView: View {
               height: Theme.shared.dimension.remoteImageIconSize
             )
             .if(listItem.isBlur) {
-              $0.blur(radius: 4, opaque: false)
+              $0
+                .blur(radius: 4, opaque: false)
+                .accessibilityHidden(true)
             }
           } else if let image {
             image
@@ -97,7 +99,9 @@ public struct WrapListItemView: View {
                 height: Theme.shared.dimension.remoteImageIconSize
               )
               .if(listItem.isBlur) {
-                $0.blur(radius: 4, opaque: false)
+                $0
+                  .blur(radius: 4, opaque: false)
+                  .accessibilityHidden(true)
               }
           }
         case .radioButton(let isSelected):
@@ -135,12 +139,21 @@ public struct WrapListItemView: View {
               .if(listItem.isBlur) {
                 $0.blur(radius: 4, opaque: false)
               }
+              .ifLet(blurredMainContentAccessibilityLabel) {
+                $0.accessibilityLabel(Text($1))
+              }
+              .ifLet(blurredPictureAccessibilityValue) {
+                $0.accessibilityValue(Text($1))
+              }
           case .image(let image):
             image
               .resizable().scaledToFit()
               .frame(height: Theme.shared.dimension.remoteImageIconSize)
               .if(listItem.isBlur) {
                 $0.blur(radius: 4, opaque: false)
+              }
+              .ifLet(blurredMainContentAccessibilityLabel) {
+                $0.accessibilityLabel(Text($1))
               }
               .padding(.top, SPACING_EXTRA_SMALL)
           }
@@ -250,6 +263,26 @@ extension WrapListItemView {
     case .checkbox, .empty, nil:
       false
     }
+  }
+
+  /// What VoiceOver reads in place of the blurred main content, so that it does not say what the screen hides; nil when
+  /// it reads the main content itself.
+  var blurredMainContentAccessibilityLabel: LocalizableStringKey? {
+    listItem.isBlur && !isMainContentPictureName ? .hiddenValueDescription : nil
+  }
+
+  /// What VoiceOver reads after the name of a blurred leading picture, as it skips the picture itself; nil for any other
+  /// row.
+  var blurredPictureAccessibilityValue: LocalizableStringKey? {
+    listItem.isBlur && isMainContentPictureName ? .hiddenValueDescription : nil
+  }
+
+  /// Whether the main content is only the name of the leading picture, as in the row of a portrait.
+  private var isMainContentPictureName: Bool {
+    if case .remoteImage = listItem.leadingContent, case .text = listItem.mainContent {
+      return true
+    }
+    return false
   }
 
   /// The choice the row shows, for VoiceOver: a trailing checkbox, or a leading radio button or checkbox (the trailing
