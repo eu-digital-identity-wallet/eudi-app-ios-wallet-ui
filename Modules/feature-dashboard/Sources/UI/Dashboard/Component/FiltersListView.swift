@@ -111,6 +111,7 @@ struct FiltersListView: View {
       }
     }
     .presentationDragIndicator(.visible)
+    .fastenDynamicType()
   }
 
   @ViewBuilder
