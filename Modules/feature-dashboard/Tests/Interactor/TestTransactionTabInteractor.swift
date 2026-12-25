@@ -61,7 +61,7 @@ final class TestTransactionTabInteractor: EudiTest {
     }
   }
   
-  func testFetchTransactions_WhenWalletKitControllerReturnsEmptyTransactions_ThenReturnsNoTransactions() async throws {
+  func testFetchTransactions_WhenWalletKitControllerReturnsEmptyTransactions_ThenTheListIsEmpty() async throws {
     // Given
     stubFetchTransactions(with: [])
 
@@ -69,7 +69,8 @@ final class TestTransactionTabInteractor: EudiTest {
     let state = try await interactor.fetchTransactions()
 
     // Then
-    guard case .noTransactions = state else { return XCTFail("Wrong state: \(state)") }
+    guard case .success(let list, _, _) = state else { return XCTFail("Wrong state: \(state)") }
+    XCTAssertTrue(list.items.isEmpty)
   }
 
   func testFetchTransactions_WhenWalletKitControllerReturnsData_ThenReturnsExpectedUIModels() async throws {
@@ -157,7 +158,8 @@ final class TestTransactionTabInteractor: EudiTest {
     )
   }
   
-  func testInitializeFilters_WhenWalletKitControllerReturnsEmptyTransactions_ThenInitializesFilterValidator() async throws {
+  /// The filters of an empty history are empty too, so there is nothing to choose.
+  func testInitializeFilters_WhenWalletKitControllerReturnsEmptyTransactions_ThenTheFilterValidatorGetsThemWithoutFilters() async throws {
     // Given
     let filterableList = Self.mockEmptyFilterableList
     let minStartDate = Self.mockMinStartDate
@@ -174,7 +176,7 @@ final class TestTransactionTabInteractor: EudiTest {
     
     // Then
     verify(filterValidator).initializeValidator(
-      filters: any(),
+      filters: ParameterMatcher { $0.isEmpty },
       filterableList: filterableList
     )
   }

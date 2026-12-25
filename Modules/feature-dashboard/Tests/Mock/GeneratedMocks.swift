@@ -1918,9 +1918,9 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
     }
 
 
-    public func fetchDocuments(shouldRefreshCounters p0: Bool) async -> DocumentsPartialState {
+    public func fetchDocuments(shouldRefreshCounters p0: Bool) async -> FilterableList {
         return await cuckoo_manager.call(
-            "fetchDocuments(shouldRefreshCounters p0: Bool) async -> DocumentsPartialState",
+            "fetchDocuments(shouldRefreshCounters p0: Bool) async -> FilterableList",
             parameters: (p0),
             escapingParameters: (p0),
             superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
@@ -2035,10 +2035,10 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
             self.cuckoo_manager = manager
         }
         
-        func fetchDocuments<M1: Cuckoo.Matchable>(shouldRefreshCounters p0: M1) -> Cuckoo.ProtocolStubFunction<(Bool), DocumentsPartialState> where M1.MatchedType == Bool {
+        func fetchDocuments<M1: Cuckoo.Matchable>(shouldRefreshCounters p0: M1) -> Cuckoo.ProtocolStubFunction<(Bool), FilterableList> where M1.MatchedType == Bool {
             let matchers: [Cuckoo.ParameterMatcher<(Bool)>] = [wrap(matchable: p0) { $0 }]
             return .init(stub: cuckoo_manager.createStub(for: MockDocumentTabInteractor.self,
-                method: "fetchDocuments(shouldRefreshCounters p0: Bool) async -> DocumentsPartialState",
+                method: "fetchDocuments(shouldRefreshCounters p0: Bool) async -> FilterableList",
                 parameterMatchers: matchers
             ))
         }
@@ -2137,10 +2137,10 @@ public class MockDocumentTabInteractor: DocumentTabInteractor, Cuckoo.ProtocolMo
         
         
         @discardableResult
-        func fetchDocuments<M1: Cuckoo.Matchable>(shouldRefreshCounters p0: M1) -> Cuckoo.__DoNotUse<(Bool), DocumentsPartialState> where M1.MatchedType == Bool {
+        func fetchDocuments<M1: Cuckoo.Matchable>(shouldRefreshCounters p0: M1) -> Cuckoo.__DoNotUse<(Bool), FilterableList> where M1.MatchedType == Bool {
             let matchers: [Cuckoo.ParameterMatcher<(Bool)>] = [wrap(matchable: p0) { $0 }]
             return cuckoo_manager.verify(
-                "fetchDocuments(shouldRefreshCounters p0: Bool) async -> DocumentsPartialState",
+                "fetchDocuments(shouldRefreshCounters p0: Bool) async -> FilterableList",
                 callMatcher: callMatcher,
                 parameterMatchers: matchers,
                 sourceLocation: sourceLocation
@@ -2273,8 +2273,8 @@ public class DocumentTabInteractorStub:DocumentTabInteractor, @unchecked Sendabl
 
 
     
-    public func fetchDocuments(shouldRefreshCounters p0: Bool) async -> DocumentsPartialState {
-        return DefaultValueRegistry.defaultValue(for: (DocumentsPartialState).self)
+    public func fetchDocuments(shouldRefreshCounters p0: Bool) async -> FilterableList {
+        return DefaultValueRegistry.defaultValue(for: (FilterableList).self)
     }
     
     public func deleteDeferredDocument(with p0: String) async -> DeleteDeferredPartialState {

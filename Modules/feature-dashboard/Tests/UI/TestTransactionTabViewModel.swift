@@ -51,7 +51,10 @@ final class TestTransactionTabViewModel: EudiTest {
     // Given
     let error = WalletCoreError.unableToFetchTransactionLog
     stub(interactor) { mock in
-      when(mock.fetchTransactions()).thenReturn(.failure(error), .noTransactions)
+      when(mock.fetchTransactions()).thenReturn(
+        .failure(error),
+        .success(filterableList: FilterableList(items: []), minStartDate: Date(), maxEndDate: Date())
+      )
     }
     let viewModel = makeViewModel()
 
@@ -75,21 +78,26 @@ final class TestTransactionTabViewModel: EudiTest {
   }
 
   @MainActor
-  func testFetch_WhenTheHistoryIsEmpty_ThenShowsNoError() async {
+  func testFetch_WhenTheHistoryIsEmpty_ThenShowsNoErrorAndTheFiltersGetTheEmptyList() async {
     // Given
-    stub(interactor) { mock in
-      when(mock.fetchTransactions()).thenReturn(.noTransactions)
-    }
+    stubHistory()
     let viewModel = makeViewModel()
 
     // When
     viewModel.onAppear()
-    await waitUntil { !viewModel.viewState.isLoading }
+    await waitUntil { viewModel.viewState.lifecycle == .active }
 
     // Then
     XCTAssertNil(viewModel.viewState.error)
+    XCTAssertFalse(viewModel.viewState.isLoading)
     XCTAssertTrue(viewModel.viewState.sections.isEmpty)
     XCTAssertEqual(viewModel.viewState.lifecycle, .active)
+    verify(interactor).initializeFilters(
+      filterableList: equal(to: FilterableList(items: [])),
+      minStartDate: any(),
+      maxEndDate: any()
+    )
+    verify(interactor).applyFilters()
   }
 
   @MainActor

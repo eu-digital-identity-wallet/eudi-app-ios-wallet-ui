@@ -24,7 +24,6 @@ public enum TransactionsPartialState: Sendable {
     minStartDate: Date,
     maxEndDate: Date
   )
-  case noTransactions
   case failure(Error)
 }
 
@@ -90,10 +89,6 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
       return .failure(WalletCoreError.unableToFetchTransactionLog)
     }
 
-    guard !transactions.items.isEmpty else {
-      return .noTransactions
-    }
-
     let state = TransactionsPartialState.success(
       filterableList: transactions,
       minStartDate: getEarliestTransactionDate(from: transactions),
@@ -103,11 +98,17 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     return state
   }
 
+  /// An empty history has nothing to filter. The filters get it all the same, or the next search would bring the
+  /// deleted entries back.
   func initializeFilters(
     filterableList: FilterableList,
     minStartDate: Date,
     maxEndDate: Date
   ) async {
+    guard !filterableList.items.isEmpty else {
+      return await filterValidator.initializeValidator(filters: .emptyFilters(), filterableList: filterableList)
+    }
+
     let filtersGroup = createFiltersGroup(
       earliestDate: minStartDate,
       latestDate: maxEndDate

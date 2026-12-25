@@ -495,6 +495,34 @@ final class TestFilterValidator: EudiTest {
     }
   }
 
+  func testApplySearch_WhenTheListHasBeenEmptied_ThenItsOldItemsDoNotComeBack() async {
+    // Given
+    var stream = filterValidator.getFilterResultStream().makeAsyncIterator()
+    await filterValidator.initializeValidator(
+      filters: filtersWithMultipleSelectionAllSelected,
+      filterableList: filterableList
+    )
+    await filterValidator.applySearch(query: "PID")
+    let before = await stream.next()
+
+    // When
+    await filterValidator.initializeValidator(filters: .emptyFilters(), filterableList: FilterableList(items: []))
+    await filterValidator.applySearch(query: "PID")
+    let after = await stream.next()
+
+    // Then
+    guard
+      case .success(.filterApplyResult(let listBefore, _, _)) = before,
+      case .success(.filterApplyResult(let listAfter, let filtersAfter, let hasDefaultFilters)) = after
+    else {
+      return XCTFail("Expected the lists, got \(String(describing: before)) and \(String(describing: after))")
+    }
+    XCTAssertFalse(listBefore.items.isEmpty)
+    XCTAssertTrue(listAfter.items.isEmpty)
+    XCTAssertTrue(filtersAfter.isEmpty)
+    XCTAssertTrue(hasDefaultFilters)
+  }
+
   func testApplyFilters_WhenReversibleWithSingleSelection_ThenFilterApplyResultIsEmitted() async {
     // Given
     let expectedFilters = filtersWithReversibleSingleSelection

@@ -133,33 +133,21 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     stopFetching()
     fetchTask = Task {
 
-      let state = await interactor.fetchDocuments(
+      let documents = await interactor.fetchDocuments(
         shouldRefreshCounters: viewState.lifecycle != .active
       )
 
       guard !Task.isCancelled else { return }
 
-      switch state {
-      case .success(let documents):
+      await interactor.initializeFilters(filterableList: documents)
+      await interactor.applyFilters()
 
-        await interactor.initializeFilters(filterableList: documents)
-        await interactor.applyFilters()
+      guard !Task.isCancelled else { return }
 
-        guard !Task.isCancelled else { return }
-
-        setState {
-          $0.copy(
-            lifecycle: .active
-          )
-        }
-      case .failure:
-        setState {
-          $0.copy(
-            isLoading: !$0.deletingDocumentIds.isEmpty,
-            documents: [:],
-            lifecycle: .active
-          )
-        }
+      setState {
+        $0.copy(
+          lifecycle: .active
+        )
       }
 
       fetchTask = nil

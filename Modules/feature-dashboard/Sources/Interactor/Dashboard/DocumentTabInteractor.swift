@@ -18,11 +18,6 @@ import logic_core
 import logic_business
 import logic_resources
 
-public enum DocumentsPartialState: Sendable {
-  case success(FilterableList)
-  case failure(Error)
-}
-
 public enum DeleteDeferredPartialState: Sendable, Equatable {
   case success
   case noDocuments
@@ -50,7 +45,7 @@ public enum DocumentFiltersPartialState: Sendable {
 
 public protocol DocumentTabInteractor: Sendable {
   /// Deferred documents whose last request failed, or that are no longer requested, are marked as failed.
-  func fetchDocuments(shouldRefreshCounters: Bool) async -> DocumentsPartialState
+  func fetchDocuments(shouldRefreshCounters: Bool) async -> FilterableList
   func deleteDeferredDocument(with id: String) async -> DeleteDeferredPartialState
   /// Of the documents shown as issued, those whose deferred credential arrived and that weren't pointed out yet.
   /// Each is returned once.
@@ -141,7 +136,13 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
     return filters.copy(filterGroups: newFilterGroups)
   }
 
+  /// An empty list has nothing to filter. The filters get it all the same, or the next search would bring the
+  /// deleted documents back.
   func initializeFilters(filterableList: FilterableList) async {
+    guard !filterableList.items.isEmpty else {
+      return await filterValidator.initializeValidator(filters: .emptyFilters(), filterableList: filterableList)
+    }
+
     let filtersGroup = createFiltersGroup()
     let filters = addDynamicFilters(documents: filterableList, filters: filtersGroup)
     await filterValidator.initializeValidator(filters: filters, filterableList: filterableList)
@@ -167,15 +168,64 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
     await filterValidator.updateFilter(filterGroupId: sectionID, filterId: filterID)
   }
 
-  func fetchDocuments(shouldRefreshCounters: Bool) async -> DocumentsPartialState {
+  func fetchDocuments(shouldRefreshCounters: Bool) async -> FilterableList {
 
-    let documents = await fetchFilteredDocuments(shouldRefreshCounters: shouldRefreshCounters)
-
-    guard let documents = documents else {
-      return .failure(WalletCoreError.unableFetchDocuments)
+    if shouldRefreshCounters {
+      try? await walletKitController.refreshUsageCounters()
     }
 
-    return .success(documents)
+    let documents = await self.walletKitController.fetchAllDocuments()
+    let revocationStatuses = await revocationStatuses(for: documents.map(\.id))
+
+    let failedDeferredIds = await walletKitController.fetchFailedDeferredDocumentIds()
+    var filterableItems: [FilterableItem] = []
+    let issuerLogoOrigins = await walletKitController.issuerLogoOrigins()
+    for document in documents {
+      let revocationStatus = revocationStatuses[document.id]
+
+      let documentIsLowOnCredentials = await walletKitController.isDocumentLowOnCredentials(document: document)
+      let isFailedDeferred = document is DeferrredDocument && failedDeferredIds.contains(document.id)
+      let documentPayload = await document.transformToDocumentTabUi(
+        with: isFailedDeferred ? [document.id] : [],
+        categories: self.walletKitController.getDocumentCategories(),
+        revocationStatus: revocationStatus,
+        documentIsLowOnCredentials: documentIsLowOnCredentials,
+        usageCount: isBatchCounterEnabled()
+        ? getCredentialsUsageCount(
+          credentialsUsageCounts: document.credentialsUsageCounts,
+          isDeferred: (document is DeferrredDocument) == true
+        )
+        : nil,
+        issuerLogoOrigins: issuerLogoOrigins
+      )
+
+      let documentSearchTags: [String] = {
+        var tags = [document.displayName ?? ""]
+        let issuerName = document.issuerName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !issuerName.isEmpty {
+          tags.append(issuerName)
+        }
+        return tags
+      }()
+
+      let item = FilterableItem(
+        payload: documentPayload,
+        attributes: DocumentFilterableAttributes(
+          sortingKey: document.displayName?.lowercased() ?? "",
+          searchTags: documentSearchTags,
+          issuedDate: document.createdAt,
+          expiryDate: document.validUntil,
+          issuerId: document.issuerFilterId,
+          issuerName: document.issuerName,
+          name: document.displayName,
+          category: documentPayload.value.documentCategory.filterAttribute.capitalizedFirst(),
+          isRevoked: revocationStatus != nil
+        )
+      )
+      filterableItems.append(item)
+    }
+
+    return FilterableList(items: filterableItems)
   }
 
   func deleteDeferredDocument(with id: String) async -> DeleteDeferredPartialState {
@@ -370,70 +420,6 @@ final actor DocumentTabInteractorImpl: DocumentTabInteractor {
     } catch {
       return Dictionary(documentIds.map { ($0, .unrecognised) }, uniquingKeysWith: { first, _ in first })
     }
-  }
-
-  private func fetchFilteredDocuments(shouldRefreshCounters: Bool) async -> FilterableList? {
-
-    if shouldRefreshCounters {
-      try? await walletKitController.refreshUsageCounters()
-    }
-
-    let documents = await self.walletKitController.fetchAllDocuments()
-    let revocationStatuses = await revocationStatuses(for: documents.map(\.id))
-
-    guard !documents.isEmpty else {
-      return nil
-    }
-
-    let failedDeferredIds = await walletKitController.fetchFailedDeferredDocumentIds()
-    var filterableItems: [FilterableItem] = []
-    let issuerLogoOrigins = await walletKitController.issuerLogoOrigins()
-    for document in documents {
-      let revocationStatus = revocationStatuses[document.id]
-
-      let documentIsLowOnCredentials = await walletKitController.isDocumentLowOnCredentials(document: document)
-      let isFailedDeferred = document is DeferrredDocument && failedDeferredIds.contains(document.id)
-      let documentPayload = await document.transformToDocumentTabUi(
-        with: isFailedDeferred ? [document.id] : [],
-        categories: self.walletKitController.getDocumentCategories(),
-        revocationStatus: revocationStatus,
-        documentIsLowOnCredentials: documentIsLowOnCredentials,
-        usageCount: isBatchCounterEnabled()
-        ? getCredentialsUsageCount(
-          credentialsUsageCounts: document.credentialsUsageCounts,
-          isDeferred: (document is DeferrredDocument) == true
-        )
-        : nil,
-        issuerLogoOrigins: issuerLogoOrigins
-      )
-
-      let documentSearchTags: [String] = {
-        var tags = [document.displayName ?? ""]
-        let issuerName = document.issuerName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !issuerName.isEmpty {
-          tags.append(issuerName)
-        }
-        return tags
-      }()
-
-      let item = FilterableItem(
-        payload: documentPayload,
-        attributes: DocumentFilterableAttributes(
-          sortingKey: document.displayName?.lowercased() ?? "",
-          searchTags: documentSearchTags,
-          issuedDate: document.createdAt,
-          expiryDate: document.validUntil,
-          issuerId: document.issuerFilterId,
-          issuerName: document.issuerName,
-          name: document.displayName,
-          category: documentPayload.value.documentCategory.filterAttribute.capitalizedFirst(),
-          isRevoked: revocationStatus != nil
-        )
-      )
-      filterableItems.append(item)
-    }
-
-    return FilterableList(items: filterableItems)
   }
 
   private func getCredentialsUsageCount(

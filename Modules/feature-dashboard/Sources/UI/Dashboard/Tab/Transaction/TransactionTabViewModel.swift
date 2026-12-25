@@ -147,15 +147,6 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
             )
             .copy(error: nil)
           }
-        case .noTransactions:
-          setState {
-            $0.copy(
-              isLoading: false,
-              sections: [],
-              lifecycle: .active
-            )
-            .copy(error: nil)
-          }
         case .failure(let error):
           showError(error)
         }
