@@ -33,7 +33,7 @@ final class RouterHostImpl: RouterHost {
   @ObservationIgnored
   private let sessionController: SessionController
   @ObservationIgnored
-  private let lockInterval: Int = 500
+  private let lockInterval: Int
   @ObservationIgnored
   private var queueNavigation: [QueueItem] = []
   @ObservationIgnored
@@ -42,11 +42,13 @@ final class RouterHostImpl: RouterHost {
   init(
     uiConfigLogic: ConfigUiLogic,
     analyticsController: AnalyticsController,
-    sessionController: SessionController
+    sessionController: SessionController,
+    lockInterval: Int = Constants.lockInterval
   ) {
     self.uiConfigLogic = uiConfigLogic
     self.analyticsController = analyticsController
     self.sessionController = sessionController
+    self.lockInterval = lockInterval
   }
 
   /// While the session is locked only a login screen opens, so work that finishes after a lock, such as an
@@ -171,6 +173,13 @@ final class RouterHostImpl: RouterHost {
 
   public func composeApplication() -> AnyView {
     RouterContainerView(host: self).eraseToAnyView()
+  }
+}
+
+extension RouterHostImpl {
+  enum Constants {
+    /// Milliseconds after a navigation in which the next one waits.
+    static let lockInterval = 500
   }
 }
 

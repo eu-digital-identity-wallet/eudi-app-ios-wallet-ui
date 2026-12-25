@@ -26,6 +26,7 @@ final class TestRouterHost: EudiTest {
   private var sessionController: MockSessionController!
 
   private let dashboard = AppRoute.featureDashboardModule(.dashboard)
+  private let settings = AppRoute.featureDashboardModule(.settingsMenu)
   private let login = AppRoute.featureCommonModule(.biometry(config: NoConfig()))
 
   override func setUp() {
@@ -148,18 +149,15 @@ final class TestRouterHost: EudiTest {
   }
 
   @MainActor
-  func testIsInProtectedFlow_WhenAProtectedScreenFollowsAScreenPastLogin_ThenIsTrue() async throws {
+  func testIsInProtectedFlow_WhenAProtectedScreenFollowsAScreenPastLogin_ThenIsTrue() async {
     // Given
     let host = makeHost(isUnlocked: true)
     XCTAssertFalse(host.isInProtectedFlow())
 
     // When
-    host.push(with: dashboard)
-    host.push(with: login)
-    try await Task.sleep(seconds: 1)
+    await open([dashboard, login], in: host)
 
     // Then
-    XCTAssertEqual(host.getCurrentScreen(), login)
     XCTAssertTrue(host.isInProtectedFlow())
   }
 
@@ -188,9 +186,166 @@ final class TestRouterHost: EudiTest {
     // Then
     XCTAssertNil(host.getCurrentScreen())
   }
+
+  @MainActor
+  func testPop_WhenAScreenIsUnderneath_ThenItComesBack() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    await open([dashboard, settings], in: host)
+
+    // When
+    host.pop()
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), dashboard)
+    XCTAssertFalse(host.isScreenOnBackStack(with: settings))
+  }
+
+  @MainActor
+  func testPopTo_WhenTheScreenIsOnThePath_ThenEverythingAboveItGoes() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    await open([dashboard, settings, login], in: host)
+
+    // When
+    host.popTo(with: dashboard)
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), dashboard)
+    XCTAssertFalse(host.isScreenOnBackStack(with: settings))
+  }
+
+  @MainActor
+  func testPopTo_WhenInclusive_ThenTheScreenGoesToo() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    await open([dashboard, settings, login], in: host)
+
+    // When
+    host.popTo(with: settings, inclusive: true)
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), dashboard)
+    XCTAssertFalse(host.isScreenOnBackStack(with: settings))
+  }
+
+  @MainActor
+  func testPopTo_WhenTheScreenIsAlreadyInFront_ThenThePathStays() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    await open([dashboard, settings], in: host)
+
+    // When
+    host.popTo(with: settings)
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), settings)
+    XCTAssertTrue(host.isScreenOnBackStack(with: dashboard))
+  }
+
+  @MainActor
+  func testPopTo_WhenTheScreenIsNotOnThePath_ThenThePathStays() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    await open([dashboard], in: host)
+
+    // When
+    host.popTo(with: settings)
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), dashboard)
+  }
+
+  @MainActor
+  func testPopTo_WhenTheScreenIsStartup_ThenThePathIsEmpty() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    await open([dashboard, settings], in: host)
+
+    // When
+    host.popTo(with: .featureStartupModule(.startup))
+
+    // Then
+    XCTAssertNil(host.getCurrentScreen())
+  }
+
+  @MainActor
+  func testPush_WhenSeveralFollowANavigation_ThenOnlyTheLastOneRunsAfterIt() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    host.push(with: dashboard)
+
+    // When
+    host.push(with: settings)
+    host.push(with: login)
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), dashboard)
+
+    // When
+    await waitUntil { host.isScreenForeground(with: login) }
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), login)
+    XCTAssertFalse(host.isScreenOnBackStack(with: settings))
+  }
+
+  @MainActor
+  func testPush_WhenTheWalletLocksWhileItWaits_ThenTheScreenDoesNotOpen() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    host.push(with: login)
+    host.push(with: dashboard)
+
+    // When
+    stubSession(isUnlocked: false)
+    await waitForQueuedNavigation()
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), login)
+  }
+
+  @MainActor
+  func testRestartAtStartup_WhenANavigationWaits_ThenItDoesNotRun() async {
+    // Given
+    let host = makeHost(isUnlocked: true)
+    host.push(with: dashboard)
+    host.push(with: settings)
+
+    // When
+    host.restartAtStartup()
+    await waitForQueuedNavigation()
+
+    // Then
+    XCTAssertNil(host.getCurrentScreen())
+  }
 }
 
 private extension TestRouterHost {
+
+  /// Opens `routes` one after the other, each once the navigation before it has finished.
+  @MainActor
+  func open(_ routes: [AppRoute], in host: RouterHostImpl) async {
+    for route in routes {
+      host.push(with: route)
+      await waitUntil { host.isScreenForeground(with: route) }
+      XCTAssertEqual(host.getCurrentScreen(), route)
+    }
+    await waitForQueuedNavigation()
+  }
+
+  @MainActor
+  func waitUntil(seconds: TimeInterval = 1, _ condition: () -> Bool) async {
+    for _ in 0..<Int(seconds / 0.02) where !condition() {
+      try? await Task.sleep(seconds: 0.02)
+    }
+  }
+
+  /// Waits far longer than `lockInterval`, after which a queued navigation has run.
+  @MainActor
+  func waitForQueuedNavigation() async {
+    try? await Task.sleep(seconds: 0.1)
+  }
 
   @MainActor
   func makeHost(isUnlocked: Bool) -> RouterHostImpl {
@@ -198,7 +353,8 @@ private extension TestRouterHost {
     return RouterHostImpl(
       uiConfigLogic: configUiLogic,
       analyticsController: analyticsController,
-      sessionController: sessionController
+      sessionController: sessionController,
+      lockInterval: 5
     )
   }
 
