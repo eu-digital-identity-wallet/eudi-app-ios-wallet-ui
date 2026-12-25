@@ -242,11 +242,14 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
     self.setState { $0.copy(lifecycle: .tabActivePaused) }
   }
 
+  /// The tab is active also after a failed load, so that the next change of the day or return to the app reads the
+  /// history again.
   private func showError(_ error: Error) {
     let onDismiss: () -> Void = { [weak self] in self?.dismissError() }
     setState {
       $0.copy(
         isLoading: false,
+        lifecycle: .active,
         error: .init(
           description: .custom(error.errorMessage),
           cancelAction: onDismiss(),

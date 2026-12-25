@@ -252,6 +252,47 @@ final class TestTransactionTabViewModel: EudiTest {
     verify(interactor, times(2)).fetchTransactions()
   }
 
+  @MainActor
+  func testHandleDayChange_WhenTheLastLoadFailed_ThenTheHistoryIsReadAgain() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.fetchTransactions()).thenReturn(.failure(WalletCoreError.unableToFetchTransactionLog))
+    }
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.error != nil }
+    stubHistory()
+
+    // When
+    viewModel.handleDayChange()
+    await waitUntil { viewModel.viewState.error == nil }
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+    verify(interactor, times(2)).fetchTransactions()
+  }
+
+  @MainActor
+  func testSetPhase_WhenTheLastLoadFailed_ThenTheHistoryIsReadAgainOnReturn() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.fetchTransactions()).thenReturn(.failure(WalletCoreError.unableToFetchTransactionLog))
+    }
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.error != nil }
+    stubHistory()
+
+    // When
+    viewModel.setPhase(with: .background)
+    viewModel.setPhase(with: .active)
+    await waitUntil { viewModel.viewState.error == nil }
+
+    // Then
+    XCTAssertNil(viewModel.viewState.error)
+    verify(interactor, times(2)).fetchTransactions()
+  }
+
   /// A party that is new to the history has no filter yet, and its entries would stay hidden.
   @MainActor
   func testHandleDayChange_WhenTheHistoryIsShown_ThenItIsReadAgainWithTheFiltersForIt() async {
