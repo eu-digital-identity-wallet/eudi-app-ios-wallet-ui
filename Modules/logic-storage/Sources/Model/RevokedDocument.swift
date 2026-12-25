@@ -52,12 +52,6 @@ extension RevokedDocument {
   }
 }
 
-extension Array where Element == SDRevokedDocument {
-  func toRevokedDocuments() -> [RevokedDocument] {
-    map { $0.toRevokedDocument() }
-  }
-}
-
 extension Array where Element == RevokedDocument {
   func toSdModels() -> [SDRevokedDocument] {
     map { $0.toSdModel() }

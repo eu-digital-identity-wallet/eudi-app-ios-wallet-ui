@@ -15,9 +15,7 @@
  */
 public enum PresentationSessionError: Error {
   case qrGeneration
-  case noDocumentFoundForRequest
   case conversionToRequestItemModel
   case invalidState
   case proximitySendFailed(Error)
-  case failedToParseRemoteURL
 }

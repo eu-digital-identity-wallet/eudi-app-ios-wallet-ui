@@ -74,24 +74,6 @@ public extension FilterUISection {
       }
     }
 
-    var sorting: [String] {
-      switch self {
-      case .issuedSortingDate:
-        return [
-          LocalizableStringKey.ascending.toString,
-          LocalizableStringKey.descending.toString
-        ]
-      case .sortBy:
-        return []
-      case .issuer:
-        return []
-      case .expiryPeriod:
-        return []
-      case .state:
-        return []
-      }
-    }
-
     var options: [String] {
       switch self {
       case .issuedSortingDate:
@@ -116,21 +98,6 @@ public extension FilterUISection {
           LocalizableStringKey.valid.toString,
           LocalizableStringKey.expired.toString
         ]
-      }
-    }
-
-    var hasToggle: Bool {
-      switch self {
-      case .issuedSortingDate:
-        return false
-      case .sortBy:
-        return false
-      case .issuer:
-        return true
-      case .expiryPeriod:
-        return false
-      case .state:
-        return false
       }
     }
   }

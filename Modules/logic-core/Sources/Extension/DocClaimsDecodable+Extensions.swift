@@ -13,7 +13,7 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import SwiftUI
+import Foundation
 import MdocDataModel18013
 import logic_business
 import logic_resources
@@ -65,18 +65,6 @@ public extension DocClaimsDecodable {
     }
 
     return name
-  }
-
-  func getPortrait() -> Image? {
-    var image: Image?
-
-    let uiImage = self.docClaims.first(where: { $0.name == DocumentJsonKeys.PORTRAIT })?.dataValue.boundedImage
-
-    if let uiImage {
-      image = Image(uiImage: uiImage)
-    }
-
-    return image
   }
 
   private var expiryDateValue: Date? {

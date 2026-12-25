@@ -87,12 +87,6 @@ extension TransactionLog {
   }
 }
 
-extension Array where Element == SDTransactionLog {
-  func toTransactionLogs() -> [TransactionLog] {
-    map { $0.toTransactionLog() }
-  }
-}
-
 extension Array where Element == TransactionLog {
   func toSdModels() -> [SDTransactionLog] {
     map { $0.toSdModel() }

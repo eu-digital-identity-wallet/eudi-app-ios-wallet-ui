@@ -26,11 +26,6 @@ public enum FilterGroupType: Sendable {
   case dateRange
 }
 
-public enum DateRangeType: Sendable {
-  case start
-  case end
-}
-
 public enum FilterElementType: Sendable {
   case radio
   case datePicker
@@ -54,10 +49,6 @@ public struct Filters: Sendable {
 
   public var isEmpty: Bool {
     return filterGroups.isEmpty && sort == nil
-  }
-
-  public var isNotEmpty: Bool {
-    !isEmpty
   }
 
   public static func emptyFilters(sortOrder: SortOrderType = .ascending) -> Filters {
