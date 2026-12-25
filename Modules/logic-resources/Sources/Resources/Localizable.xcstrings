@@ -3530,7 +3530,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The document was successfully added from your favorite list"
+            "value" : "The document was successfully added to your favorite list"
           }
         }
       }
