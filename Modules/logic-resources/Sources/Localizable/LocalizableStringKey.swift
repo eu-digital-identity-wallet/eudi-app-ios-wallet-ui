@@ -504,6 +504,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case expandedDescription
   case collapsedDescription
   case activeDescription
+  case hiddenValueDescription
 }
 
 public extension LocalizableStringKey {

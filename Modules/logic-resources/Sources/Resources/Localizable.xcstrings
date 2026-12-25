@@ -1346,6 +1346,17 @@
         }
       }
     },
+    "hidden_value_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden"
+          }
+        }
+      }
+    },
     "hide_details" : {
       "extractionState" : "manual",
       "localizations" : {
