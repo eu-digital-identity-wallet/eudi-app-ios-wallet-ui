@@ -60,6 +60,8 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   private var filtersTask: Task<Void, Never>?
   @ObservationIgnored
   private var fetchTask: Task<Void, Never>?
+  @ObservationIgnored
+  private var didApplyFilters = false
   /// Between `onAppear()` and `onDisappear()`. A hidden tab leaves the toolbar, which the tabs share, to the one on
   /// screen.
   @ObservationIgnored
@@ -111,7 +113,11 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   /// Every call reads the history again. A load that is still running is stopped, so that its older list doesn't
   /// replace the newer one.
+  ///
+  /// A load applies the filters, also those the user has only chosen in the open sheet. It therefore waits until the
+  /// sheet is closed.
   func fetch() {
+    guard !isFilterModalShowing else { return }
     stopFetching()
     fetchTask = Task {
 
@@ -178,7 +184,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   /// The headings depend on the day, which changes at midnight or when the user sets another time or time zone.
   func handleDayChange() {
-    guard viewState.lifecycle == .active, !isFilterModalShowing else { return }
+    guard viewState.lifecycle == .active || fetchTask != nil else { return }
     fetch()
   }
 
@@ -192,6 +198,21 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
 
   func showFilters() {
     isFilterModalShowing = true
+    onbackground()
+  }
+
+  func applyFilters() {
+    didApplyFilters = true
+    isFilterModalShowing = false
+    fetch()
+  }
+
+  func onFiltersDismissed() {
+    if didApplyFilters {
+      didApplyFilters = false
+    } else {
+      fetch()
+    }
   }
 
   func resetFilters() {

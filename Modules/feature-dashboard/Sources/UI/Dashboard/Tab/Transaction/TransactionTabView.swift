@@ -33,7 +33,7 @@ struct TransactionTabView<Router: RouterHost>: View {
       searchQuery: $viewModel.searchQuery,
       onAction: { viewModel.onTransactionDetails(transactionId: $0) }
     )
-    .sheet(isPresented: $viewModel.isFilterModalShowing) {
+    .sheet(isPresented: $viewModel.isFilterModalShowing, onDismiss: viewModel.onFiltersDismissed) {
       FiltersListView(
         sections: viewModel.viewState.filterUIModel,
         minStartDate: viewModel.viewState.minStartDate,
@@ -41,7 +41,7 @@ struct TransactionTabView<Router: RouterHost>: View {
       ) {
         viewModel.resetFilters()
       } applyFiltersAction: {
-        viewModel.fetch()
+        viewModel.applyFilters()
       } showIndicator: {
         viewModel.showIndicator()
       } revertFilters: {

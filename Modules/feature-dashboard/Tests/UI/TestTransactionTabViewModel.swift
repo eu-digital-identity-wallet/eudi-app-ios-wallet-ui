@@ -262,9 +262,13 @@ final class TestTransactionTabViewModel: EudiTest {
     verify(interactor, times(1)).updateLists(filterableList: any(), minStartDate: any(), maxEndDate: any())
   }
 
-  /// The history is read again anyway when its tab is shown, and an open filter sheet must not change.
+  /// 1. The user chooses filters and leaves the app before the choice is applied.
+  /// 2. The user returns, and the day changes.
+  /// 3. The user closes the sheet without applying the choice.
+  ///
+  /// Expected result: the history is read again once, after the sheet was closed.
   @MainActor
-  func testHandleDayChange_WhenTheTabIsHiddenOrTheFiltersAreOpen_ThenTheHistoryIsNotRead() async {
+  func testSetPhase_WhenTheFiltersAreOpen_ThenTheHistoryWaitsForTheSheetToClose() async {
     // Given
     stubHistory()
     let viewModel = makeViewModel()
@@ -273,8 +277,85 @@ final class TestTransactionTabViewModel: EudiTest {
     viewModel.showFilters()
 
     // When
+    viewModel.setPhase(with: .background)
+    viewModel.setPhase(with: .active)
     viewModel.handleDayChange()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    verify(interactor, times(1)).fetchTransactions()
+    verify(interactor, times(1)).applyFilters()
+
+    // When
     viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lifecycle, .active)
+    verify(interactor, times(2)).fetchTransactions()
+    verify(interactor, times(2)).applyFilters()
+  }
+
+  @MainActor
+  func testApplyFilters_WhenTheSheetCloses_ThenTheHistoryIsReadOnce() async {
+    // Given
+    stubHistory()
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+    viewModel.showFilters()
+
+    // When
+    viewModel.applyFilters()
+    viewModel.onFiltersDismissed()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    XCTAssertFalse(viewModel.isFilterModalShowing)
+    verify(interactor, times(2)).fetchTransactions()
+
+    // When
+    viewModel.showFilters()
+    viewModel.isFilterModalShowing = false
+    viewModel.onFiltersDismissed()
+    try? await Task.sleep(seconds: 0.2)
+
+    // Then
+    verify(interactor, times(3)).fetchTransactions()
+  }
+
+  @MainActor
+  func testHandleDayChange_WhenTheFirstLoadIsRunning_ThenTheHistoryIsReadAgain() async {
+    // Given
+    let yesterday = HeldCall()
+    let today = HeldCall()
+    let heldInteractor = StubTransactionTabInteractor(loads: [(yesterday, date(day: 1)), (today, date(day: 2))])
+    let viewModel = makeViewModel(interactor: heldInteractor)
+    viewModel.onAppear()
+    await yesterday.waitUntilReached()
+
+    // When
+    viewModel.handleDayChange()
+    await yesterday.end()
+    await today.end()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // Then
+    let shownHistories = await heldInteractor.shownHistories
+    XCTAssertEqual(shownHistories, [date(day: 2)])
+  }
+
+  /// The history is read again anyway when its tab is shown.
+  @MainActor
+  func testHandleDayChange_WhenTheTabIsHidden_ThenTheHistoryIsNotRead() async {
+    // Given
+    stubHistory()
+    let viewModel = makeViewModel()
+    viewModel.onAppear()
+    await waitUntil { viewModel.viewState.lifecycle == .active }
+
+    // When
     viewModel.onDisappear()
     viewModel.handleDayChange()
     try? await Task.sleep(seconds: 0.2)
