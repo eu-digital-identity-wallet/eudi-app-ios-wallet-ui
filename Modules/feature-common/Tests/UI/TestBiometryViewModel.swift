@@ -37,6 +37,7 @@ final class TestBiometryViewModel: EudiTest {
       when(mock.isBiometryEnabled()).thenReturn(true)
       when(mock.getPinLockoutState()).thenReturn(.idle)
       when(mock.getDeviceLockState()).thenReturn(.secure)
+      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
   }
 
@@ -154,7 +155,6 @@ final class TestBiometryViewModel: EudiTest {
     stub(interactor) { mock in
       when(mock.isPinValid(with: any())).thenReturn(.lockedOut(remaining: 30))
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
     let viewModel = makeViewModel(isPreAuthorization: true)
     let lockedOut = expectation(description: "lockout shown")
@@ -169,6 +169,7 @@ final class TestBiometryViewModel: EudiTest {
     XCTAssertTrue(viewModel.viewState.isLockedOut)
     XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:30"]))
     XCTAssertNil(viewModel.viewState.pinError)
+    XCTAssertEqual(viewModel.uiPinInputField, "")
     verify(interactor, never()).unlockSession()
     verify(router, never()).push(with: any())
   }
@@ -180,7 +181,6 @@ final class TestBiometryViewModel: EudiTest {
     checked.isInverted = true
     stub(interactor) { mock in
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 90, total: 90))
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
       when(mock.isPinValid(with: any())).then { _ in
         checked.fulfill()
         return .success
@@ -199,12 +199,74 @@ final class TestBiometryViewModel: EudiTest {
   }
 
   @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenTheRemainingTimeRunsDown() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.getPinLockoutState())
+        .thenReturn(.active(remaining: 30, total: 30), .active(remaining: 29, total: 30))
+    }
+    let viewModel = makeViewModel(isPreAuthorization: true)
+
+    // When
+    await viewModel.initialize()
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:30"]))
+
+    // When
+    let ticked = expectation(description: "time shown")
+    withObservationTracking { _ = viewModel.viewState.lockoutMessage } onChange: { ticked.fulfill() }
+    await fulfillment(of: [ticked], timeout: 5)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:29"]))
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+  }
+
+  @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenAnEarlierErrorIsGone() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.isPinValid(with: any())).thenReturn(.failure(KeyChainError.writeFailed(status: errSecDiskFull)))
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+    }
+    let viewModel = makeViewModel(isPreAuthorization: true)
+    let refused = expectation(description: "error shown")
+    withObservationTracking { _ = viewModel.viewState.pinError } onChange: { refused.fulfill() }
+    viewModel.uiPinInputField = "135792"
+    await fulfillment(of: [refused], timeout: 2)
+
+    // When
+    await viewModel.initialize()
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    XCTAssertNil(viewModel.viewState.pinError)
+  }
+
+  @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenTheTypedDigitsAreGone() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+    }
+    let viewModel = makeViewModel(isPreAuthorization: true)
+    viewModel.uiPinInputField = "13"
+
+    // When
+    await viewModel.initialize()
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    XCTAssertEqual(viewModel.uiPinInputField, "")
+  }
+
+  @MainActor
   func testInitialize_WhenTheLockoutEnds_ThenThePinLogsInAgain() async {
     // Given
     let order = expectUnlockBeforeNavigation()
     stub(interactor) { mock in
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 1, total: 30), .idle)
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
     let viewModel = makeViewModel(isPreAuthorization: true)
     await viewModel.initialize()
@@ -222,12 +284,32 @@ final class TestBiometryViewModel: EudiTest {
   }
 
   @MainActor
+  func testDeinit_WhenALockoutIsRunning_ThenTheScreenDoesNotStayInMemory() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+    }
+    var viewModel: BiometryViewModel<MockRouterHost>? = makeViewModel(isPreAuthorization: true)
+    weak let releasedViewModel = viewModel
+    await viewModel?.initialize()
+    XCTAssertNotNil(viewModel?.viewState.lockoutMessage)
+
+    // When
+    viewModel = nil
+    for _ in 0..<50 where releasedViewModel != nil {
+      try? await Task.sleep(seconds: 0.02)
+    }
+
+    // Then
+    XCTAssertNil(releasedViewModel)
+  }
+
+  @MainActor
   func testOnBiometry_WhenALockoutIsRunning_ThenItsSuccessEndsTheLockout() async {
     // Given
     let order = expectUnlockBeforeNavigation()
     stub(interactor) { mock in
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
     let viewModel = makeViewModel(isPreAuthorization: true)
     await viewModel.initialize()

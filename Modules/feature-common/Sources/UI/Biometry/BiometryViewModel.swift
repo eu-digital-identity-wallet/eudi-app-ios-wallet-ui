@@ -66,7 +66,28 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
   private var debouncedPinInputField = CurrentValueSubject<String, Never>("")
 
   @ObservationIgnored
-  private var lockoutTickTask: Task<Void, Never>?
+  private lazy var lockoutCountdown = LockoutCountdown(
+    maxFailedPinAttempts: interactor.maxFailedPinAttempts,
+    getPinLockoutState: { [interactor] in await interactor.getPinLockoutState() },
+    onStart: { [weak self] message in
+      self?.uiPinInputField = ""
+      self?.setState {
+        $0
+          .copy(isLockedOut: true, lockoutMessage: message)
+          .copy(pinError: nil)
+      }
+    },
+    onTick: { [weak self] message in
+      self?.setState { $0.copy(lockoutMessage: message) }
+    },
+    onEnd: { [weak self] in
+      self?.setState {
+        $0
+          .copy(isLockedOut: false)
+          .copy(lockoutMessage: nil)
+      }
+    }
+  )
 
   @ObservationIgnored
   private var isFinished = false
@@ -109,10 +130,6 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
     self.subscribeToPinInput()
   }
 
-  deinit {
-    lockoutTickTask?.cancel()
-  }
-
   func initialize() async {
 
     let biometricsImage = await interactor.getBiometricsImage()
@@ -125,10 +142,7 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
       )
     }
 
-    let lockoutState = await interactor.getPinLockoutState()
-    if case .active(let remaining, _) = lockoutState {
-      startLockoutTick(initialRemaining: remaining)
-    }
+    await lockoutCountdown.startIfLockedOut()
 
     await refreshDeviceLockState()
 
@@ -157,7 +171,7 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
       switch await interactor.authenticate() {
       case .authenticated:
         await interactor.resetPinThrottle()
-        stopLockoutTick()
+        lockoutCountdown.stop()
         await self.authenticated()
       case .failure(let error):
         if error != .cancelled {
@@ -217,13 +231,13 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
     Task {
       switch await interactor.isPinValid(with: uiPinInputField) {
       case .success:
-        stopLockoutTick()
+        lockoutCountdown.stop()
         await self.authenticated()
       case .failure(let error):
         setState { $0.copy(pinError: .custom(error.errorMessage)) }
         uiPinInputField = ""
       case .lockedOut(let remaining):
-        startLockoutTick(initialRemaining: remaining)
+        lockoutCountdown.start(remaining: remaining)
       }
     }
   }
@@ -288,63 +302,5 @@ final class BiometryViewModel<Router: RouterHost>: ViewModel<Router, BiometrySta
     }
 
     return nil
-  }
-
-  private func startLockoutTick(initialRemaining: TimeInterval) {
-
-    lockoutTickTask?.cancel()
-
-    let initialRemainingSeconds = Int(ceil(initialRemaining))
-
-    guard initialRemainingSeconds > 0 else {
-      stopLockoutTick()
-      return
-    }
-
-    uiPinInputField = ""
-    setState {
-      $0
-        .copy(
-          isLockedOut: true,
-          lockoutMessage: buildLockoutMessage(remainingSeconds: initialRemainingSeconds)
-        )
-        .copy(pinError: nil)
-    }
-
-    lockoutTickTask = Task { @MainActor [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(nanoseconds: 1_000_000_000)
-        guard let self else { return }
-        let state = await self.interactor.getPinLockoutState()
-        guard !Task.isCancelled else { return }
-        switch state {
-        case .active(let remaining, _):
-          self.setState {
-            $0.copy(lockoutMessage: self.buildLockoutMessage(remainingSeconds: Int(ceil(remaining))))
-          }
-        case .idle:
-          self.stopLockoutTick()
-          return
-        }
-      }
-    }
-  }
-
-  private func stopLockoutTick() {
-    lockoutTickTask?.cancel()
-    lockoutTickTask = nil
-    setState {
-      $0
-        .copy(isLockedOut: false)
-        .copy(lockoutMessage: nil)
-    }
-  }
-
-  private func buildLockoutMessage(remainingSeconds: Int) -> LocalizableStringKey {
-    let safeRemaining = max(0, remainingSeconds)
-    let minutes = safeRemaining / 60
-    let seconds = safeRemaining % 60
-    let mmss = String(format: "%02d:%02d", minutes, seconds)
-    return LocalizableStringKey.quickPinLockedOut(["\(interactor.maxFailedPinAttempts)", mmss])
   }
 }
