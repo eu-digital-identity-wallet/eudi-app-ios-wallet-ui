@@ -102,7 +102,7 @@ platform :ios do
     build_app(
       scheme: ENV["APP_SCHEME"],
       xcargs: "-skipPackagePluginValidation -skipMacroValidation",
-      export_method: "app-store",
+      export_method: "app-store-connect",
       export_options: {
         provisioningProfiles: {
           ENV["APP_BUNDLE_ID"] => ENV["APP_PROVISION_PROFILE"],
