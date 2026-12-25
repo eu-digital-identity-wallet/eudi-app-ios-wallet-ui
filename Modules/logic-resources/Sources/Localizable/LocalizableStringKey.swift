@@ -503,6 +503,7 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case linkIconDescription
   case expandedDescription
   case collapsedDescription
+  case activeDescription
 }
 
 public extension LocalizableStringKey {

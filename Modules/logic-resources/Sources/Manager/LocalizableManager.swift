@@ -1006,6 +1006,8 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "expanded_description")
     case .collapsedDescription:
       bundle.localizedString(forKey: "collapsed_description")
+    case .activeDescription:
+      bundle.localizedString(forKey: "active_description")
     }
   }
 }
