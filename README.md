@@ -201,7 +201,7 @@ When a warning shows on a request, "Share" works only after you accept the risk.
 | `logic-analytics` | The connection point for an analytics SDK. |
 | `logic-resources` | Texts, colors, fonts and images. |
 | `logic-ui` | Shared SwiftUI components, navigation, deep links and the screen cover. |
-| `logic-assembly` | Dependency injection and the session lock's connection to the app. |
+| `logic-assembly` | Dependency injection, the session lock's connection to the app and the rule for incoming links. |
 | `feature-common` | Shared screens: PIN, biometrics, QR scanner, request and success. |
 | `feature-startup`, `feature-dashboard`, `feature-issuance`, `feature-presentation`, `feature-proximity` | One user flow each. |
 | `logic-test`, `feature-test` | Test helpers. They are not part of the app. |

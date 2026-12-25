@@ -4057,6 +4057,7 @@ public class SystemBiometryControllerStub:SystemBiometryController, @unchecked S
 
 import Cuckoo
 import Foundation
+import EudiRQESUi
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics

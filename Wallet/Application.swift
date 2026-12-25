@@ -26,9 +26,8 @@ struct Application: App {
   @State var toolbarConfig: UIConfig.ToolBar = .init(Theme.shared.color.secondaryLabel)
 
   private let routerHost: RouterHost
-  private let deepLinkController: DeepLinkController
   private let sessionLockController: SessionLockController
-  private let resetStatusProvider: WalletResetStatusProvider
+  private let incomingLinkController: IncomingLinkController
   private let screenCaptureController: ScreenCaptureController
 
   init() {
@@ -37,9 +36,8 @@ struct Application: App {
     DIGraph.assembleDependenciesGraph()
 
     self.routerHost = DIGraph.shared.resolver.force(RouterHost.self)
-    self.deepLinkController = DIGraph.shared.resolver.force(DeepLinkController.self)
     self.sessionLockController = DIGraph.shared.resolver.force(SessionLockController.self)
-    self.resetStatusProvider = DIGraph.shared.resolver.force(WalletResetStatusProvider.self)
+    self.incomingLinkController = DIGraph.shared.resolver.force(IncomingLinkController.self)
     self.screenCaptureController = DIGraph.shared.resolver.force(ScreenCaptureController.self)
     self.toolbarConfig = routerHost.getToolbarConfig()
   }
@@ -71,17 +69,7 @@ struct Application: App {
         screenCaptureController.start()
       }
       .onOpenURL { url in
-        guard
-          !resetStatusProvider.isResetting,
-          !routerHost.isScreenOnBackStack(with: .featureDashboardModule(.walletReset))
-        else { return }
-        sessionLockController.willHandleLink()
-        if let deepLink = deepLinkController.hasDeepLink(url: url) {
-          deepLinkController.handleDeepLinkAction(
-            routerHost: routerHost,
-            deepLinkExecutable: deepLink
-          )
-        }
+        incomingLinkController.handleLink(url: url)
       }
       .onChange(of: scenePhase) {
         switch scenePhase {

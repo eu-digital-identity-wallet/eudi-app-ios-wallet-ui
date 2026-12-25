@@ -41,5 +41,15 @@ public final class LogicAssemblyModule: Assembly {
       )
     }
     .inObjectScope(ObjectScope.container)
+
+    container.register(IncomingLinkController.self) { r in
+      IncomingLinkControllerImpl(
+        routerHost: r.force(RouterHost.self),
+        deepLinkController: r.force(DeepLinkController.self),
+        sessionLockController: r.force(SessionLockController.self),
+        resetStatusProvider: r.force(WalletResetStatusProvider.self)
+      )
+    }
+    .inObjectScope(ObjectScope.container)
   }
 }

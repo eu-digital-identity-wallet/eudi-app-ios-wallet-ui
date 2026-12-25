@@ -394,6 +394,97 @@ class AnalyticsProviderStub:AnalyticsProvider, @unchecked Sendable {
 
 
 
+// MARK: - Mocks generated from file: '../Modules/logic-assembly/Sources/Controller/IncomingLinkController.swift'
+
+import Cuckoo
+import Foundation
+@testable import logic_core
+@testable import logic_business
+@testable import logic_analytics
+@testable import logic_ui
+@testable import logic_authentication
+@testable import logic_assembly
+
+public class MockIncomingLinkController: IncomingLinkController, Cuckoo.ProtocolMock, @unchecked Sendable {
+    public typealias MocksType = any IncomingLinkController
+    public typealias Stubbing = __StubbingProxy_IncomingLinkController
+    public typealias Verification = __VerificationProxy_IncomingLinkController
+
+    // Original typealiases
+
+    public let cuckoo_manager = Cuckoo.MockManager.preconfiguredManager ?? Cuckoo.MockManager(hasParent: false)
+
+    private var __defaultImplStub: (any IncomingLinkController)?
+
+    public func enableDefaultImplementation(_ stub: any IncomingLinkController) {
+        __defaultImplStub = stub
+        cuckoo_manager.enableDefaultStubImplementation()
+    }
+
+
+    public func handleLink(url p0: URL) {
+        return cuckoo_manager.call(
+            "handleLink(url p0: URL)",
+            parameters: (p0),
+            escapingParameters: (p0),
+            superclassCall: Cuckoo.MockManager.crashOnProtocolSuperclassCall(),
+            defaultCall: __defaultImplStub!.handleLink(url: p0)
+        )
+    }
+
+    public struct __StubbingProxy_IncomingLinkController: Cuckoo.StubbingProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+    
+        public init(manager: Cuckoo.MockManager) {
+            self.cuckoo_manager = manager
+        }
+        
+        func handleLink<M1: Cuckoo.Matchable>(url p0: M1) -> Cuckoo.ProtocolStubNoReturnFunction<(URL)> where M1.MatchedType == URL {
+            let matchers: [Cuckoo.ParameterMatcher<(URL)>] = [wrap(matchable: p0) { $0 }]
+            return .init(stub: cuckoo_manager.createStub(for: MockIncomingLinkController.self,
+                method: "handleLink(url p0: URL)",
+                parameterMatchers: matchers
+            ))
+        }
+    }
+
+    public struct __VerificationProxy_IncomingLinkController: Cuckoo.VerificationProxy {
+        private let cuckoo_manager: Cuckoo.MockManager
+        private let callMatcher: Cuckoo.CallMatcher
+        private let sourceLocation: Cuckoo.SourceLocation
+    
+        public init(manager: Cuckoo.MockManager, callMatcher: Cuckoo.CallMatcher, sourceLocation: Cuckoo.SourceLocation) {
+            self.cuckoo_manager = manager
+            self.callMatcher = callMatcher
+            self.sourceLocation = sourceLocation
+        }
+        
+        
+        @discardableResult
+        func handleLink<M1: Cuckoo.Matchable>(url p0: M1) -> Cuckoo.__DoNotUse<(URL), Void> where M1.MatchedType == URL {
+            let matchers: [Cuckoo.ParameterMatcher<(URL)>] = [wrap(matchable: p0) { $0 }]
+            return cuckoo_manager.verify(
+                "handleLink(url p0: URL)",
+                callMatcher: callMatcher,
+                parameterMatchers: matchers,
+                sourceLocation: sourceLocation
+            )
+        }
+    }
+}
+
+public class IncomingLinkControllerStub:IncomingLinkController, @unchecked Sendable {
+
+
+    
+    public func handleLink(url p0: URL) {
+        return DefaultValueRegistry.defaultValue(for: (Void).self)
+    }
+}
+
+
+
+
 // MARK: - Mocks generated from file: '../Modules/logic-assembly/Sources/Controller/SessionLockController.swift'
 
 import Cuckoo
@@ -1849,6 +1940,7 @@ public class SystemBiometryControllerStub:SystemBiometryController, @unchecked S
 
 import Cuckoo
 import Foundation
+import EudiRQESUi
 @testable import logic_core
 @testable import logic_business
 @testable import logic_analytics

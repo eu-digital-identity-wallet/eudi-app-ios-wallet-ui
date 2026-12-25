@@ -120,6 +120,39 @@ final class TestAddDocumentViewModel: EudiTest {
     XCTAssertFalse(fixture.viewModel.viewState.isLoading)
     verify(fixture.router, never()).push(with: any())
   }
+
+  /// A link that opens a wallet without documents is kept until the PIN is created; this screen then opens it.
+  @MainActor
+  func testInitialize_WhenAnOfferLinkIsKept_ThenTheOfferOpensOnce() async {
+    // Given
+    let fixture = makeFixture(keptLink: makeDeepLink("openid-credential-offer://offer", action: .credential_offer))
+
+    // When
+    await fixture.viewModel.initialize()
+
+    // Then
+    let captor = ArgumentCaptor<AppRoute>()
+    verify(fixture.router).push(with: captor.capture())
+    guard case .featureIssuanceModule(.credentialOfferRequest(let config)) = captor.value else {
+      return XCTFail("The offer did not open")
+    }
+    XCTAssertEqual((config as? UIConfig.Generic)?.arguments, ["uri": "openid-credential-offer://offer"])
+    verify(fixture.deepLinkController).removeCachedDeepLinkURL()
+  }
+
+  /// Without a document there is nothing to present, so the link stays for the home screen.
+  @MainActor
+  func testInitialize_WhenAPresentationLinkIsKept_ThenItStaysKept() async {
+    // Given
+    let fixture = makeFixture(keptLink: makeDeepLink("eudi-openid4vp://request", action: .openid4vp))
+
+    // When
+    await fixture.viewModel.initialize()
+
+    // Then
+    verify(fixture.router, never()).push(with: any())
+    verify(fixture.deepLinkController, never()).removeCachedDeepLinkURL()
+  }
 }
 
 private extension TestAddDocumentViewModel {
@@ -127,6 +160,7 @@ private extension TestAddDocumentViewModel {
   struct Fixture {
     let viewModel: AddDocumentViewModel<MockRouterHost>
     let router: MockRouterHost
+    let deepLinkController: MockDeepLinkController
     let didNavigate: XCTestExpectation
   }
 
@@ -138,6 +172,15 @@ private extension TestAddDocumentViewModel {
       configId: "pid",
       isPid: true,
       docTypeIdentifier: .mDocPid
+    )
+  }
+
+  func makeDeepLink(_ link: String, action: DeepLink.Action) -> DeepLink.Executable {
+    let url = URL(string: link)!
+    return DeepLink.Executable(
+      link: URLComponents(url: url, resolvingAgainstBaseURL: true)!,
+      plainUrl: url,
+      action: action
     )
   }
 
@@ -164,7 +207,8 @@ private extension TestAddDocumentViewModel {
   @MainActor
   func makeFixture(
     issueResult: IssueResultPartialState = .cancelled,
-    resumeResult: IssueDynamicDocumentPartialState = .noPending
+    resumeResult: IssueDynamicDocumentPartialState = .noPending,
+    keptLink: DeepLink.Executable? = nil
   ) -> Fixture {
     let didNavigate = XCTestExpectation(description: "The view model navigated")
     didNavigate.assertForOverFulfill = true
@@ -180,7 +224,8 @@ private extension TestAddDocumentViewModel {
       when(mock.resumeDynamicIssuance()).thenReturn(resumeResult)
     }
     stub(deepLinkController) { mock in
-      when(mock.getPendingDeepLinkAction()).thenReturn(nil)
+      when(mock.getPendingDeepLinkAction()).thenReturn(keptLink)
+      when(mock.removeCachedDeepLinkURL()).thenDoNothing()
     }
     return Fixture(
       viewModel: AddDocumentViewModel(
@@ -190,6 +235,7 @@ private extension TestAddDocumentViewModel {
         config: IssuanceFlowUiConfig(flow: .noDocument)
       ),
       router: router,
+      deepLinkController: deepLinkController,
       didNavigate: didNavigate
     )
   }

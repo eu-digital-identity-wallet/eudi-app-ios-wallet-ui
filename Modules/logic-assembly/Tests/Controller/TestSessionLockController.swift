@@ -14,7 +14,6 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
-import os
 import logic_business
 @testable import logic_assembly
 @testable import logic_core
@@ -389,15 +388,5 @@ private extension TestSessionLockController {
   @MainActor
   func blockMainActor(for seconds: TimeInterval) {
     Thread.sleep(forTimeInterval: seconds)
-  }
-}
-
-private final class RecordingCallLog: Sendable {
-  private let log = OSAllocatedUnfairLock<[String]>(initialState: [])
-
-  var entries: [String] { log.withLock { $0 } }
-
-  func record(_ entry: String) {
-    log.withLock { $0.append(entry) }
   }
 }
