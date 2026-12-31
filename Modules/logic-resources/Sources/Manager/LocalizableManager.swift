@@ -282,8 +282,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "request_data_no_details_shared")
     case .issuanceDetailsDeletionTitle(let args):
       bundle.localizedStringWithArguments(forKey: "issuance_details_doc_deletion_title", arguments: args)
-    case .deleteDocument:
-      bundle.localizedString(forKey: "delete_document")
     case .removeFromWallet:
       bundle.localizedString(forKey: "remove_from_wallet")
     case .issuanceDetailsDeletionCaption(let args):
@@ -442,8 +440,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "proximity_connection_ble_description")
     case .filters:
       bundle.localizedString(forKey: "filters")
-    case .sortByIssuedDateSectionTitle:
-      bundle.localizedString(forKey: "sort_by_issued_date")
     case .applyButton:
       bundle.localizedString(forKey: "apply_button")
     case .descending:
@@ -536,8 +532,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "filter_by_status")
     case .completed:
       bundle.localizedString(forKey: "completed")
-    case .failed:
-      bundle.localizedString(forKey: "failed")
     case .filterByDate:
       bundle.localizedString(forKey: "filter_by_date")
     case .startDate:
@@ -546,8 +540,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "end_date")
     case .resetDates:
       bundle.localizedString(forKey: "reset_dates")
-    case .relyingParty:
-      bundle.localizedString(forKey: "relying_party")
     case .transactionInformation:
       bundle.localizedString(forKey: "transaction_information")
     case .transactionDetailsDataSigned:
@@ -558,8 +550,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "transaction_details_data_shared")
     case .transactionDetailsScreenCardDateLabel:
       bundle.localizedString(forKey: "transaction_details_screen_card_date_label")
-    case .or:
-      bundle.localizedString(forKey: "or")
     case .today:
       bundle.localizedString(forKey: "today")
     case .thisWeek:
@@ -584,8 +574,6 @@ final class LocalizableManager: LocalizableManagerType {
       bundle.localizedString(forKey: "deletion")
     case .errorFetchTransactionLog:
       bundle.localizedString(forKey: "fetch_error_transaction_log")
-    case .incomplete:
-      bundle.localizedString(forKey: "incomplete")
     case .justNow:
       bundle.localizedString(forKey: "just_now")
     case .revoked:

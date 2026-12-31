@@ -16,8 +16,6 @@
 import Foundation
 
 public extension NSNotification {
-  static let DeepLinkAction = Notification.Name.init("DeepLinkAction")
-
   static let DocumentTabRefresh = Notification.Name("DocumentTabRefresh")
   static let DocumentDetailsRefresh = Notification.Name("AlteredIdsDetailsExtra")
   static let ReIssuanceDetailsRefresh = Notification.Name("ReIssuanceDetailsRefresh")

@@ -92,7 +92,7 @@ extension TestTransactionDetailsInteractor {
     XCTAssertEqual(uiModel.transactionDetailsCardData.partyName, .custom("EUDI Remote Verifier"))
     XCTAssertTrue(uiModel.transactionDetailsCardData.transactionIsCompleted)
     XCTAssertNil(uiModel.transactionDetailsCardData.nonCompletionReason)
-    XCTAssertTrue(uiModel.showsPresentationActions)
+    XCTAssertNotNil(uiModel.presentationActions)
     XCTAssertEqual(uiModel.sections.map(\.id), ["requested", "shared"])
     XCTAssertEqual(uiModel.sections[0].groups.first?.title, DocumentTypeIdentifier.mDocPid.rawValue)
     XCTAssertEqual(uiModel.sections[0].groups.first?.listItems.count, 1)

@@ -650,17 +650,6 @@
         }
       }
     },
-    "delete_document" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete document"
-          }
-        }
-      }
-    },
     "delete_document_confirm_dialog" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1134,17 +1123,6 @@
         }
       }
     },
-    "failed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed"
-          }
-        }
-      }
-    },
     "fetch_error_transaction_log" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1361,17 +1339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In progress"
-          }
-        }
-      }
-    },
-    "incomplete" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incomplete"
           }
         }
       }
@@ -1937,17 +1904,6 @@
         }
       }
     },
-    "or" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OR"
-          }
-        }
-      }
-    },
     "order_by" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2384,17 +2340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Re-issuance"
-          }
-        }
-      }
-    },
-    "relying_party" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relying Party"
           }
         }
       }
@@ -3660,17 +3605,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sort by"
-          }
-        }
-      }
-    },
-    "sort_by_issued_date" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SORT BY ISSUED DATE"
           }
         }
       }

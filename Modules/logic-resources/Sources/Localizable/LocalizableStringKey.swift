@@ -103,7 +103,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case incompleteRequestDataSelection
   case addDoc
   case filters
-  case sortByIssuedDateSectionTitle
   case applyButton
   case welcomeBack([String])
   case pleaseWait
@@ -157,7 +156,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case requestDataNoDetailsRequested
   case requestDataNoDetailsShared
   case issuanceDetailsDeletionTitle([String])
-  case deleteDocument
   case removeFromWallet
   case issuanceDetailsDeletionCaption([String])
   case errorUnableFetchDocuments
@@ -270,18 +268,15 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case searchTransactions
   case filterByStatus
   case completed
-  case failed
   case filterByDate
   case startDate
   case endDate
   case resetDates
-  case relyingParty
   case transactionInformation
   case transactionDetailsDataShare
   case transactionDetailsDataSigned
   case transactionDetailsSigningRequest
   case transactionDetailsScreenCardDateLabel
-  case or
   case today
   case thisWeek
   case unknownDate
@@ -294,7 +289,6 @@ public enum LocalizableStringKey: Equatable, Sendable {
   case issuance
   case deletion
   case errorFetchTransactionLog
-  case incomplete
   case justNow
   case revoked
   case revokedModalTitle

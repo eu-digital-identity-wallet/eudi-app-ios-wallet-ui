@@ -14,7 +14,6 @@
  * governing permissions and limitations under the Licence.
  */
 public enum PresentationSessionError: Error {
-  case qrGeneration
   case conversionToRequestItemModel
   case invalidState
   case proximitySendFailed(Error)

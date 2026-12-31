@@ -404,7 +404,7 @@ final class TestTransactionLogUi: EudiTest {
     XCTAssertNotNil(ui.transactionDetailsCardData.details[1][0].url)
     XCTAssertEqual(ui.sections[0].fields.first?.listItem.mainContent, .text(.custom(DocumentTypeIdentifier.mDocPid.rawValue)))
     XCTAssertEqual(ui.transactionDetailsCardData.nonCompletionReason, .custom("Not all requested credentials were issued"))
-    XCTAssertFalse(ui.showsPresentationActions)
+    XCTAssertNil(ui.presentationActions)
   }
 
   func testToUiModel_WhenReissuance_ThenCountsComeBeforeTriggerAndContacts() {

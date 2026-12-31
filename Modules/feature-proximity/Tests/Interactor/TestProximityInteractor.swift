@@ -183,7 +183,7 @@ final class TestProximityInteractor: EudiTest {
   
   func testOnQRGeneration_WhenCoordinatorStartQrEngagementThrowsError_ThenVerifyFailure() async {
     // Given
-    let expectedError = PresentationSessionError.qrGeneration
+    let expectedError = PresentationSessionError.invalidState
     
     stub(presentationSessionCoordinator) { mock in
       when(mock.startQrEngagement()).thenThrow(expectedError)
@@ -207,7 +207,7 @@ final class TestProximityInteractor: EudiTest {
   
   func testOnQRGeneration_WhenCoordinatorStartQrEngagementReturnsInValidData_ThenVerifyFailure() async {
     // Given
-    let expectedError = PresentationSessionError.qrGeneration
+    let expectedError = PresentationSessionError.invalidState
     
     stub(presentationSessionCoordinator) { mock in
       when(mock.startQrEngagement()).thenThrow(expectedError)
