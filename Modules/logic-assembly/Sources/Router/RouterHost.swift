@@ -35,6 +35,8 @@ final class RouterHostImpl: RouterHost {
   @ObservationIgnored
   private let lockInterval: Int
   @ObservationIgnored
+  private let isScreenClosing: @MainActor () -> Bool
+  @ObservationIgnored
   private var queueNavigation: [QueueItem] = []
   @ObservationIgnored
   private var isLocked: Bool = false
@@ -43,20 +45,28 @@ final class RouterHostImpl: RouterHost {
     uiConfigLogic: ConfigUiLogic,
     analyticsController: AnalyticsController,
     sessionController: SessionController,
-    lockInterval: Int = Constants.lockInterval
+    lockInterval: Int = Constants.lockInterval,
+    isScreenClosing: @escaping @MainActor () -> Bool = { UIApplication.shared.isPresentedScreenClosing }
   ) {
     self.uiConfigLogic = uiConfigLogic
     self.analyticsController = analyticsController
     self.sessionController = sessionController
     self.lockInterval = lockInterval
+    self.isScreenClosing = isScreenClosing
   }
 
   /// While the session is locked only a login screen opens, so work that finishes after a lock, such as an
-  /// issuance or a link's task, cannot reopen the wallet.
+  /// issuance or a link's task, cannot reopen the wallet. A screen that opens while a presented one is still closing
+  /// comes up without its title and with a second back button, so it waits until that one has gone.
   public func push(with route: AppRoute) {
     guard sessionController.isUnlocked || uiConfigLogic.isLoginRoute(route) else { return }
     guard canNavigate(block: self.push(with: route)) else { return }
-    lockNavigation()
+    guard !isScreenClosing() else {
+      queueNavigation.append { self.push(with: route) }
+      lockNavigation(for: Constants.closingInterval)
+      return
+    }
+    lockNavigation(for: lockInterval)
     pathElements.append(route)
     onNavigationFollowUp(with: route)
   }
@@ -73,7 +83,7 @@ final class RouterHostImpl: RouterHost {
       return
     }
 
-    lockNavigation()
+    lockNavigation(for: lockInterval)
 
     if route.info.key == rootRoute.info.key {
       pathElements.removeAll()
@@ -102,7 +112,7 @@ final class RouterHostImpl: RouterHost {
     else {
       return
     }
-    lockNavigation()
+    lockNavigation(for: lockInterval)
     pathElements.removeLast()
     if let current = getCurrentScreen() {
       onNavigationFollowUp(with: current)
@@ -180,6 +190,8 @@ extension RouterHostImpl {
   enum Constants {
     /// Milliseconds after a navigation in which the next one waits.
     static let lockInterval = 500
+    /// Milliseconds between two looks at a closing screen, so that the waiting one opens right after it.
+    static let closingInterval = 50
   }
 }
 
@@ -197,9 +209,9 @@ private extension RouterHostImpl {
     return true
   }
 
-  @MainActor func lockNavigation() {
+  @MainActor func lockNavigation(for interval: Int) {
     isLocked = true
-    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(lockInterval)) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(interval)) {
       self.isLocked = false
       self.executePendingNavigation()
     }

@@ -14,6 +14,7 @@
  * governing permissions and limitations under the Licence.
  */
 import XCTest
+import os
 @testable import logic_assembly
 @testable import logic_authentication
 @testable import logic_ui
@@ -305,6 +306,46 @@ final class TestRouterHost: EudiTest {
     XCTAssertEqual(host.getCurrentScreen(), login)
   }
 
+  /// The signing SDK's screen, a sheet or a dialog may still be closing when a link opens its screen.
+  @MainActor
+  func testPush_WhenAPresentedScreenIsClosing_ThenTheScreenOpensOnceItHasGone() async {
+    // Given
+    let isClosing = OSAllocatedUnfairLock(initialState: true)
+    let host = makeHost(isUnlocked: true, isScreenClosing: { isClosing.withLock { $0 } })
+
+    // When
+    host.push(with: dashboard)
+    await waitForQueuedNavigation()
+
+    // Then
+    XCTAssertNil(host.getCurrentScreen())
+
+    // When
+    isClosing.withLock { $0 = false }
+    await waitUntil { host.isScreenForeground(with: dashboard) }
+    await waitForQueuedNavigation()
+
+    // Then
+    XCTAssertEqual(host.getCurrentScreen(), dashboard)
+    verify(analyticsController, times(1)).logScreen(screen: any(), arguments: any())
+  }
+
+  @MainActor
+  func testPush_WhenTheWalletLocksWhileAPresentedScreenIsClosing_ThenTheScreenDoesNotOpen() async {
+    // Given
+    let isClosing = OSAllocatedUnfairLock(initialState: true)
+    let host = makeHost(isUnlocked: true, isScreenClosing: { isClosing.withLock { $0 } })
+    host.push(with: dashboard)
+
+    // When
+    stubSession(isUnlocked: false)
+    isClosing.withLock { $0 = false }
+    await waitForQueuedNavigation()
+
+    // Then
+    XCTAssertNil(host.getCurrentScreen())
+  }
+
   @MainActor
   func testRestartAtStartup_WhenANavigationWaits_ThenItDoesNotRun() async {
     // Given
@@ -348,13 +389,17 @@ private extension TestRouterHost {
   }
 
   @MainActor
-  func makeHost(isUnlocked: Bool) -> RouterHostImpl {
+  func makeHost(
+    isUnlocked: Bool,
+    isScreenClosing: @escaping @MainActor () -> Bool = { false }
+  ) -> RouterHostImpl {
     stubSession(isUnlocked: isUnlocked)
     return RouterHostImpl(
       uiConfigLogic: configUiLogic,
       analyticsController: analyticsController,
       sessionController: sessionController,
-      lockInterval: 5
+      lockInterval: 5,
+      isScreenClosing: isScreenClosing
     )
   }
 

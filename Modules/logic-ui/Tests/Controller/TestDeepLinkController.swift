@@ -46,7 +46,8 @@ final class TestDeepLinkController: EudiTest {
       prefsController: prefsController,
       urlSchemaController: urlSchemaController,
       walletKitController: walletKitController,
-      rqesCallbackUris: ["rqes://oauth/callback"]
+      rqesCallbackUris: ["rqes://oauth/callback"],
+      isCovered: { false }
     )
     controller.setDocumentsLoaded()
   }
@@ -442,13 +443,60 @@ final class TestDeepLinkController: EudiTest {
   }
 
   func testHandleDeepLinkAction_WhenRqesCarriesTheServicesAnswer_ThenTheSigningResumesWithIt() async {
+    // Then
+    for isCovered in [false, true] {
+      let resumed = expectation(description: "signing resumed, covered: \(isCovered)")
+      let answers = OSAllocatedUnfairLock<[DeepLink.RqesAuthorization]>(initialState: [])
+      let controller = makeController(
+        isCovered: { isCovered },
+        resumeSigning: { authorization in
+          answers.withLock { $0.append(authorization) }
+          resumed.fulfill()
+        }
+      )
+      controller.setDocumentsLoaded()
+      stub(routerHost) { mock in
+        when(mock.userIsLoggedInWithDocuments()).thenReturn(true)
+        when(mock.userIsLoggedInWithNoDocuments()).thenReturn(false)
+        when(mock.isScreenForeground(with: any())).thenReturn(true)
+      }
+
+      await controller.handleDeepLinkAction(
+        routerHost: routerHost,
+        deepLinkExecutable: Self.mockedRqesDeepLinkAction
+      )
+
+      await fulfillment(of: [resumed], timeout: 5)
+      XCTAssertEqual(answers.withLock { $0 }, [DeepLink.RqesAuthorization(code: "auth-code", state: "auth-state")])
+      XCTAssertNil(controller.getPendingDeepLinkAction())
+    }
+  }
+
+  @MainActor
+  func testHandleDeepLinkAction_WhenAPresentationLinkArrivesUnderAnotherModulesScreen_ThenIsKeptUntilTheDashboardIsVisible() async throws {
     // Given
-    let resumed = expectation(description: "signing resumed")
-    let answers = OSAllocatedUnfairLock<[DeepLink.RqesAuthorization]>(initialState: [])
-    let controller = makeController(resumeSigning: { authorization in
-      answers.withLock { $0.append(authorization) }
-      resumed.fulfill()
-    })
+    stub(walletKitController) { mock in
+      when(mock.startSameDevicePresentation(deepLink: any()))
+        .thenReturn(RemoteSessionCoordinatorImpl(session: PresentationSession.fixture))
+    }
+
+    // Then
+    try await assertKeptWhileCovered(Self.mockedOpenId4VPDeepLinkAction)
+  }
+
+  @MainActor
+  func testHandleDeepLinkAction_WhenAnOfferArrivesUnderAnotherModulesScreen_ThenIsKeptUntilTheDashboardIsVisible() async throws {
+    // Then
+    try await assertKeptWhileCovered(Self.mockedCredentialOfferDeepLinkAction)
+  }
+
+  /// The dashboard opens the kept offer once the signing has ended; a kept answer is handed over once only.
+  @MainActor
+  func testHandleDeepLinkAction_WhenASigningServiceAnswers_ThenOnlyAKeptAnswerIsForgotten() {
+    // Given
+    let offer = Self.mockedCredentialOfferDeepLinkAction
+    let answer = Self.mockedRqesDeepLinkAction
+    let controller = makeController(isCovered: { true })
     controller.setDocumentsLoaded()
     stub(routerHost) { mock in
       when(mock.userIsLoggedInWithDocuments()).thenReturn(true)
@@ -457,14 +505,17 @@ final class TestDeepLinkController: EudiTest {
     }
 
     // When
-    await controller.handleDeepLinkAction(
-      routerHost: routerHost,
-      deepLinkExecutable: Self.mockedRqesDeepLinkAction
-    )
+    controller.cacheDeepLinkURL(url: offer.plainUrl)
+    controller.handleDeepLinkAction(routerHost: routerHost, deepLinkExecutable: answer)
 
     // Then
-    await fulfillment(of: [resumed], timeout: 5)
-    XCTAssertEqual(answers.withLock { $0 }, [DeepLink.RqesAuthorization(code: "auth-code", state: "auth-state")])
+    XCTAssertEqual(controller.getPendingDeepLinkAction(), offer)
+
+    // When
+    controller.cacheDeepLinkURL(url: answer.plainUrl)
+    controller.handleDeepLinkAction(routerHost: routerHost, deepLinkExecutable: answer)
+
+    // Then
     XCTAssertNil(controller.getPendingDeepLinkAction())
   }
 
@@ -590,6 +641,7 @@ private extension TestDeepLinkController {
   /// A controller that has not been told yet that the documents are loaded.
   func makeController(
     urlSchemaController: UrlSchemaController? = nil,
+    isCovered: @escaping @MainActor @Sendable () -> Bool = { false },
     resumeSigning: @escaping @MainActor @Sendable (DeepLink.RqesAuthorization) async -> Void = { _ in }
   ) -> DeepLinkControllerImpl {
     DeepLinkControllerImpl(
@@ -597,6 +649,7 @@ private extension TestDeepLinkController {
       urlSchemaController: urlSchemaController ?? self.urlSchemaController,
       walletKitController: walletKitController,
       rqesCallbackUris: ["rqes://oauth/callback"],
+      isCovered: isCovered,
       resumeSigning: resumeSigning
     )
   }
@@ -607,6 +660,35 @@ private extension TestDeepLinkController {
     let plist = try Data(contentsOf: repository.appending(path: "Wallet/Wallet.plist"))
     let content = try PropertyListSerialization.propertyList(from: plist, format: nil)
     return try XCTUnwrap(content as? [String: Any])
+  }
+
+  /// The link is kept, and nothing starts, while another module's screen covers the dashboard; it opens afterwards.
+  @MainActor
+  func assertKeptWhileCovered(_ deepLink: DeepLink.Executable) async throws {
+    let isCovered = OSAllocatedUnfairLock(initialState: true)
+    let controller = makeController(isCovered: { isCovered.withLock { $0 } })
+    controller.setDocumentsLoaded()
+    let pushed = expectation(description: "\(deepLink.action) opened")
+    stub(routerHost) { mock in
+      when(mock.userIsLoggedInWithDocuments()).thenReturn(true)
+      when(mock.userIsLoggedInWithNoDocuments()).thenReturn(false)
+      when(mock.isScreenForeground(with: any())).thenReturn(true)
+      when(mock.push(with: any())).then { _ in pushed.fulfill() }
+    }
+
+    controller.handleDeepLinkAction(routerHost: routerHost, deepLinkExecutable: deepLink)
+
+    let kept = try XCTUnwrap(controller.getPendingDeepLinkAction())
+    XCTAssertEqual(kept, deepLink)
+    verify(routerHost, never()).push(with: any())
+    verify(routerHost, never()).popTo(with: any(), inclusive: any())
+    verify(walletKitController, never()).startSameDevicePresentation(deepLink: any())
+
+    isCovered.withLock { $0 = false }
+    controller.handleDeepLinkAction(routerHost: routerHost, deepLinkExecutable: kept)
+
+    await fulfillment(of: [pushed], timeout: 5)
+    XCTAssertNil(controller.getPendingDeepLinkAction())
   }
 
   @MainActor

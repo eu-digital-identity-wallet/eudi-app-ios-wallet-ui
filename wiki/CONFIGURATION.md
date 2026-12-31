@@ -725,7 +725,8 @@ A link with an `rqes` scheme opens only when its scheme, host and path match an 
 `RQESConfig`. Change both together. The wallet hands the link's `code` and `state` to the signing SDK, which
 ignores an answer it does not wait for. A link that lacks one of them is not handed over.
 
-A link that arrives while the wallet is locked opens after login.
+A link that arrives while the wallet is locked opens after login. A presentation or credential-offer link that
+arrives while the signing SDK's screen covers the dashboard opens when that screen closes.
 
 ## PIN storage
 
@@ -825,6 +826,9 @@ home screen.
 | `protectedFlowRouteKeys` | Screens that use `protectedFlowLockTimeout`. Add a screen that sends the user to a website and back. |
 | `loginRouteKeys` | Screens a locked wallet may show. Add a screen shown before login. |
 | `coveringScreenModules` | Modules of SDKs that present their own screens over the wallet; `EudiRQESUi` ships. Add yours. |
+
+Present such an SDK's screens as `.fullScreen`. The dashboard then opens a link that arrived under them as soon as
+it is visible again. Under any other style it is not told that they have closed.
 
 The idle time pauses while such an SDK's screen or the issuer's sign-in covers the wallet, because the
 wallet cannot see touches there. `protectedFlowLockTimeout` limits the pause.

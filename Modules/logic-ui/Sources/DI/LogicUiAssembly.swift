@@ -33,11 +33,15 @@ public final class LogicUiAssembly: Assembly {
     .inObjectScope(ObjectScope.transient)
 
     container.register(DeepLinkController.self) { r in
-      DeepLinkControllerImpl(
+      let coveringScreenModules = r.force(ConfigUiLogic.self).coveringScreenModules
+      return DeepLinkControllerImpl(
         prefsController: r.force(PrefsController.self),
         urlSchemaController: r.force(UrlSchemaController.self),
         walletKitController: r.force(WalletKitController.self),
-        rqesCallbackUris: r.force(ConfigLogic.self).rqesConfig.rssps.map(\.authFlowRedirectionURI)
+        rqesCallbackUris: r.force(ConfigLogic.self).rqesConfig.rssps.map(\.authFlowRedirectionURI),
+        isCovered: {
+          UIApplication.shared.isWalletCovered(byModules: coveringScreenModules, ignoringClosingScreens: true)
+        }
       )
     }
     .inObjectScope(ObjectScope.container)

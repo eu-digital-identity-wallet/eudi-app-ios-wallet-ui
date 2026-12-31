@@ -76,6 +76,85 @@ final class TestUIApplicationExtensions: EudiTest {
   }
 
   @MainActor
+  func testIsCovered_WhenTheCoveringControllerIsClosing_ThenCountsUnlessClosingScreensAreIgnored() {
+    // Given
+    let covering = CoveringScreens.StubController(presenting: nil, isClosing: true)
+    let root = StubPresentingController(presenting: covering)
+    let modules = ["logic_ui_tests.CoveringScreens"]
+
+    // When
+    let result = UIApplication.isCovered(presentedFrom: root, byModules: modules)
+
+    // Then
+    XCTAssertTrue(result)
+
+    // When
+    let result2 = UIApplication.isCovered(presentedFrom: root, byModules: modules, ignoringClosingScreens: true)
+
+    // Then
+    XCTAssertFalse(result2)
+  }
+
+  @MainActor
+  func testIsCovered_WhenClosingScreensAreIgnoredAndTheControllerStays_ThenIsTrue() {
+    // Given
+    let root = StubPresentingController(presenting: CoveringScreens.StubController(presenting: nil))
+
+    // When
+    let result = UIApplication.isCovered(
+      presentedFrom: root,
+      byModules: ["logic_ui_tests.CoveringScreens"],
+      ignoringClosingScreens: true
+    )
+
+    // Then
+    XCTAssertTrue(result)
+  }
+
+  @MainActor
+  func testIsClosing_WhenAPresentedControllerIsClosing_ThenIsTrueAtAnyDepth() {
+    // Given
+    let closing = StubPresentingController(presenting: nil, isClosing: true)
+    let staying = StubPresentingController(presenting: closing)
+
+    // When
+    let result = UIApplication.isClosing(presentedFrom: StubPresentingController(presenting: closing))
+
+    // Then
+    XCTAssertTrue(result)
+
+    // When
+    let result2 = UIApplication.isClosing(presentedFrom: StubPresentingController(presenting: staying))
+
+    // Then
+    XCTAssertTrue(result2)
+  }
+
+  @MainActor
+  func testIsClosing_WhenThePresentedControllerStaysOrThereIsNone_ThenIsFalse() {
+    // Given
+    let staying = StubPresentingController(presenting: nil)
+
+    // When
+    let result = UIApplication.isClosing(presentedFrom: StubPresentingController(presenting: staying))
+
+    // Then
+    XCTAssertFalse(result)
+
+    // When
+    let result2 = UIApplication.isClosing(presentedFrom: staying)
+
+    // Then
+    XCTAssertFalse(result2)
+
+    // When
+    let result3 = UIApplication.isClosing(presentedFrom: nil)
+
+    // Then
+    XCTAssertFalse(result3)
+  }
+
+  @MainActor
   func testKeepRunningInBackground_WhenTheOperationEnds_ThenReturnsItsValue() async {
     // Given
     var ran = false
@@ -99,9 +178,11 @@ enum CoveringScreens {
 
 class StubPresentingController: UIViewController {
   private let presented: UIViewController?
+  private let isClosing: Bool
 
-  init(presenting presented: UIViewController?) {
+  init(presenting presented: UIViewController?, isClosing: Bool = false) {
     self.presented = presented
+    self.isClosing = isClosing
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -111,5 +192,9 @@ class StubPresentingController: UIViewController {
 
   override var presentedViewController: UIViewController? {
     presented
+  }
+
+  override var isBeingDismissed: Bool {
+    isClosing
   }
 }

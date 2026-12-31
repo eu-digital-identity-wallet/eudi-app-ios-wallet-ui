@@ -49,7 +49,9 @@ public protocol ConfigUiLogic: Sendable {
   var userImageClaimKeys: Set<String> { get }
 
   /// The Swift modules whose screens, presented over the wallet, cover it for the session lock
-  /// (`SessionController.setCovered(_:)`): the RQES SDK's. Add the module of any SDK your build presents the same way.
+  /// (`SessionController.setCovered(_:)`): the RQES SDK's. A presentation or credential-offer link that arrives
+  /// under such a screen waits for the dashboard. Add the module of any SDK your build presents the same way, that is
+  /// `.fullScreen`: under any other style the dashboard is not told when the screen has closed.
   var coveringScreenModules: [String] { get }
 
   init(themeConfiguration: ThemeConfiguration)
