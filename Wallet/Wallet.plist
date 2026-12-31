@@ -30,8 +30,6 @@
 	<string>1</string>
 	<key>Changelog Url</key>
 	<string>$(CHANGELOG_URL)</string>
-	<key>Core User Auth</key>
-	<string>$(CORE_USER_AUTH)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -15,10 +15,6 @@
  */
 
 extension String {
-  func toBool() -> Bool {
-    Bool(self) ?? false
-  }
-
   /// The size of this Base64 content once decoded, in either alphabet, or nil when it is not Base64; worked out from
   /// the length, as on Android, so that reading the history does not decode every document again.
   var decodedBase64ByteCount: Int? {

@@ -34,14 +34,6 @@ let package = Package(
       from: "2.4.1"
     ),
     .package(
-      url: "https://github.com/exyte/ActivityIndicatorView.git",
-      from: "2.0.2"
-    ),
-    .package(
-      url: "https://github.com/elai950/AlertToast.git",
-      from: "1.3.9"
-    ),
-    .package(
       url: "https://github.com/markiv/SwiftUI-Shimmer.git",
       from: "1.4.0"
     ),
@@ -66,14 +58,6 @@ let package = Package(
         .product(
           name: "CodeScanner",
           package: "CodeScanner"
-        ),
-        .product(
-          name: "ActivityIndicatorView",
-          package: "ActivityIndicatorView"
-        ),
-        .product(
-          name: "AlertToast",
-          package: "AlertToast"
         ),
         .product(
           name: "Shimmer",

@@ -24,27 +24,52 @@ public extension UIApplication {
       .first { $0.isKeyWindow }
   }
   /// True while the RQES SDK's screens are presented over the wallet's own, for the session lock
-  /// (`SessionController.setCovered(_:)`). The issuer's sign-in is marked by the issuance interactors
-  /// instead, since it is not presented from the wallet's window.
-  func isWalletCovered(byModules modules: [String]) -> Bool {
-    Self.isCovered(presentedFrom: currentUIWindow?.rootViewController, byModules: modules)
+  /// (`SessionController.setCovered(_:)`) and for links that wait for the dashboard (`DeepLinkController`). The
+  /// issuer's sign-in is marked by the issuance interactors instead, since it is not presented from the wallet's window.
+  func isWalletCovered(byModules modules: [String], ignoringClosingScreens: Bool = false) -> Bool {
+    Self.isCovered(
+      presentedFrom: currentUIWindow?.rootViewController,
+      byModules: modules,
+      ignoringClosingScreens: ignoringClosingScreens
+    )
   }
 
-  /// True when a controller presented from `root`, at any depth, is a type of one of `modules`.
+  /// True when a controller presented from `root`, at any depth, is a type of one of `modules`. With
+  /// `ignoringClosingScreens` one that is just closing does not count, because the wallet's own screen is already
+  /// coming back below it. The dashboard hands on a kept link at that moment.
   static func isCovered(
     presentedFrom root: UIViewController?,
-    byModules modules: [String]
+    byModules modules: [String],
+    ignoringClosingScreens: Bool = false
   ) -> Bool {
     var presented = root?.presentedViewController
     while let controller = presented {
       let typeName = String(reflecting: type(of: controller))
       if modules.contains(where: { typeName.hasPrefix($0 + ".") }) {
+        return !(ignoringClosingScreens && controller.isBeingDismissed)
+      }
+      presented = controller.presentedViewController
+    }
+    return false
+  }
+
+  /// True while a screen presented over the wallet's own, such as a sheet or the RQES SDK's screens, is closing.
+  var isPresentedScreenClosing: Bool {
+    Self.isClosing(presentedFrom: currentUIWindow?.rootViewController)
+  }
+
+  /// True when a controller presented from `root`, at any depth, is closing.
+  static func isClosing(presentedFrom root: UIViewController?) -> Bool {
+    var presented = root?.presentedViewController
+    while let controller = presented {
+      if controller.isBeingDismissed {
         return true
       }
       presented = controller.presentedViewController
     }
     return false
   }
+
   func hideKeyboard() {
     self.sendAction(
       #selector(UIResponder.resignFirstResponder),

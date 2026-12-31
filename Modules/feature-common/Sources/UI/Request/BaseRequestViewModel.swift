@@ -157,20 +157,6 @@ open class BaseRequestViewModel<Router: RouterHost>: ViewModel<Router, RequestVi
     }
   }
 
-  public func onReceivedItems(
-    with items: [RequestDataUiModel],
-    title: LocalizableStringKey,
-    relyingParty: LocalizableStringKey,
-    isTrusted: Bool
-  ) {
-    onReceivedCombinations(
-      with: [.init(documents: items)],
-      title: title,
-      relyingParty: relyingParty,
-      isTrusted: isTrusted
-    )
-  }
-
   public func onReceivedCombinations(
     with combinations: [RequestCombinationUiModel],
     title: LocalizableStringKey,

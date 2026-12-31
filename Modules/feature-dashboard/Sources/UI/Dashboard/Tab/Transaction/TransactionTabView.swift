@@ -33,17 +33,13 @@ struct TransactionTabView<Router: RouterHost>: View {
       searchQuery: $viewModel.searchQuery,
       onAction: { viewModel.onTransactionDetails(transactionId: $0) }
     )
-    .sheet(isPresented: $viewModel.isFilterModalShowing) {
+    .sheet(isPresented: $viewModel.isFilterModalShowing, onDismiss: viewModel.onFiltersDismissed) {
       FiltersListView(
         sections: viewModel.viewState.filterUIModel,
         minStartDate: viewModel.viewState.minStartDate,
         maxEndDate: viewModel.viewState.maxEndDate
       ) {
-        viewModel.resetFilters()
-      } applyFiltersAction: {
-        viewModel.fetch()
-      } showIndicator: {
-        viewModel.showIndicator()
+        viewModel.applyFilters()
       } revertFilters: {
         viewModel.revertFilters()
       }
@@ -62,6 +58,9 @@ struct TransactionTabView<Router: RouterHost>: View {
     }
     .onDisappear {
       viewModel.onDisappear()
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+      viewModel.handleDayChange()
     }
   }
 }
@@ -90,28 +89,21 @@ private struct TransactionTabViewContainer: View {
   @ViewBuilder
   private func transactions() -> some View {
     VStack {
-      if state.transactions.isEmpty && !searchQuery.isEmpty {
+      if state.sections.isEmpty && !searchQuery.isEmpty {
         ContentUnavailableView(
           title: .noResults,
           description: .noResultsTransactionsDescription
         )
-      } else if !state.transactions.isEmpty {
+      } else if !state.sections.isEmpty {
 
         ScrollView {
           LazyVStack(alignment: .leading, spacing: .zero) {
-            ForEach(
-              state.transactions.keys.sorted(by: {
-                state.sortIsDescending
-                ? $0.order > $1.order
-                : $0.order < $1.order
-              }),
-              id: \.self
-            ) { category in
+            ForEach(state.sections) { section in
 
               VStack(alignment: .leading, spacing: SPACING_SMALL) {
 
                 WrapTextView(
-                  text: category.title,
+                  text: section.category.title,
                   textConfig: TextConfig(
                     font: Theme.shared.font.bodySmall.font,
                     color: Theme.shared.color.secondaryLabel,
@@ -125,9 +117,9 @@ private struct TransactionTabViewContainer: View {
                 WrapCardView {
                   VStack(spacing: .zero) {
                     WrapListItemsView(
-                      listItems: state.transactions[category]?.map { transaction in
+                      listItems: section.transactions.map { transaction in
                         transaction.listItem
-                      } ?? []
+                      }
                     ) { item in
                       onAction(item.id)
                     }
@@ -164,12 +156,10 @@ private struct TransactionTabViewContainer: View {
 #Preview {
   let state = TransactionTabState(
     isLoading: false,
-    transactions: [:],
+    sections: [],
     filterUIModel: [],
     lifecycle: .active,
     hasDefaultFilters: false,
-    dateHasChanged: false,
-    sortIsDescending: true,
     minStartDate: Date(),
     maxEndDate: Date(),
     error: nil

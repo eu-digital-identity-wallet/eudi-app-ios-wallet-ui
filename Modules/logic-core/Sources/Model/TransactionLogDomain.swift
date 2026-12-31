@@ -261,11 +261,6 @@ public enum TransactionLogDomain: Sendable, Equatable {
 public enum TransactionResultDomain: Sendable, Equatable {
   case completed
   case notCompleted(reason: String?)
-
-  public var isCompleted: Bool {
-    if case .completed = self { return true }
-    return false
-  }
 }
 
 public struct InteractingPartyDomain: Sendable, Equatable {

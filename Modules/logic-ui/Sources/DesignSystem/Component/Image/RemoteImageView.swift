@@ -92,15 +92,6 @@ public extension RemoteImageView {
     case none
     case remoteImage(URL?, Image?)
     case image(Image)
-
-    public var isNone: Bool {
-      switch self {
-      case .none:
-        return true
-      default:
-        return false
-      }
-    }
   }
 }
 

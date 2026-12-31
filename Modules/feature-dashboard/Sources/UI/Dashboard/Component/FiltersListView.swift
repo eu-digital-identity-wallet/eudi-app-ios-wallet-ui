@@ -24,15 +24,11 @@ struct FiltersListView: View {
   @State private var isApplied: Bool = false
   @State private var startDate: Date
   @State private var endDate: Date
-  @State private var initialStartDate: Date?
-  @State private var initialEndDate: Date?
 
   private let minStartDate: Date
   private let maxEndDate: Date
 
-  private var resetFiltersAction: () -> Void
   private var applyFiltersAction: () -> Void
-  private var showIndicator: (() -> Void)?
   private var updateFiltersCallback: ((String, String) -> Void)?
   private var updateDateFiltersCallback: ((String, String, Date, Date) -> Void)?
   private var revertFilters: () -> Void
@@ -43,17 +39,13 @@ struct FiltersListView: View {
     sections: [FilterUISection],
     minStartDate: Date? = nil,
     maxEndDate: Date? = nil,
-    resetFiltersAction: @escaping () -> Void,
     applyFiltersAction: @escaping () -> Void,
-    showIndicator: (() -> Void)? = nil,
     revertFilters: @escaping () -> Void,
     updateFiltersCallback: ((String, String) -> Void)?,
     updateDateFiltersCallback: ((String, String, Date, Date) -> Void)? = nil
   ) {
     self.sections = sections
-    self.resetFiltersAction = resetFiltersAction
     self.applyFiltersAction = applyFiltersAction
-    self.showIndicator = showIndicator
     self.updateFiltersCallback = updateFiltersCallback
     self.updateDateFiltersCallback = updateDateFiltersCallback
     self.revertFilters = revertFilters
@@ -116,12 +108,10 @@ struct FiltersListView: View {
 
         startDate = computedStartDate
         endDate = computedEndDate
-
-        initialStartDate = initialStartDate ?? computedStartDate
-        initialEndDate = initialEndDate ?? computedEndDate
       }
     }
     .presentationDragIndicator(.visible)
+    .fastenDynamicType()
   }
 
   @ViewBuilder
@@ -179,11 +169,17 @@ struct FiltersListView: View {
       .tint(Theme.shared.color.green)
 
     case .datePicker:
+      let limits = FilterDateLimits(
+        chosenStartDate: startDate,
+        chosenEndDate: endDate,
+        minStartDate: minStartDate,
+        maxEndDate: maxEndDate
+      )
       VStack(alignment: .leading, spacing: .zero) {
         datePickerRow(
           title: .startDate,
           selection: $startDate,
-          range: minStartDate...endDate,
+          range: limits.startDate,
           sectionID: sectionID,
           filter: filter
         )
@@ -194,7 +190,7 @@ struct FiltersListView: View {
         datePickerRow(
           title: .endDate,
           selection: $endDate,
-          range: startDate...maxEndDate,
+          range: limits.endDate,
           sectionID: sectionID,
           filter: filter
         )
@@ -213,11 +209,9 @@ struct FiltersListView: View {
       .onAppear {
         if let date = filter.startDate {
           startDate = date
-          initialStartDate = initialStartDate ?? date
         }
         if let date = filter.endDate {
           endDate = date
-          initialEndDate = initialEndDate ?? date
         }
       }
     }
@@ -251,11 +245,6 @@ struct FiltersListView: View {
       .foregroundStyle(Theme.shared.color.accent)
     }
     .onChange(of: selection.wrappedValue) {
-      let baselineDate = title == .startDate ? initialStartDate : initialEndDate
-      if let baselineDate,
-         !Calendar.current.isDate(selection.wrappedValue, equalTo: baselineDate, toGranularity: .day) {
-        showIndicator?()
-      }
       updateDateFiltersCallback?(sectionID, filter.id, startDate, endDate)
     }
   }
@@ -263,13 +252,6 @@ struct FiltersListView: View {
   private func resetDates(sectionID: String, filter: FilterUIItem) {
     startDate = minStartDate
     endDate = maxEndDate
-    if let initialStartDate,
-       !Calendar.current.isDate(startDate, equalTo: initialStartDate, toGranularity: .day) {
-      showIndicator?()
-    } else if let initialEndDate,
-              !Calendar.current.isDate(endDate, equalTo: initialEndDate, toGranularity: .day) {
-      showIndicator?()
-    }
     updateDateFiltersCallback?(sectionID, filter.id, startDate, endDate)
   }
 

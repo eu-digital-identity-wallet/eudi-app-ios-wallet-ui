@@ -29,26 +29,6 @@ public extension WalletKitController {
 
 extension WalletKitController {
 
-  private func parseChildren(
-    docId: String,
-    groupId: String,
-    docClaims: [DocClaim],
-    type: DocumentElementType,
-    parser: (String) -> String,
-    claims: inout [DocumentElementClaim]
-  ) {
-    docClaims.forEach { claim in
-      let docElementClaim = parseDocClaim(
-        docId: docId,
-        groupId: groupId,
-        docClaim: claim,
-        type: type,
-        parser: parser
-      )
-      claims.append(contentsOf: docElementClaim)
-    }
-  }
-
   /// The rows that show `docClaim` on the request and success screens. An object or array whose parts were all
   /// withheld comes from WalletKit with an empty `children` (not `nil`), and its row reads
   /// `requestDataNoDetailsShared` instead of its empty value.

@@ -26,10 +26,6 @@ public struct TransactionDetailsUiModel: Equatable, Identifiable, Sendable {
   public let transactionDetailsCardData: TransactionDetailsCardData
   public let sections: [TransactionDetailsSectionUi]
   public let presentationActions: TransactionPresentationActionsUi?
-
-  public var showsPresentationActions: Bool {
-    presentationActions != nil
-  }
 }
 
 public struct TransactionDetailsSectionUi: Equatable, Identifiable, Sendable {

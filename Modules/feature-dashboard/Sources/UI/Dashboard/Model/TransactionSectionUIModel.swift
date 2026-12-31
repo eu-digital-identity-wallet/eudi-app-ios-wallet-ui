@@ -13,38 +13,11 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import Foundation
-import SwiftUI
 
-public extension UIDevice {
+/// The transactions of the history that stand under one heading.
+public struct TransactionSectionUIModel: Identifiable, Sendable, Equatable {
+  public let category: TransactionCategory
+  public let transactions: [TransactionTabUIModel]
 
-  enum UIHomeIndicator {
-    case unknown
-    case available
-    case unavailable
-  }
-
-  enum UINotch {
-    case unknown
-    case available
-    case unavailable
-  }
-
-  var uiHomeIndicator: UIHomeIndicator {
-
-    guard let window = UIApplication.shared.currentUIWindow else {
-      return .unknown
-    }
-
-    return window.safeAreaInsets.bottom > 0 ? .available : .unavailable
-  }
-
-  var uiNotch: UINotch {
-
-    guard let window = UIApplication.shared.currentUIWindow else {
-      return .unknown
-    }
-
-    return window.safeAreaInsets.top > 20 ? .available : .unavailable
-  }
+  public var id: TransactionCategory { category }
 }

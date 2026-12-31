@@ -22,6 +22,8 @@ import Observation
 @Copyable
 struct DocumentTabState: ViewState {
   let isLoading: Bool
+  /// The documents that are being deleted. The list stays marked as loading while it shows one of them.
+  let deletingDocumentIds: Set<String>
   let documents: [DocumentCategory: [DocumentTabUIModel]]
   let filterUIModel: [FilterUISection]
   let lifecycle: Lifecycle
@@ -32,6 +34,10 @@ struct DocumentTabState: ViewState {
 
   var pendingDocumentTitle: String {
     pendingDeletionDocument?.value.title ?? ""
+  }
+
+  func isDeleting(in documents: [DocumentCategory: [DocumentTabUIModel]]) -> Bool {
+    documents.values.joined().contains { deletingDocumentIds.contains($0.value.id) }
   }
 }
 
@@ -68,10 +74,15 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   @ObservationIgnored
   private var filtersTask: Task<Void, Never>?
   @ObservationIgnored
+  private var fetchTask: Task<Void, Never>?
+  @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
   @ObservationIgnored
   private var didApplyFilters = false
-  /// Between `onAppear()` and `onDisappear()`, so an issued document isn't pointed out while the tab is hidden.
+  @ObservationIgnored
+  private var isInBackground = false
+  /// Between `onAppear()` and `onDisappear()`. A hidden tab points out no issued document, and it leaves the toolbar,
+  /// which the tabs share, to the one on screen.
   @ObservationIgnored
   private var isOnScreen = false
 
@@ -86,6 +97,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
       router: router,
       initialState: .init(
         isLoading: true,
+        deletingDocumentIds: [],
         documents: [:],
         filterUIModel: [],
         lifecycle: .tabNotActivePaused,
@@ -112,49 +124,44 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
   func onDisappear() {
     isOnScreen = false
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabNotActivePaused).copy(error: nil) }
   }
 
+  /// Every call reads the list again. A load that is still running is stopped, so that its older list doesn't
+  /// replace the newer one.
+  ///
+  /// The list isn't read while the filters are open or the app is in the background. It is read once they close or the
+  /// user returns.
   func fetch() {
-    guard !isFilterModalShowing else { return }
-    Task {
+    guard !isFilterModalShowing, !isInBackground else { return }
+    stopFetching()
+    fetchTask = Task {
 
-      let state = await interactor.fetchDocuments(
+      let documents = await interactor.fetchDocuments(
         shouldRefreshCounters: viewState.lifecycle != .active
       )
 
-      switch state {
-      case .success(let documents):
+      guard !Task.isCancelled else { return }
 
-        if viewState.lifecycle != .active {
-          await interactor.initializeFilters(filterableList: documents)
-        } else {
-          await interactor.updateLists(filterableList: documents)
-        }
+      await interactor.initializeFilters(filterableList: documents)
+      await interactor.applyFilters()
 
-        await interactor.applyFilters()
+      guard !Task.isCancelled else { return }
 
-        setState {
-          $0.copy(
-            lifecycle: .active
-          )
-        }
-      case .failure:
-        setState {
-          $0.copy(
-            isLoading: false,
-            documents: [:],
-            lifecycle: .active
-          )
-        }
+      setState {
+        $0.copy(
+          lifecycle: .active
+        )
       }
+
+      fetchTask = nil
     }
   }
 
-  func resetFilters() {
-    Task {
-      await interactor.resetFilters()
-    }
+  private func stopFetching() {
+    fetchTask?.cancel()
+    fetchTask = nil
   }
 
   func revertFilters() {
@@ -169,16 +176,20 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     }
   }
 
+  /// A load that is still running when the app leaves is stopped and repeated on return, like the one of a shown list.
+  /// One that has started since the return goes on.
   func setPhase(with phase: ScenePhase) {
-    if phase == .active, viewState.lifecycle == .tabActivePaused {
+    isInBackground = phase == .background
+    if phase == .active, isOnScreen, viewState.lifecycle != .active, fetchTask == nil {
       onAppear()
     }
-    if phase == .background, viewState.lifecycle == .active {
+    if phase == .background, viewState.lifecycle == .active || fetchTask != nil {
       onbackground()
     }
   }
 
   private func onbackground() {
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabActivePaused) }
   }
 
@@ -191,6 +202,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   func onDeleteDeferredDocument(with document: DocumentTabUIModel) {
+    guard !viewState.deletingDocumentIds.contains(document.value.id) else { return }
     setState { $0.copy(pendingDeletionDocument: document) }
     toggleDeleteDeferredModal()
   }
@@ -213,7 +225,13 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
   private func deleteDeferredDocument(with documentId: String) {
 
-    setState { $0.copy(isLoading: true).copy(error: nil) }
+    setState {
+      $0.copy(
+        isLoading: true,
+        deletingDocumentIds: $0.deletingDocumentIds.union([documentId])
+      )
+      .copy(error: nil)
+    }
 
     Task {
 
@@ -221,7 +239,8 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
 
       switch state {
       case .success:
-        fetch()
+        setState { $0.copy(deletingDocumentIds: $0.deletingDocumentIds.subtracting([documentId])) }
+        handleRefreshotification()
       case .noDocuments:
         router.popTo(with: .featureStartupModule(.startup))
       case .failure(let error):
@@ -235,6 +254,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     setState {
       $0.copy(
         isLoading: false,
+        deletingDocumentIds: $0.deletingDocumentIds.subtracting([documentId]),
         error: .init(
           description: .custom(error.errorMessage),
           cancelAction: onDismiss(),
@@ -266,19 +286,33 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   func applyFilters() {
     didApplyFilters = true
     isFilterModalShowing = false
-    fetch()
-  }
-
-  func onFiltersDismissed() {
-    if didApplyFilters {
-      didApplyFilters = false
-    } else {
-      fetch()
+    Task {
+      await interactor.applyFilters()
+      fetchAfterFilters()
     }
   }
 
+  func onFiltersDismissed() {
+    guard !didApplyFilters else {
+      didApplyFilters = false
+      return
+    }
+    Task {
+      await interactor.revertFilters()
+      fetchAfterFilters()
+    }
+  }
+
+  /// Reads the list again once the choice made in the sheet is applied or dropped. A load would apply it in either
+  /// case, or not at all when it is stopped. The tab may have left the screen by then.
+  private func fetchAfterFilters() {
+    guard isOnScreen else { return }
+    fetch()
+  }
+
+  /// The running load may have read the list before the change, so it starts again too.
   func handleRefreshotification() {
-    if viewState.lifecycle == .active {
+    if viewState.lifecycle == .active || fetchTask != nil {
       fetch()
     }
   }
@@ -309,7 +343,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
     case .filterApplyResult(let documents, let filterSections, let hasDefaultFilters):
       setState {
         $0.copy(
-          isLoading: false,
+          isLoading: $0.isDeleting(in: documents),
           documents: documents,
           filterUIModel: filterSections,
           hasDefaultFilters: hasDefaultFilters
@@ -372,6 +406,7 @@ final class DocumentTabViewModel<Router: RouterHost>: ViewModel<Router, Document
   }
 
   private func updateToolBar() {
+    guard isOnScreen else { return }
     self.onUpdateToolbar(
       .init(
         trailingActions: [

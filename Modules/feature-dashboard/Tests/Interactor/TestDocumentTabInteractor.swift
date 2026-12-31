@@ -59,7 +59,7 @@ final class TestDocumentTabInteractor: EudiTest {
     self.configLogic = nil
   }
   
-  func testFetchDocuments_WhenWalletKitControllerReturnsEmptyDocuments_ThenReturnsError() async {
+  func testFetchDocuments_WhenWalletKitControllerReturnsEmptyDocuments_ThenTheListIsEmpty() async {
     // Given
     stubFetchRevokedDocumentStatuses(with: [:])
     stubFetchDocuments(with: [])
@@ -70,15 +70,10 @@ final class TestDocumentTabInteractor: EudiTest {
     stubIsBatchCounterEnabled()
 
     // When
-    let state = await interactor.fetchDocuments(shouldRefreshCounters: false)
+    let list = await interactor.fetchDocuments(shouldRefreshCounters: false)
     
     // Then
-    switch state {
-    case .failure(let error):
-      XCTAssertEqual(error.localizedDescription, WalletCoreError.unableFetchDocuments.localizedDescription)
-    default:
-      XCTFail("Wrong state \(state)")
-    }
+    XCTAssertTrue(list.items.isEmpty)
     
     verify(walletKitController, times(0)).refreshUsageCounters()
   }
@@ -120,10 +115,10 @@ final class TestDocumentTabInteractor: EudiTest {
     stubIsBatchCounterEnabled()
     
     // When
-    let state = await interactor.fetchDocuments(shouldRefreshCounters: true)
+    let list = await interactor.fetchDocuments(shouldRefreshCounters: true)
     
     // Then
-    let models = documentModels(in: state)
+    let models = documentModels(in: list)
     XCTAssertEqual(models.map(\.id), [expectedPid.id, expectedMdl.id])
     XCTAssertEqual(models.map(\.value.title), [Constants.euPidName, Constants.isoMdlName])
     XCTAssertEqual(models.map(\.value.state), [.issued, .issued])
@@ -145,12 +140,9 @@ final class TestDocumentTabInteractor: EudiTest {
     stubIsBatchCounterEnabled()
 
     // When
-    let state = await interactor.fetchDocuments(shouldRefreshCounters: false)
+    let list = await interactor.fetchDocuments(shouldRefreshCounters: false)
 
     // Then
-    guard case .success(let list) = state else {
-      return XCTFail("Wrong state \(state)")
-    }
     let states = Dictionary(uniqueKeysWithValues: list.items.compactMap { item in
       (item.payload as? DocumentTabUIModel).map { ($0.id, $0.value.state) }
     })
@@ -174,12 +166,9 @@ final class TestDocumentTabInteractor: EudiTest {
     stubIsBatchCounterEnabled()
 
     // When
-    let state = await interactor.fetchDocuments(shouldRefreshCounters: false)
+    let list = await interactor.fetchDocuments(shouldRefreshCounters: false)
 
     // Then
-    guard case .success(let list) = state else {
-      return XCTFail("Wrong state \(state)")
-    }
     let states = Dictionary(uniqueKeysWithValues: list.items.compactMap { item in
       (item.payload as? DocumentTabUIModel).map { ($0.id, $0.value.state) }
     })
@@ -255,10 +244,10 @@ final class TestDocumentTabInteractor: EudiTest {
     stubIsBatchCounterEnabled()
     
     // When
-    let state = await interactor.fetchDocuments(shouldRefreshCounters: true)
+    let list = await interactor.fetchDocuments(shouldRefreshCounters: true)
 
     // Then
-    let models = documentModels(in: state)
+    let models = documentModels(in: list)
     XCTAssertEqual(models.map(\.id), [expectedPid.id, expectedMdl.id])
     XCTAssertEqual(models.map(\.value.title), [Constants.euPidName, Constants.isoMdlName])
     XCTAssertEqual(models.map(\.value.state), [.issued, .issued])
@@ -331,35 +320,6 @@ final class TestDocumentTabInteractor: EudiTest {
     
     // Then
     verify(filterValidator).applyFilters(sortOrder: Self.sortOrderAscending)
-  }
-  
-  func testUpdateLists_WhenDocumentsFetchedAndStateIsSuccess_ThenUsesFilterValidatorUpdateLists() async {
-    // Given
-    stubInitializeValidator()
-    stubUpdateLists()
-    
-    // When
-    await interactor.updateLists(
-      filterableList: Self.mockFilterablelist
-    )
-    
-    // Then
-    verify(filterValidator).updateLists(
-      sortOrder: Self.sortOrderAscending,
-      filterableList: Self.mockFilterablelist
-    )
-  }
-  
-  func testResetFilters_WhenFilterValidatorResetFilters_ThenResetFiltersWasCalled() async {
-    // Given
-    stubInitializeValidator()
-    stubResetFilters()
-    
-    // When
-    await interactor.resetFilters()
-    
-    // Then
-    verify(filterValidator).resetFilters()
   }
   
   func testRevertFilters_WhenFilterValidatorRevertFilters_ThenRevertFiltersWasCalled() async {
@@ -456,6 +416,23 @@ final class TestDocumentTabInteractor: EudiTest {
     verify(filterValidator).initializeValidator(
       filters: any(),
       filterableList: equal(to: Self.mockFilterablelist)
+    )
+  }
+
+  /// The filters of an empty list are empty too, so there is nothing to choose.
+  func testInitializeFilters_WhenTheListIsEmpty_ThenTheFilterValidatorGetsItWithoutFilters() async {
+    // Given
+    stub(filterValidator) { mock in
+      when(mock.initializeValidator(filters: any(), filterableList: any())).thenDoNothing()
+    }
+
+    // When
+    await interactor.initializeFilters(filterableList: FilterableList(items: []))
+
+    // Then
+    verify(filterValidator).initializeValidator(
+      filters: ParameterMatcher { $0.isEmpty },
+      filterableList: equal(to: FilterableList(items: []))
     )
   }
 
@@ -587,12 +564,9 @@ final class TestDocumentTabInteractor: EudiTest {
     stubIsBatchCounterEnabled(false)
 
     // When
-    let state = await interactor.fetchDocuments(shouldRefreshCounters: false)
+    let list = await interactor.fetchDocuments(shouldRefreshCounters: false)
 
     // Then
-    guard case .success(let list) = state else {
-      return XCTFail("Wrong state \(state)")
-    }
     XCTAssertEqual(
       list.items.compactMap { ($0.attributes as? DocumentFilterableAttributes)?.issuerId },
       ["https://issuer.example", FilterIds.FILTER_BY_ISSUER_UNKNOWN, FilterIds.FILTER_BY_ISSUER_UNKNOWN]
@@ -832,12 +806,8 @@ private extension TestDocumentTabInteractor {
   }
 
   /// The rows of the documents fetched, in their order.
-  func documentModels(in state: DocumentsPartialState) -> [DocumentTabUIModel] {
-    guard case .success(let list) = state else {
-      XCTFail("Expected the documents, got \(state)")
-      return []
-    }
-    return list.items.compactMap { $0.payload as? DocumentTabUIModel }
+  func documentModels(in list: FilterableList) -> [DocumentTabUIModel] {
+    list.items.compactMap { $0.payload as? DocumentTabUIModel }
   }
 
   /// The copies left and issued, as the row shows them.
@@ -932,22 +902,6 @@ private extension TestDocumentTabInteractor {
     stub(filterValidator) { mock in
       when(mock.applyFilters(sortOrder: Self.sortOrderAscending))
         .thenDoNothing()
-    }
-  }
-  
-  func stubUpdateLists() {
-    stub(filterValidator) { mock in
-      when(mock.updateLists(
-        sortOrder: any(),
-        filterableList: any())
-      )
-      .thenDoNothing()
-    }
-  }
-  
-  func stubResetFilters() {
-    stub(filterValidator) { mock in
-      when(mock.resetFilters()).thenDoNothing()
     }
   }
   

@@ -22,42 +22,22 @@ public enum FilterResultPartialState: Sendable {
 public protocol FilterValidator: Sendable {
   func getFilterResultStream() -> AsyncStream<FilterResultPartialState>
   func initializeValidator(filters: Filters, filterableList: FilterableList) async
-  func updateLists(sortOrder: SortOrderType, filterableList: FilterableList) async
   func applyFilters(sortOrder: SortOrderType) async
   func applySearch(query: String) async
-  func resetFilters() async
   func revertFilters() async
   func updateFilter(filterGroupId: String, filterId: String) async
   func updateDateFilters(filterGroupId: String, filterId: String, startDate: Date, endDate: Date) async
-  func updateSortOrder(sortOrder: SortOrderType) async
-  func updateSort(filterId: String) async
 }
 
 final actor FilterValidatorImpl: FilterValidator {
 
-  private var appliedFilters: Filters
-  private var defaultFilters: Filters
+  private var appliedFilters: Filters = Filters.emptyFilters()
+  private var defaultFilters: Filters = Filters.emptyFilters()
   private var searchQuery: String = ""
-  private var initialList: FilterableList
-  private var filteredList: FilterableList
-  private var filterableList: FilterableList
+  private var initialList: FilterableList = FilterableList(items: [])
   private var snapshotFilters: Filters = Filters.emptyFilters()
   private let filterResultSubject: SendablePassthroughSubject<FilterResultPartialState> = .init()
   private var hasDefaultFilters: Bool = false
-
-  init(
-    filters: Filters? = nil,
-    initialFilters: Filters? = nil,
-    initialList: FilterableList? = nil,
-    filterableList: FilterableList? = nil,
-    filteredList: FilterableList? = nil
-  ) {
-    self.appliedFilters = filters ?? Filters.emptyFilters()
-    self.defaultFilters = initialFilters ?? Filters.emptyFilters()
-    self.initialList = initialList ?? FilterableList(items: [])
-    self.filterableList = filterableList ?? FilterableList(items: [])
-    self.filteredList = filteredList ?? FilterableList(items: [])
-  }
 
   deinit {
     filterResultSubject.send(.completion)
@@ -68,40 +48,18 @@ final actor FilterValidatorImpl: FilterValidator {
     return filterResultSubject.getAsyncStream()
   }
 
+  /// A choice made in the open sheet replaces the applied filters later, so it gets the new filters too.
   func initializeValidator(
     filters: Filters,
     filterableList: FilterableList
   ) async {
     let previousDefaultFilters = defaultFilters
     defaultFilters = filters
-    var mergedFilterGroups: [FilterGroup] = []
+    appliedFilters = merge(filters, into: appliedFilters, previousDefaultFilters: previousDefaultFilters)
 
-    for newFilterGroup in filters.filterGroups {
-      if let existingFilterGroup = appliedFilters.filterGroups.first(where: { $0.id == newFilterGroup.id }) {
-          mergedFilterGroups.append(
-            mergeFilters(
-              newFilterGroup: newFilterGroup,
-              existingFilterGroup: existingFilterGroup,
-              previousDefaultGroup: previousDefaultFilters.filterGroups.first(where: { $0.id == newFilterGroup.id })
-            )
-          )
-      } else {
-          mergedFilterGroups.append(newFilterGroup)
-      }
+    if !snapshotFilters.isEmpty {
+      snapshotFilters = merge(filters, into: snapshotFilters, previousDefaultFilters: previousDefaultFilters)
     }
-
-    let mergedSort: FilterSort? = {
-      if appliedFilters.isEmpty {
-        return filters.sort
-      }
-      return mergeSort(newSort: filters.sort, existingSort: appliedFilters.sort)
-    }()
-
-    appliedFilters = Filters(
-      filterGroups: mergedFilterGroups,
-      sortOrder: appliedFilters.isEmpty ? defaultFilters.sortOrder : appliedFilters.sortOrder,
-      sort: mergedSort
-    )
 
     self.initialList = filterableList
   }
@@ -156,12 +114,6 @@ final actor FilterValidatorImpl: FilterValidator {
         )
       )
     )
-  }
-
-  func resetFilters() async {
-    appliedFilters = defaultFilters
-    snapshotFilters = Filters.emptyFilters()
-    await applyFilters()
   }
 
   func updateFilter(filterGroupId: String, filterId: String) async {
@@ -240,48 +192,6 @@ final actor FilterValidatorImpl: FilterValidator {
     await applyFilters()
   }
 
-  func updateSortOrder(sortOrder: SortOrderType) async {
-    let filterToUpdateOrderChange = snapshotFilters.isEmpty ? appliedFilters : snapshotFilters
-    snapshotFilters = filterToUpdateOrderChange.copy(sortOrder: sortOrder)
-
-    self.filterResultSubject.send(
-      .success(
-        .filterUpdateResult(
-          updatedFilters: snapshotFilters
-        )
-      )
-    )
-  }
-
-  func updateSort(filterId: String) async {
-    let filtersToUpdate = snapshotFilters.isEmpty ? appliedFilters : snapshotFilters
-
-    guard let currentSort = filtersToUpdate.sort else {
-      return
-    }
-
-    let updatedSortFilters = currentSort.filters.map { filter in
-      filter.copy(selected: filter.id == filterId)
-    }
-    let updatedSort = currentSort.copy(filters: updatedSortFilters)
-
-    snapshotFilters = filtersToUpdate.copy(sort: updatedSort)
-
-    self.filterResultSubject.send(
-      .success(
-        .filterUpdateResult(
-          updatedFilters: snapshotFilters
-        )
-      )
-    )
-  }
-
-  func updateLists(sortOrder: SortOrderType, filterableList: FilterableList) async {
-    self.initialList = filterableList.sortedByOrder(sortOrder: sortOrder) {
-      $0.attributes.sortingKey
-    }
-  }
-
   private func applyMultipleSelectionFilter(
           _ currentList: FilterableList,
           _ group: MultipleSelectionFilterGroup
@@ -340,6 +250,30 @@ final actor FilterValidatorImpl: FilterValidator {
     currentList
   }
 
+  /// The new filters with the choices made in the existing ones.
+  private func merge(
+    _ newFilters: Filters,
+    into existingFilters: Filters,
+    previousDefaultFilters: Filters
+  ) -> Filters {
+    guard !existingFilters.isEmpty else { return newFilters }
+
+    return Filters(
+      filterGroups: newFilters.filterGroups.map { newFilterGroup in
+        guard let existingFilterGroup = existingFilters.filterGroups.first(where: { $0.id == newFilterGroup.id }) else {
+          return newFilterGroup
+        }
+        return mergeFilters(
+          newFilterGroup: newFilterGroup,
+          existingFilterGroup: existingFilterGroup,
+          previousDefaultGroup: previousDefaultFilters.filterGroups.first(where: { $0.id == newFilterGroup.id })
+        )
+      },
+      sortOrder: existingFilters.sortOrder,
+      sort: mergeSort(newSort: newFilters.sort, existingSort: existingFilters.sort)
+    )
+  }
+
   private func mergeFilters(
     newFilterGroup: FilterGroup,
     existingFilterGroup: FilterGroup,
@@ -352,7 +286,7 @@ final actor FilterValidatorImpl: FilterValidator {
 
       let previousDefaultFilter = previousDefaultGroup?.filters.first(where: { $0.id == newFilter.id })
       let userCustomizedDates = previousDefaultFilter.map {
-        existingFilter.startDate != $0.startDate || existingFilter.endDate != $0.endDate
+        !isSameDay(existingFilter.startDate, $0.startDate) || !isSameDay(existingFilter.endDate, $0.endDate)
       } ?? true
 
       return newFilter.copy(
@@ -433,7 +367,18 @@ final actor FilterValidatorImpl: FilterValidator {
 
     let allUnselectedAreNotDefault = allFilters.filter { !$0.selected }.allSatisfy { !$0.isDefault }
 
-    return allSelectedAreDefault && allUnselectedAreNotDefault
+    let defaultFilterItems = defaultFilters.filterGroups.flatMap { $0.filters }
+    let allDatesAreDefault = groups.flatMap { $0.filters }.allSatisfy { filter in
+      guard let defaultFilter = defaultFilterItems.first(where: { $0.id == filter.id }) else { return true }
+      return isSameDay(filter.startDate, defaultFilter.startDate) && isSameDay(filter.endDate, defaultFilter.endDate)
+    }
+
+    return allSelectedAreDefault && allUnselectedAreNotDefault && allDatesAreDefault
+  }
+
+  private func isSameDay(_ date: Date?, _ otherDate: Date?) -> Bool {
+    guard let date, let otherDate else { return date == otherDate }
+    return Calendar.current.isDate(date, inSameDayAs: otherDate)
   }
 
   private func mergeSort(newSort: FilterSort?, existingSort: FilterSort?) -> FilterSort? {

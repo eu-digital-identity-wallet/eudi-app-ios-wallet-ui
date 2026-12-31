@@ -24,12 +24,11 @@ public enum TransactionsPartialState: Sendable {
     minStartDate: Date,
     maxEndDate: Date
   )
-  case noTransactions
   case failure(Error)
 }
 
 public enum TransactionFiltersPartialState: Sendable {
-  case filterApplyResult([TransactionCategory: [TransactionTabUIModel]], [FilterUISection], Bool)
+  case filterApplyResult([TransactionSectionUIModel], [FilterUISection], Bool)
   case filterUpdateResult([FilterUISection])
   case cancelled
 }
@@ -44,13 +43,7 @@ public protocol TransactionTabInteractor: Sendable {
     maxEndDate: Date
   ) async
   func applyFilters() async
-  func updateLists(
-    filterableList: FilterableList,
-    minStartDate: Date,
-    maxEndDate: Date
-  ) async
   func onFilterChangeState() async -> AsyncStream<TransactionFiltersPartialState>
-  func resetFilters() async
   func revertFilters() async
   func updateFilters(sectionID: String, filterID: String)  async
   func updateDateFilters(sectionID: String, filterID: String, startDate: Date, endDate: Date)  async
@@ -61,16 +54,19 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
 
   private let walletKitController: WalletKitController
   private let filterValidator: FilterValidator
+  private let now: @Sendable () -> Date
 
   private var filtersStateAsync: AsyncStream<TransactionFiltersPartialState>.Continuation?
   private var lastRead: (revision: String, state: TransactionsPartialState)?
 
   init(
     walletKitController: WalletKitController,
-    filterValidator: FilterValidator
+    filterValidator: FilterValidator,
+    now: @escaping @Sendable () -> Date = { Date() }
   ) {
     self.walletKitController = walletKitController
     self.filterValidator = filterValidator
+    self.now = now
   }
 
   deinit {
@@ -92,10 +88,6 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
       return .failure(WalletCoreError.unableToFetchTransactionLog)
     }
 
-    guard !transactions.items.isEmpty else {
-      return .noTransactions
-    }
-
     let state = TransactionsPartialState.success(
       filterableList: transactions,
       minStartDate: getEarliestTransactionDate(from: transactions),
@@ -105,11 +97,17 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     return state
   }
 
+  /// An empty history has nothing to filter. The filters get it all the same, or the next search would bring the
+  /// deleted entries back.
   func initializeFilters(
     filterableList: FilterableList,
     minStartDate: Date,
     maxEndDate: Date
   ) async {
+    guard !filterableList.items.isEmpty else {
+      return await filterValidator.initializeValidator(filters: .emptyFilters(), filterableList: filterableList)
+    }
+
     let filtersGroup = createFiltersGroup(
       earliestDate: minStartDate,
       latestDate: maxEndDate
@@ -120,10 +118,6 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
 
   func applyFilters() async {
     await filterValidator.applyFilters(sortOrder: .descending)
-  }
-
-  func resetFilters() async {
-    await filterValidator.resetFilters()
   }
 
   func revertFilters() async {
@@ -141,18 +135,6 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     endDate: Date
   )  async {
     await filterValidator.updateDateFilters(filterGroupId: sectionID, filterId: filterID, startDate: startDate, endDate: endDate)
-  }
-
-  func updateLists(
-    filterableList: FilterableList,
-    minStartDate: Date,
-    maxEndDate: Date
-  ) async {
-    let sortOrder = createFiltersGroup(
-      earliestDate: minStartDate,
-      latestDate: maxEndDate
-    ).sortOrder
-    await filterValidator.updateLists(sortOrder: sortOrder, filterableList: filterableList)
   }
 
   func applySearch(query: String) async {
@@ -188,11 +170,11 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
               let transactionsUI = filteredList.items.compactMap { filterableItem in
                 return filterableItem.payload as? TransactionTabUIModel
               }
-              let transactions = Dictionary(grouping: transactionsUI, by: { $0.transactionCategory })
+              let sections = transactionSections(of: transactionsUI, sortOrder: updatedFilters.sortOrder)
 
               let filterSections = filterUISection(filters: updatedFilters)
 
-              continuation.yield(.filterApplyResult(transactions, filterSections, hasDefaultFilters))
+              continuation.yield(.filterApplyResult(sections, filterSections, hasDefaultFilters))
             case .filterUpdateResult(let updatedFilters):
               let filterSections = filterUISection(filters: updatedFilters)
               continuation.yield(.filterUpdateResult(filterSections))
@@ -398,6 +380,24 @@ final actor TransactionTabInteractorImpl: TransactionTabInteractor {
     }
 
     return FilterableList(items: filterableItems)
+  }
+
+  /// The headings are worked out for every result, not when the history is read, so that yesterday's transactions do
+  /// not stay under "Today" while the wallet is open past midnight.
+  private func transactionSections(
+    of transactions: [TransactionTabUIModel],
+    sortOrder: SortOrderType
+  ) -> [TransactionSectionUIModel] {
+    let now = now()
+    return Dictionary(grouping: transactions) { TransactionCategory.category(for: $0.transactionDate, now: now) }
+      .map { category, transactions in
+        TransactionSectionUIModel(category: category, transactions: transactions)
+      }
+      .sorted {
+        sortOrder == .descending
+        ? $0.category.order > $1.category.order
+        : $0.category.order < $1.category.order
+      }
   }
 
   private func filterUISection(filters: Filters) -> [FilterUISection] {

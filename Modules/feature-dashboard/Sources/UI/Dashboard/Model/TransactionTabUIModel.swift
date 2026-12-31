@@ -23,7 +23,6 @@ public struct TransactionTabUIModel: Identifiable, Sendable, Equatable, Filterab
   public let name: String
   public let status: TransactionStatus
   public let transactionDate: Date
-  public let transactionCategory: TransactionCategory
   public let transactionType: TransactionType
 
   init(
@@ -37,7 +36,6 @@ public struct TransactionTabUIModel: Identifiable, Sendable, Equatable, Filterab
     self.name = name
     self.status = status
     self.transactionDate = transactionDate
-    self.transactionCategory = TransactionCategory.category(for: transactionDate)
     self.transactionType = transactionType
   }
 

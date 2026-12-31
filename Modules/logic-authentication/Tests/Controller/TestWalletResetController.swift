@@ -30,7 +30,7 @@ final class TestWalletResetController: EudiTest {
   private var prefsController: MockPrefsController!
   private var sessionController: MockSessionController!
   private var resetStatusProvider: WalletResetStatusProviderImpl!
-  private var calls: RecordingStepLog!
+  private var calls: RecordingCallLog!
   private var controller: WalletResetControllerImpl!
 
   override func setUp() {
@@ -41,7 +41,7 @@ final class TestWalletResetController: EudiTest {
     prefsController = MockPrefsController()
     sessionController = MockSessionController()
     resetStatusProvider = WalletResetStatusProviderImpl()
-    calls = RecordingStepLog()
+    calls = RecordingCallLog()
     stubEverySucceeding()
     controller = makeController()
   }
@@ -320,16 +320,6 @@ private extension TestWalletResetController {
     stub(sessionController) { mock in
       when(mock.lock()).then { calls.record("lock") }
     }
-  }
-}
-
-private final class RecordingStepLog: Sendable {
-  private let log = OSAllocatedUnfairLock<[String]>(initialState: [])
-
-  var entries: [String] { log.withLock { $0 } }
-
-  func record(_ entry: String) {
-    log.withLock { $0.append(entry) }
   }
 }
 

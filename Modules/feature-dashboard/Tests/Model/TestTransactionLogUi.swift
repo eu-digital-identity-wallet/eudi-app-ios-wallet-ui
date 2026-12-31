@@ -199,32 +199,71 @@ final class TestTransactionLogUi: EudiTest {
 
   func testCategory_WhenAnyHourOfToday_ThenGroupsUnderToday() {
     // Given
-    let calendar = Calendar.current
-    let startOfToday = calendar.startOfDay(for: Date())
-    let startOfTomorrow = calendar.date(byAdding: .day, value: 1, to: startOfToday)!
-    let lastSecondOfToday = calendar.date(byAdding: .second, value: -1, to: startOfTomorrow)!
+    let now = date(2026, 12, 23, hour: 15)
 
     // Then
-    for instant in [startOfToday, Date(), lastSecondOfToday] {
-      XCTAssertEqual(
-        TransactionCategory.category(for: instant),
-        .month(dateTime: LocalizableStringKey.today.toString)
-      )
+    for instant in [date(2026, 12, 23), now, date(2026, 12, 23, hour: 23, minute: 59)] {
+      XCTAssertEqual(TransactionCategory.category(for: instant, now: now), .today)
     }
+  }
+
+  func testCategory_WhenTheDayHasEnded_ThenTheTransactionLeavesToday() {
+    // Given
+    let evening = date(2026, 12, 23, hour: 22)
+
+    // Then
+    XCTAssertEqual(TransactionCategory.category(for: evening, now: date(2026, 12, 23, hour: 23)), .today)
+    XCTAssertEqual(TransactionCategory.category(for: evening, now: date(2026, 12, 24)), .thisWeek)
+    XCTAssertEqual(
+      TransactionCategory.category(for: evening, now: date(2027, 1, 2)),
+      .month(name: "DECEMBER 2026", order: 2026 * 12 + 12)
+    )
   }
 
   func testCategory_WhenMonthsAgo_ThenLabelIsThatMonthWithoutAnyShift() {
     // Given
-    let old = Calendar.current.date(byAdding: .month, value: -3, to: Date())!
-
-    // When
-    let category = TransactionCategory.category(for: old)
+    let now = date(2026, 12, 23)
 
     // Then
-    XCTAssertEqual(
-      category,
-      .month(dateTime: Date.monthYearFormatter.string(from: old).uppercased())
-    )
+    for instant in [date(2026, 9, 1), date(2026, 9, 30, hour: 23, minute: 59)] {
+      let category = TransactionCategory.category(for: instant, now: now)
+      XCTAssertEqual(category, .month(name: "SEPTEMBER 2026", order: 2026 * 12 + 9))
+      XCTAssertEqual(category.title, .custom("SEPTEMBER 2026"))
+    }
+  }
+
+  /// The wallet can stay open while the phone takes over the time zone of another country. Midnight of the first day
+  /// of a month is still the month before in a time zone further west.
+  func testCategory_WhenThePhoneChangesItsTimeZone_ThenTheHeadingsAreThoseMonths() throws {
+    // Given
+    let timeZone = NSTimeZone.default
+    defer { NSTimeZone.default = timeZone }
+    NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "Asia/Tokyo"))
+    let shownBefore = TransactionCategory.category(for: date(2026, 3, 1), now: date(2026, 12, 23))
+
+    // When
+    NSTimeZone.default = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+    let shownAfter = TransactionCategory.category(for: date(2026, 3, 1), now: date(2026, 12, 23))
+
+    // Then
+    XCTAssertEqual(shownBefore.title, .custom("MARCH 2026"))
+    XCTAssertEqual(shownBefore.order, 2026 * 12 + 3)
+    XCTAssertEqual(shownAfter.title, .custom("MARCH 2026"))
+  }
+
+  func testOrder_WhenHeadingsAreSorted_ThenTheLatestIsTheHighest() {
+    // Given
+    let now = date(2026, 12, 23)
+    let months = [date(2025, 12, 1), date(2026, 1, 1), date(2026, 11, 1)].map {
+      TransactionCategory.category(for: $0, now: now)
+    }
+    let headings = months + [.thisWeek, .today]
+
+    // When
+    let sorted = headings.shuffled().sorted { $0.order < $1.order }
+
+    // Then
+    XCTAssertEqual(sorted, headings)
   }
 
   func testToCardData_WhenPartyHasAType_ThenItIsShownUnderTheName() {
@@ -365,7 +404,7 @@ final class TestTransactionLogUi: EudiTest {
     XCTAssertNotNil(ui.transactionDetailsCardData.details[1][0].url)
     XCTAssertEqual(ui.sections[0].fields.first?.listItem.mainContent, .text(.custom(DocumentTypeIdentifier.mDocPid.rawValue)))
     XCTAssertEqual(ui.transactionDetailsCardData.nonCompletionReason, .custom("Not all requested credentials were issued"))
-    XCTAssertFalse(ui.showsPresentationActions)
+    XCTAssertNil(ui.presentationActions)
   }
 
   func testToUiModel_WhenReissuance_ThenCountsComeBeforeTriggerAndContacts() {
@@ -855,6 +894,10 @@ final class TestTransactionLogUi: EudiTest {
 }
 
 private extension TestTransactionLogUi {
+  func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 0, minute: Int = 0) -> Date {
+    Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+  }
+
   func sharedPresentation(
     registrationCheck: RecordedRegistrationCheck?,
     claimsPresented: [CredentialClaimsDomain]? = nil

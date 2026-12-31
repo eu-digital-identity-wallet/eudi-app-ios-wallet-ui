@@ -74,6 +74,7 @@ The wallet checks issuers and verifiers in two steps. An access certificate prov
 
 - An iPhone with iOS 17.0 or later
 - iOS 26.0 or later to offer documents to apps and websites
+- Bluetooth for the proximity flow, and the camera to scan QR codes. The simulator has neither.
 
 ### Prerequisites
 
@@ -105,6 +106,8 @@ The next time, log in with the PIN. To use Face ID or Touch ID, turn on "Authent
 5. On the success screen, tap "Done".
 
 The wallet accepts offers only from the issuers in its configuration.
+
+A document can come in several copies. A copy for one-time use is shared only once, so that two verifiers cannot link their data by it. The "Documents" tab and the document's details show how many copies are left; to hide the number, turn off "Batch issuance counter" in Settings. [Batches and re-issue](wiki/CONFIGURATION.md#batches-and-re-issue) describes how many are issued and when the wallet asks for new ones.
 
 ### Presentation (Online authentication/Same device) flow
 
@@ -173,7 +176,20 @@ When a warning shows on a request, "Share" works only after you accept the risk.
 
 ## How to build - Quick start guide
 
-[HOW_TO_BUILD.md](wiki/HOW_TO_BUILD.md) describes how to build the app and run it with remote or local services.
+1. Install the Xcode version that [HOW_TO_BUILD.md](wiki/HOW_TO_BUILD.md#setup) names.
+2. Clone the repository and open the project:
+
+   ```bash
+   git clone https://github.com/eu-digital-identity-wallet/eudi-app-ios-wallet-ui.git
+   cd eudi-app-ios-wallet-ui
+   open EudiReferenceWallet.xcodeproj
+   ```
+
+3. Wait until Xcode has resolved the packages. The first time takes several minutes.
+4. Select the scheme "EUDI Wallet Dev" and a simulator, and press Run.
+5. On the first build, Xcode asks you to trust the macro of the package `SwiftCopyableMacro`. Click the error, select *Trust & Enable* and press Run again.
+
+[HOW_TO_BUILD.md](wiki/HOW_TO_BUILD.md) also describes how to run the app on a device, run the tests and use local services.
 
 ## Application configuration
 
@@ -201,7 +217,7 @@ When a warning shows on a request, "Share" works only after you accept the risk.
 | `logic-analytics` | The connection point for an analytics SDK. |
 | `logic-resources` | Texts, colors, fonts and images. |
 | `logic-ui` | Shared SwiftUI components, navigation, deep links and the screen cover. |
-| `logic-assembly` | Dependency injection and the session lock's connection to the app. |
+| `logic-assembly` | Dependency injection, the session lock's connection to the app and the rule for incoming links. |
 | `feature-common` | Shared screens: PIN, biometrics, QR scanner, request and success. |
 | `feature-startup`, `feature-dashboard`, `feature-issuance`, `feature-presentation`, `feature-proximity` | One user flow each. |
 | `logic-test`, `feature-test` | Test helpers. They are not part of the app. |

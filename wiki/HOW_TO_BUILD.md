@@ -2,10 +2,10 @@
 
 ## Table of contents
 
-* [Overview](#overview)
-* [Setup Apps](#setup-apps)
-* [Build configurations](#build-configurations)
+* [Setup](#setup)
+* [Schemes and configurations](#schemes-and-configurations)
 * [Build commands](#build-commands)
+* [Tests, mocks and lint](#tests-mocks-and-lint)
 * [Running against services](#running-against-services)
   * [Running with remote services](#running-with-remote-services)
   * [Running with local services](#running-with-local-services)
@@ -13,77 +13,38 @@
 * [Document Provider extension configuration](#document-provider-extension-configuration)
 * [Production note](#production-note)
 
-## Overview
-
-This guide aims to assist developers in building the application.
-
-## Setup Apps
-
-### EUDI iOS Wallet reference application
-
-You need [Xcode](https://developer.apple.com/xcode/) and its command-line tools installed. Use Xcode 27.3 or
-newer, which ships Swift 6.4: WalletKit, wallet-storage and the ISO 18013 data transfer and security libraries
-declare `swift-tools-version: 6.4`, the ISO 18013 data model and the RQES kit declare `swift-tools-version: 6.3.3`,
-the Identity Document Provider extension targets iOS 26.0, and the local packages declare
-`swift-tools-version: 6.2`. An older Xcode will not build the project. 27.3 is the first that can: WalletKit names
-`VerifiableCredentialRegistration` behind an `#available(iOS 27.3, *)`, and since availability is a run-time check,
-the type has to exist in the SDK for the module to compile at all.
-
-The project builds against:
+## Setup
 
 | Component | Requirement |
 | --- | --- |
-| Xcode | 27.3 |
-| Swift toolchain | 6.4 |
-| Swift language mode | Swift 6 for the main app, the extension and the packages |
-| Main app (`EudiWallet`) deployment target | iOS 17.0 |
-| Identity Document Provider extension | iOS 26.0 |
+| Xcode | 27.3 or newer. An older version does not build the project. |
+| Swift toolchain | 6.4, part of Xcode 27.3 |
+| Swift language mode | Swift 6 for the app, the extension and the packages |
+| App (`EudiWallet`) deployment target | iOS 17.0 |
+| Extension (`EudiReferenceWalletIDProvider`) deployment target | iOS 26.0 |
 
-Clone the [iOS repository](https://github.com/eu-digital-identity-wallet/eudi-app-ios-wallet-ui)
+Clone the [repository](https://github.com/eu-digital-identity-wallet/eudi-app-ios-wallet-ui) and open
+`EudiReferenceWallet.xcodeproj`. Let Swift Package Manager finish resolving the packages before you build; the
+first time takes several minutes. From the command line, use
+`xcodebuild -resolvePackageDependencies -project EudiReferenceWallet.xcodeproj`. If it fails, select
+*File ▸ Packages ▸ Reset Package Caches* in Xcode and try again.
 
-Open the project file in Xcode. The application has two schemes: "EUDI Wallet Dev" and "EUDI Wallet Demo".
+To run the app on the simulator, select a scheme and press Run. On the first build, Xcode asks you to trust the macro of the package `SwiftCopyableMacro`.
+Click the error, select *Trust & Enable* and press Run again.
 
-- EUDI Wallet Dev: This scheme communicates with the services deployed in an environment based on the latest main branch.
-- EUDI Wallet Demo: This scheme communicates with the services deployed in the latest stable environment.
+To run it on a device, use your own signing. The app and the extension are signed manually with the reference
+team's identities and profiles. In the Signing & Capabilities tab of both targets, set your own team, signing
+certificate and provisioning profile. Keep the two targets aligned, as
+[Digital Credentials API](CONFIGURATION.md#digital-credentials-api) describes.
 
+## Schemes and configurations
 
-Each scheme has two configurations: Debug and Release.
-
-- Debug: Used when running the app from within Xcode.
-- Release: Used when running the app after it has been distributed via a distribution platform, currently TestFlight.
-
-This setup results in a total of four configurations. The project file defines them, and their values are in
-the `.xcconfig` files in the `Wallet/Config` folder (`WalletDev.xcconfig`, `WalletDevRelease.xcconfig`,
-`WalletDemo.xcconfig`, `WalletDemoRelease.xcconfig`).
-
-On first open, **let Swift Package Manager finish resolving dependencies** before building. The
-project pulls in ~55 packages, including the C++ `eudi-lib-podofo` library, so the first resolve can
-take several minutes. From the command line you can pre-resolve with
-`xcodebuild -resolvePackageDependencies -project EudiReferenceWallet.xcodeproj`. If resolution fails,
-reset via *File ▸ Packages ▸ Reset Package Caches* and retry.
-
-To run the app on the simulator, select your app scheme and press Run.
-
-> On an Apple-silicon Mac, build for a named simulator and pin `ARCHS=arm64 ONLY_ACTIVE_ARCH=YES`,
-> as the simulator command below does, so that only the arm64 slice is built. The pin only avoids
-> building an unused x86_64 slice: the two binary dependencies, PoDoFo and `EudiEtsi1196x2`, ship both
-> arm64 and x86_64 simulator slices, so either links.
-
-To run the app on a device, follow similar steps to running it on the simulator. Both targets, the
-app (`EudiWallet`) and the extension (`EudiReferenceWalletIDProvider`), use manual signing with the
-reference team's signing identities and named provisioning profiles. In the Signing & Capabilities
-tab of each target, supply your own team, signing certificate and provisioning profile, and keep the
-two targets aligned as the
-[extension setup](CONFIGURATION.md#digital-credentials-api) describes.
-
-## Build configurations
-
-Current schemes and configurations:
-
-| Scheme | Run/Test configuration | Archive configuration | Intended use |
+| Scheme | Services | Run and test | Archive |
 | --- | --- | --- | --- |
-| `EUDI Wallet Dev` | `Debug Dev` | `Release Dev` | Development environment. |
-| `EUDI Wallet Demo` | `Debug Demo` | `Release Demo` | Public demo/stable environment. |
+| `EUDI Wallet Dev` | Development, based on the latest main branch | `Debug Dev` | `Release Dev` |
+| `EUDI Wallet Demo` | Latest stable environment | `Debug Demo` | `Release Demo` |
+
+The values of the four configurations are in the `.xcconfig` files in `Wallet/Config`.
 
 Do not ship `Release Dev` or `Release Demo`. For production, create your own scheme and configurations as in
 [Step 1](GO_LIVE.md#step-1-create-the-production-build) of the go-live guide.
@@ -134,12 +95,36 @@ xcodebuild \
 The commands to archive and export a production build are in the
 [go-live guide](GO_LIVE.md#build-and-check).
 
-> **Command-line / CI builds.** The repo also ships a Ruby/Fastlane toolchain (`Gemfile`,
-> `fastlane/Fastfile`) used for CI builds and tests. For those workflows run `bundle install`, then
-> run a lane by name, for example `bundle exec fastlane ios tests scheme:"EUDI Wallet Dev"`. The
-> lanes read their settings from environment variables such as `APP_SCHEME`; see
-> [fastlane/USAGE.md](../fastlane/USAGE.md). For local development the Xcode GUI build above is
-> sufficient.
+The Fastlane lanes for CI builds and releases are described in [fastlane/USAGE.md](../fastlane/USAGE.md).
+
+## Tests, mocks and lint
+
+Both schemes run the unit tests of all modules through the test plan `EudiWallet.xctestplan`. In Xcode, press
+⌘U. From the command line:
+
+```bash
+xcodebuild \
+  -project EudiReferenceWallet.xcodeproj \
+  -scheme "EUDI Wallet Dev" \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+  test
+```
+
+To run the tests of one module, add for example `-only-testing:feature-dashboard-tests`.
+
+The mocks are generated with [Cuckoo](https://github.com/Brightify/Cuckoo) and are part of the repository, in the
+`GeneratedMocks.swift` of each module's tests. Generate them again after you change a protocol that has a mock, or an
+import in its file:
+
+```bash
+cd MockGeneration
+./cuckoonator --configuration "$PWD/CuckooConfig.toml"
+```
+
+A build phase of the app runs [SwiftLint](https://github.com/realm/SwiftLint) with the rules in `.swiftlint.yml`. It
+corrects what it can and reports the rest as warnings. Without SwiftLint the build goes on with a warning; install it
+with `brew install swiftlint`.
 
 ## Running against services
 

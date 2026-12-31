@@ -25,7 +25,10 @@ public protocol DeepLinkController: Sendable {
   /// Opens the link, or keeps it for later. A presentation link starts its session only when its request
   /// screen opens. While the wallet is logged in, a presentation, signing or credential-offer link that
   /// arrives away from the dashboard ends the flow on screen: the wallet returns to the dashboard, which
-  /// opens the link. A wallet without documents returns to the add-document screen for an offer.
+  /// opens the link. A wallet without documents returns to the add-document screen for an offer. While another
+  /// module's screen covers the wallet (`ConfigUiLogic.coveringScreenModules`), a presentation or credential-offer
+  /// link is kept until the dashboard is visible again. The answer of a signing service goes on at once and leaves
+  /// such a kept link in place.
   @MainActor func handleDeepLinkAction(
     routerHost: RouterHost,
     deepLinkExecutable: DeepLink.Executable
@@ -46,21 +49,25 @@ final class DeepLinkControllerImpl: DeepLinkController {
   private let pendingLink = OSAllocatedUnfairLock<URL?>(initialState: nil)
   private let areDocumentsLoaded = OSAllocatedUnfairLock(initialState: false)
   private let rqesCallbacks: [URLComponents]
+  private let isCovered: @MainActor @Sendable () -> Bool
   private let resumeSigning: @MainActor @Sendable (DeepLink.RqesAuthorization) async -> Void
 
   /// Removes a link an earlier build kept in `UserDefaults`, so that it does not outlive its process.
-  /// `rqesCallbackUris` are the signing services' redirect URIs (`ConfigLogic.rqesConfig`).
+  /// `rqesCallbackUris` are the signing services' redirect URIs (`ConfigLogic.rqesConfig`). `isCovered` tells whether
+  /// another module's screen hides the wallet's own.
   init(
     prefsController: PrefsController,
     urlSchemaController: UrlSchemaController,
     walletKitController: WalletKitController,
     rqesCallbackUris: [String],
+    isCovered: @escaping @MainActor @Sendable () -> Bool,
     resumeSigning: @escaping @MainActor @Sendable (DeepLink.RqesAuthorization) async -> Void
       = DeepLinkControllerImpl.resumeOpenSigning
   ) {
     self.urlSchemaController = urlSchemaController
     self.walletKitController = walletKitController
     self.rqesCallbacks = rqesCallbackUris.compactMap(URLComponents.init(string:))
+    self.isCovered = isCovered
     self.resumeSigning = resumeSigning
     prefsController.remove(forKey: .cachedDeepLink)
   }
@@ -112,7 +119,8 @@ final class DeepLinkControllerImpl: DeepLinkController {
 
     guard
       returnScreen == nil && (routerHost.userIsLoggedInWithDocuments() || isVciExecutable),
-      areDocumentsLoaded.withLock({ $0 }) || isVciExecutable
+      areDocumentsLoaded.withLock({ $0 }) || isVciExecutable,
+      deepLinkExecutable.action == .rqes || !isCovered()
     else {
       if let url = deepLinkExecutable.link.url {
         cacheDeepLinkURL(url: url)
@@ -127,7 +135,9 @@ final class DeepLinkControllerImpl: DeepLinkController {
       return
     }
 
-    removeCachedDeepLinkURL()
+    if deepLinkExecutable.action != .rqes || getPendingDeepLinkAction()?.action == .rqes {
+      removeCachedDeepLinkURL()
+    }
 
     switch deepLinkExecutable.action {
     case .openid4vp, .haip_vp, .eu_eaap:

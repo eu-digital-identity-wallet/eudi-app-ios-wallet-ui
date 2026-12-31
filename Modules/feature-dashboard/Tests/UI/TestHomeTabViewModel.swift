@@ -17,6 +17,7 @@ import XCTest
 import Cuckoo
 @testable import logic_core
 @testable import logic_ui
+@testable import logic_resources
 @testable import logic_business
 @testable import feature_dashboard
 @testable import logic_test
@@ -34,6 +35,34 @@ final class TestHomeTabViewModel: EudiTest {
   override func tearDown() {
     interactor = nil
     super.tearDown()
+  }
+
+  @MainActor
+  func testOnCreate_WhenTheUserHasOpenedAnotherTab_ThenTheToolbarIsLeftToIt() async {
+    // Given
+    let username = HeldCall()
+    var titles: [LocalizableStringKey] = []
+    let viewModel = HomeTabViewModel(
+      router: MockRouterHost(),
+      interactor: StubHomeTabInteractor(username: username),
+      onUpdateToolbar: { titles.append($1) }
+    )
+    let creation = Task { await viewModel.onCreate() }
+    await username.waitUntilReached()
+
+    // When
+    creation.cancel()
+    await username.end()
+    await creation.value
+
+    // Then
+    XCTAssertEqual(titles, [])
+
+    // When
+    await viewModel.onCreate()
+
+    // Then
+    XCTAssertEqual(titles, [.home])
   }
 
   @MainActor
@@ -91,4 +120,29 @@ private extension TestHomeTabViewModel {
       try? await Task.sleep(seconds: 0.02)
     }
   }
+}
+
+/// Holds the user name.
+private actor StubHomeTabInteractor: HomeTabInteractor {
+
+  private let username: HeldCall
+
+  init(username: HeldCall) {
+    self.username = username
+  }
+
+  func fetchUsername() async -> String {
+    await username.hold()
+    return ""
+  }
+
+  func getWalletKitController() async -> WalletKitController {
+    MockWalletKitController()
+  }
+
+  func getBleAvailability() async -> Reachability.BleAvailibity {
+    .available
+  }
+
+  func openBleSettings() async {}
 }

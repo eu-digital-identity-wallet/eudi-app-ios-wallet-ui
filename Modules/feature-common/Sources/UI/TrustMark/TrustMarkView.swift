@@ -55,9 +55,14 @@ struct TrustMarkView<Router: RouterHost>: View {
         }
       }
     }
-    .onError(
-      show: $viewModel.isBrowserErrorShowing,
-      message: LocalizableStringKey.trustMarkBrowserError.toString
+    .dialogCompat(
+      .trustMarkBrowserError,
+      isPresented: $viewModel.isBrowserErrorShowing,
+      titleVisibility: .visible,
+      actions: {
+        Button(.okButton, role: .cancel) {}
+      },
+      message: {}
     )
     .task {
       await viewModel.initialize()

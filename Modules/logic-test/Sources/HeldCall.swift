@@ -13,21 +13,29 @@
  * ANY KIND, either express or implied. See the Licence for the specific language
  * governing permissions and limitations under the Licence.
  */
-import SwiftUI
+/// A call that ends when the test says so.
+public struct HeldCall: Sendable {
+  private let reached = AsyncGate()
+  private let ended = AsyncGate()
 
-struct ContentSheetView<Content: View>: View {
+  public init() {}
 
-  private let content: () -> Content
-
-  init(@ViewBuilder content: @escaping () -> Content) {
-    self.content = content
+  public func hold() async {
+    await reached.open()
+    await ended.wait()
   }
 
-  public var body: some View {
-    ZStack {
-      content()
+  /// Goes on after `seconds` also without the call, so that a test in which it never comes fails instead of hanging.
+  public func waitUntilReached(seconds: Double = 5) async {
+    let limit = Task {
+      try? await Task.sleep(for: .seconds(seconds))
+      await reached.open()
     }
-    .padding(.horizontal)
-    .padding(.top, SPACING_LARGE)
+    await reached.wait()
+    limit.cancel()
+  }
+
+  public func end() async {
+    await ended.open()
   }
 }

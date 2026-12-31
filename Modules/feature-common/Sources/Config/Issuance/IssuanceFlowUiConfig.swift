@@ -29,20 +29,6 @@ public struct IssuanceFlowUiConfig: UIConfigType, Equatable {
     }
   }
 
-  public var isNoDocumentFlow: Bool {
-    if case .noDocument = flow {
-      return true
-    }
-    return false
-  }
-
-  public var isExtraDocumentFlow: Bool {
-    if case .extraDocument = flow {
-      return true
-    }
-    return false
-  }
-
   public init(flow: Flow) {
     self.flow = flow
   }

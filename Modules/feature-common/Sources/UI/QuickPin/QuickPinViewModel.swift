@@ -71,7 +71,28 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
   private var debouncedPinInputField = CurrentValueSubject<String, Never>("")
 
   @ObservationIgnored
-  private var lockoutTickTask: Task<Void, Never>?
+  private lazy var lockoutCountdown = LockoutCountdown(
+    maxFailedPinAttempts: interactor.maxFailedPinAttempts,
+    getPinLockoutState: { [interactor] in await interactor.getPinLockoutState() },
+    onStart: { [weak self] message in
+      self?.uiPinInputField = ""
+      self?.setState {
+        $0
+          .copy(isLockedOut: true, lockoutMessage: message)
+          .copy(pinError: nil)
+      }
+    },
+    onTick: { [weak self] message in
+      self?.setState { $0.copy(lockoutMessage: message) }
+    },
+    onEnd: { [weak self] in
+      self?.setState {
+        $0
+          .copy(isLockedOut: false)
+          .copy(lockoutMessage: nil)
+      }
+    }
+  )
 
   init(
     router: Router,
@@ -145,10 +166,6 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
     self.subscribeToPinInput()
   }
 
-  deinit {
-    lockoutTickTask?.cancel()
-  }
-
   /// Checks the passcode again when the user comes back, for example from the device settings, as Android does on
   /// every resume, so the notice goes once a passcode is set.
   func setPhase(with phase: ScenePhase) async {
@@ -162,10 +179,7 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
       return
     }
     guard case .validate = viewState.step else { return }
-    let state = await interactor.getPinLockoutState()
-    if case .active(let remaining, _) = state {
-      startLockoutTick(initialRemaining: remaining)
-    }
+    await lockoutCountdown.startIfLockedOut()
   }
 
   var contentCaption: LocalizableStringKey? {
@@ -254,7 +268,7 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
   private func onValidate() async {
     switch await interactor.isPinValid(pin: uiPinInputField) {
     case .success:
-      stopLockoutTick()
+      lockoutCountdown.stop()
       setState {
         $0
           .copy(
@@ -269,7 +283,7 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
       setState { $0.copy(pinError: .custom(error.errorMessage)) }
       uiPinInputField = ""
     case .lockedOut(let remaining):
-      startLockoutTick(initialRemaining: remaining)
+      lockoutCountdown.start(remaining: remaining)
     }
   }
 
@@ -382,60 +396,5 @@ final class QuickPinViewModel<Router: RouterHost>: ViewModel<Router, QuickPinSta
         )
       )
     )
-  }
-
-  private func startLockoutTick(initialRemaining: TimeInterval) {
-    lockoutTickTask?.cancel()
-    let initialRemainingSeconds = Int(ceil(initialRemaining))
-    guard initialRemainingSeconds > 0 else {
-      stopLockoutTick()
-      return
-    }
-
-    uiPinInputField = ""
-    setState {
-      $0
-        .copy(
-          isLockedOut: true,
-          lockoutMessage: buildLockoutMessage(remainingSeconds: initialRemainingSeconds)
-        )
-        .copy(pinError: nil)
-    }
-
-    lockoutTickTask = Task { @MainActor [weak self] in
-      while !Task.isCancelled {
-        try? await Task.sleep(nanoseconds: 1_000_000_000)
-        guard let self else { return }
-        let state = await self.interactor.getPinLockoutState()
-        guard !Task.isCancelled else { return }
-        switch state {
-        case .active(let remaining, _):
-          self.setState {
-            $0.copy(lockoutMessage: self.buildLockoutMessage(remainingSeconds: Int(ceil(remaining))))
-          }
-        case .idle:
-          self.stopLockoutTick()
-          return
-        }
-      }
-    }
-  }
-
-  private func stopLockoutTick() {
-    lockoutTickTask?.cancel()
-    lockoutTickTask = nil
-    setState {
-      $0
-        .copy(isLockedOut: false)
-        .copy(lockoutMessage: nil)
-    }
-  }
-
-  private func buildLockoutMessage(remainingSeconds: Int) -> LocalizableStringKey {
-    let safeRemaining = max(0, remainingSeconds)
-    let minutes = safeRemaining / 60
-    let seconds = safeRemaining % 60
-    let mmss = String(format: "%02d:%02d", minutes, seconds)
-    return LocalizableStringKey.quickPinLockedOut(["\(interactor.maxFailedPinAttempts)", mmss])
   }
 }

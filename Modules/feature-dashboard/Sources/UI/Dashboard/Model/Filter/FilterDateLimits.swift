@@ -15,12 +15,19 @@
  */
 import Foundation
 
-public struct RoundedCornerShape: Shape {
-  var radius: CGFloat = .infinity
-  var corners: UIRectCorner = .allCorners
+/// The days that the date pickers of a filter offer. The limits follow the entries of the list, but a saved choice
+/// stays inside them after its entries were deleted.
+struct FilterDateLimits: Equatable {
+  let startDate: ClosedRange<Date>
+  let endDate: ClosedRange<Date>
 
-  public func path(in rect: CGRect) -> Path {
-    let path = UIBezierPath(roundedRect: rect, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius))
-    return Path(path.cgPath)
+  init(
+    chosenStartDate: Date,
+    chosenEndDate: Date,
+    minStartDate: Date,
+    maxEndDate: Date
+  ) {
+    self.startDate = min(minStartDate, chosenStartDate, chosenEndDate)...chosenEndDate
+    self.endDate = chosenStartDate...max(maxEndDate, chosenStartDate, chosenEndDate)
   }
 }

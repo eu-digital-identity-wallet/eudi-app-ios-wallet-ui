@@ -32,6 +32,7 @@ final class TestQuickPinViewModel: EudiTest {
     stub(interactor) { mock in
       when(mock.getDeviceLockState()).thenReturn(.secure)
       when(mock.checkNewPin(any())).thenReturn(.success)
+      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
   }
 
@@ -143,7 +144,6 @@ final class TestQuickPinViewModel: EudiTest {
     stub(interactor) { mock in
       when(mock.isPinValid(pin: any())).thenReturn(.lockedOut(remaining: 30))
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
     let viewModel = makeViewModel(flow: .update)
 
@@ -154,6 +154,7 @@ final class TestQuickPinViewModel: EudiTest {
     XCTAssertTrue(viewModel.viewState.isLockedOut)
     XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:30"]))
     XCTAssertNil(viewModel.viewState.pinError)
+    XCTAssertEqual(viewModel.uiPinInputField, "")
     guard case .validate = viewModel.viewState.step else {
       return XCTFail("Moved past the current PIN")
     }
@@ -165,7 +166,6 @@ final class TestQuickPinViewModel: EudiTest {
     stub(interactor) { mock in
       when(mock.isPinValid(pin: any())).thenReturn(.success)
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 90, total: 90))
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
     let viewModel = makeViewModel(flow: .update)
     await viewModel.initialize()
@@ -182,12 +182,93 @@ final class TestQuickPinViewModel: EudiTest {
   }
 
   @MainActor
+  func testDeinit_WhenALockoutIsRunning_ThenTheScreenDoesNotStayInMemory() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+    }
+    var viewModel: QuickPinViewModel<MockRouterHost>? = makeViewModel(flow: .update)
+    weak let releasedViewModel = viewModel
+    await viewModel?.initialize()
+    XCTAssertNotNil(viewModel?.viewState.lockoutMessage)
+
+    // When
+    viewModel = nil
+    for _ in 0..<50 where releasedViewModel != nil {
+      try? await Task.sleep(seconds: 0.02)
+    }
+
+    // Then
+    XCTAssertNil(releasedViewModel)
+  }
+
+  @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenTheRemainingTimeRunsDown() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.getPinLockoutState())
+        .thenReturn(.active(remaining: 30, total: 30), .active(remaining: 29, total: 30))
+    }
+    let viewModel = makeViewModel(flow: .update)
+
+    // When
+    await viewModel.initialize()
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:30"]))
+
+    // When
+    let ticked = expectation(description: "time shown")
+    withObservationTracking { _ = viewModel.viewState.lockoutMessage } onChange: { ticked.fulfill() }
+    await fulfillment(of: [ticked], timeout: 5)
+
+    // Then
+    XCTAssertEqual(viewModel.viewState.lockoutMessage, .quickPinLockedOut(["3", "00:29"]))
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+  }
+
+  @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenAnEarlierErrorIsGone() async throws {
+    // Given
+    stub(interactor) { mock in
+      when(mock.isPinValid(pin: any())).thenReturn(.failure(KeyChainError.writeFailed(status: errSecDiskFull)))
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+    }
+    let viewModel = makeViewModel(flow: .update)
+    try await enter("135792", in: viewModel)
+    XCTAssertNotNil(viewModel.viewState.pinError)
+
+    // When
+    await viewModel.initialize()
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    XCTAssertNil(viewModel.viewState.pinError)
+  }
+
+  @MainActor
+  func testInitialize_WhenALockoutIsRunning_ThenTheTypedDigitsAreGone() async {
+    // Given
+    stub(interactor) { mock in
+      when(mock.getPinLockoutState()).thenReturn(.active(remaining: 30, total: 30))
+    }
+    let viewModel = makeViewModel(flow: .update)
+    viewModel.uiPinInputField = "13"
+
+    // When
+    await viewModel.initialize()
+
+    // Then
+    XCTAssertTrue(viewModel.viewState.isLockedOut)
+    XCTAssertEqual(viewModel.uiPinInputField, "")
+  }
+
+  @MainActor
   func testInitialize_WhenTheLockoutEnds_ThenTheCurrentPinIsCheckedAgain() async throws {
     // Given
     stub(interactor) { mock in
       when(mock.isPinValid(pin: any())).thenReturn(.success)
       when(mock.getPinLockoutState()).thenReturn(.active(remaining: 1, total: 30), .idle)
-      when(mock.maxFailedPinAttempts.get).thenReturn(3)
     }
     let viewModel = makeViewModel(flow: .update)
     await viewModel.initialize()

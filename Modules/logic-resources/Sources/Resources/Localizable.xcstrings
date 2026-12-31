@@ -34,17 +34,6 @@
         }
       }
     },
-    "add_document_request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add document request"
-          }
-        }
-      }
-    },
     "add_document_subtitle" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -661,17 +650,6 @@
         }
       }
     },
-    "delete_document" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete document"
-          }
-        }
-      }
-    },
     "delete_document_confirm_dialog" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -756,17 +734,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "yes"
-          }
-        }
-      }
-    },
-    "document_details_document_credentials_expanded_text_subtitle" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For security reasons, this document can be shared a limited number of times before it needs to be re-issued by the issuing authority."
           }
         }
       }
@@ -980,17 +947,6 @@
         }
       }
     },
-    "document_number" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Document number"
-          }
-        }
-      }
-    },
     "document_offering_disabled_message" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1068,9 +1024,6 @@
         }
       }
     },
-    "empty" : {
-      "extractionState" : "manual"
-    },
     "end_date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1126,17 +1079,6 @@
         }
       }
     },
-    "expandable_document_credentials_issue_button" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issue new"
-          }
-        }
-      }
-    },
     "expanded_description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1144,17 +1086,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expanded"
-          }
-        }
-      }
-    },
-    "expiration_period" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "expiry"
           }
         }
       }
@@ -1188,17 +1119,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expiry Period"
-          }
-        }
-      }
-    },
-    "failed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed"
           }
         }
       }
@@ -1423,17 +1343,6 @@
         }
       }
     },
-    "incomplete" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Incomplete"
-          }
-        }
-      }
-    },
     "incomplete_request_data_selecting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1599,17 +1508,6 @@
         }
       }
     },
-    "issuance_request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ISSUANCE REQUEST"
-          }
-        }
-      }
-    },
     "issuance_request_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1672,17 +1570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Issue"
-          }
-        }
-      }
-    },
-    "issuer_want_wallet_addition" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "wants to add the following to your wallet:"
           }
         }
       }
@@ -1760,17 +1647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Link"
-          }
-        }
-      }
-    },
-    "load_sample_data" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Load Sample Data"
           }
         }
       }
@@ -2028,28 +1904,6 @@
         }
       }
     },
-    "or" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OR"
-          }
-        }
-      }
-    },
-    "or_share_via_nfc" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or share via NFC"
-          }
-        }
-      }
-    },
     "order_by" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2182,17 +2036,6 @@
         }
       }
     },
-    "quick_pin_confirm_button" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confirm"
-          }
-        }
-      }
-    },
     "quick_pin_confirm_pin" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2266,17 +2109,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a PIN"
-          }
-        }
-      }
-    },
-    "quick_pin_next_button" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proceed"
           }
         }
       }
@@ -2508,17 +2340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Re-issuance"
-          }
-        }
-      }
-    },
-    "relying_party" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relying Party"
           }
         }
       }
@@ -3381,17 +3202,6 @@
         }
       }
     },
-    "reset" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset"
-          }
-        }
-      }
-    },
     "reset_dates" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3777,17 +3587,6 @@
         }
       }
     },
-    "signed_documents" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signed Documents"
-          }
-        }
-      }
-    },
     "signing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3810,17 +3609,6 @@
         }
       }
     },
-    "sort_by_issued_date" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SORT BY ISSUED DATE"
-          }
-        }
-      }
-    },
     "start_date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3828,17 +3616,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start date"
-          }
-        }
-      }
-    },
-    "succesfully_added_following_to_wallet" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have successfully added the following to your wallet"
           }
         }
       }
@@ -4195,50 +3972,6 @@
         }
       }
     },
-    "transaction_details_authority_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data protection authority"
-          }
-        }
-      }
-    },
-    "transaction_details_bytes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ bytes"
-          }
-        }
-      }
-    },
-    "transaction_details_certificate_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Certificate serial number"
-          }
-        }
-      }
-    },
-    "transaction_details_completed" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Completed"
-          }
-        }
-      }
-    },
     "transaction_details_contact_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4382,17 +4115,6 @@
         }
       }
     },
-    "transaction_details_digest_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signed digest"
-          }
-        }
-      }
-    },
     "transaction_details_eequest_deletion_button" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4426,39 +4148,6 @@
         }
       }
     },
-    "transaction_details_filesize_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "File size"
-          }
-        }
-      }
-    },
-    "transaction_details_identifier_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identifier"
-          }
-        }
-      }
-    },
-    "transaction_details_identifier_scheme_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Identifier scheme"
-          }
-        }
-      }
-    },
     "transaction_details_intermediary_contact_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4466,17 +4155,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intermediary contact"
-          }
-        }
-      }
-    },
-    "transaction_details_intermediary_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intermediary"
           }
         }
       }
@@ -4492,28 +4170,6 @@
         }
       }
     },
-    "transaction_details_issuance_section" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ISSUANCE"
-          }
-        }
-      }
-    },
-    "transaction_details_issued_count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ of %@ issued"
-          }
-        }
-      }
-    },
     "transaction_details_issued_count_label" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4521,28 +4177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Credentials issued"
-          }
-        }
-      }
-    },
-    "transaction_details_issuer_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issuer"
-          }
-        }
-      }
-    },
-    "transaction_details_issuer_type_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Issuer type"
           }
         }
       }
@@ -4631,17 +4265,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Intended use"
-          }
-        }
-      }
-    },
-    "transaction_details_registrar_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Registrar"
           }
         }
       }
@@ -4807,28 +4430,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SIGNING REQUEST"
-          }
-        }
-      }
-    },
-    "transaction_details_signing_service_label" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signing service"
-          }
-        }
-      }
-    },
-    "transaction_details_technical_section" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TECHNICAL DETAILS"
           }
         }
       }
@@ -5181,17 +4782,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Something went wrong issuing your document(s)"
-          }
-        }
-      }
-    },
-    "unavailable_field" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not available"
           }
         }
       }

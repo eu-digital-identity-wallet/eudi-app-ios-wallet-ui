@@ -21,12 +21,10 @@ import Combine
 @Copyable
 struct TransactionTabState: ViewState {
   let isLoading: Bool
-  let transactions: [TransactionCategory: [TransactionTabUIModel]]
+  let sections: [TransactionSectionUIModel]
   let filterUIModel: [FilterUISection]
   let lifecycle: Lifecycle
   let hasDefaultFilters: Bool
-  let dateHasChanged: Bool
-  let sortIsDescending: Bool
   let minStartDate: Date
   let maxEndDate: Date
   let error: ContentErrorView.Config?
@@ -60,6 +58,16 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   @ObservationIgnored
   private var filtersTask: Task<Void, Never>?
   @ObservationIgnored
+  private var fetchTask: Task<Void, Never>?
+  @ObservationIgnored
+  private var didApplyFilters = false
+  @ObservationIgnored
+  private var isInBackground = false
+  /// Between `onAppear()` and `onDisappear()`. A hidden tab leaves the toolbar, which the tabs share, to the one on
+  /// screen.
+  @ObservationIgnored
+  private var isOnScreen = false
+  @ObservationIgnored
   private var debouncedSearchQuery = CurrentValueSubject<String, Never>("")
 
   init(
@@ -73,12 +81,10 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
       router: router,
       initialState: .init(
         isLoading: true,
-        transactions: [:],
+        sections: [],
         filterUIModel: [],
         lifecycle: .tabNotActivePaused,
         hasDefaultFilters: true,
-        dateHasChanged: false,
-        sortIsDescending: false,
         minStartDate: Date(),
         maxEndDate: Date(),
         error: nil
@@ -94,38 +100,43 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   func onAppear() {
+    isOnScreen = true
     updateToolBar()
     fetch()
   }
 
   func onDisappear() {
+    isOnScreen = false
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabNotActivePaused) }
   }
 
+  /// Every call reads the history again. A load that is still running is stopped, so that its older list doesn't
+  /// replace the newer one.
+  ///
+  /// A load applies the filters, also those the user has only chosen in the open sheet. It therefore waits until the
+  /// sheet is closed. In the background it waits until the user returns.
   func fetch() {
-    Task {
+    guard !isFilterModalShowing, !isInBackground else { return }
+    stopFetching()
+    fetchTask = Task {
 
       do {
         let state = try await interactor.fetchTransactions()
 
+        guard !Task.isCancelled else { return }
+
         switch state {
         case .success(let transactions, let minStartDate, let maxEndDate):
 
-          if viewState.lifecycle != .active {
-            await interactor.initializeFilters(
-              filterableList: transactions,
-              minStartDate: minStartDate,
-              maxEndDate: maxEndDate
-            )
-          } else {
-            await interactor.updateLists(
-              filterableList: transactions,
-              minStartDate: minStartDate,
-              maxEndDate: maxEndDate
-            )
-          }
-
+          await interactor.initializeFilters(
+            filterableList: transactions,
+            minStartDate: minStartDate,
+            maxEndDate: maxEndDate
+          )
           await interactor.applyFilters()
+
+          guard !Task.isCancelled else { return }
 
           setState {
             $0.copy(
@@ -136,46 +147,59 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
             )
             .copy(error: nil)
           }
-        case .noTransactions:
-          setState {
-            $0.copy(
-              isLoading: false,
-              transactions: [:],
-              lifecycle: .active
-            )
-            .copy(error: nil)
-          }
         case .failure(let error):
           showError(error)
         }
       } catch {
+        guard !Task.isCancelled else { return }
         showError(error)
       }
+
+      fetchTask = nil
     }
   }
 
-  func showIndicator() {
-    setState {
-      $0.copy(
-        dateHasChanged: true
-      )
-    }
+  private func stopFetching() {
+    fetchTask?.cancel()
+    fetchTask = nil
+  }
+
+  /// The headings depend on the day, which changes at midnight or when the user sets another time or time zone.
+  func handleDayChange() {
+    guard viewState.lifecycle == .active || fetchTask != nil else { return }
+    fetch()
   }
 
   func showFilters() {
     isFilterModalShowing = true
+    onbackground()
   }
 
-  func resetFilters() {
-    setState {
-      $0.copy(
-        dateHasChanged: false
-      )
-    }
-
+  func applyFilters() {
+    didApplyFilters = true
+    isFilterModalShowing = false
     Task {
-      await interactor.resetFilters()
+      await interactor.applyFilters()
+      fetchAfterFilters()
     }
+  }
+
+  func onFiltersDismissed() {
+    guard !didApplyFilters else {
+      didApplyFilters = false
+      return
+    }
+    Task {
+      await interactor.revertFilters()
+      fetchAfterFilters()
+    }
+  }
+
+  /// Reads the history again once the choice made in the sheet is applied or dropped. A load would apply it in either
+  /// case, or not at all when it is stopped. The tab may have left the screen by then.
+  private func fetchAfterFilters() {
+    guard isOnScreen else { return }
+    fetch()
   }
 
   func revertFilters() {
@@ -206,24 +230,31 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
     }
   }
 
+  /// A load that is still running when the app leaves is stopped and repeated on return, like the one of a shown list.
+  /// One that has started since the return goes on.
   func setPhase(with phase: ScenePhase) {
-    if phase == .active, viewState.lifecycle == .tabActivePaused {
+    isInBackground = phase == .background
+    if phase == .active, isOnScreen, viewState.lifecycle != .active, fetchTask == nil {
       onAppear()
     }
-    if phase == .background, viewState.lifecycle == .active {
+    if phase == .background, viewState.lifecycle == .active || fetchTask != nil {
       onbackground()
     }
   }
 
   private func onbackground() {
+    stopFetching()
     self.setState { $0.copy(lifecycle: .tabActivePaused) }
   }
 
+  /// The tab is active also after a failed load, so that the next change of the day or return to the app reads the
+  /// history again.
   private func showError(_ error: Error) {
     let onDismiss: () -> Void = { [weak self] in self?.dismissError() }
     setState {
       $0.copy(
         isLoading: false,
+        lifecycle: .active,
         error: .init(
           description: .custom(error.errorMessage),
           cancelAction: onDismiss(),
@@ -272,6 +303,7 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   }
 
   private func updateToolBar() {
+    guard isOnScreen else { return }
     self.onUpdateToolbar(
       .init(
         trailingActions: [
@@ -310,13 +342,12 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
   private func onFiltersChanged(_ state: TransactionFiltersPartialState) {
     switch state {
 
-    case .filterApplyResult(let transactions, let filterSections, let hasDefaultFilters):
+    case .filterApplyResult(let sections, let filterSections, let hasDefaultFilters):
       setState {
         $0.copy(
-          transactions: transactions,
+          sections: sections,
           filterUIModel: filterSections,
-          hasDefaultFilters: viewState.dateHasChanged ? false : hasDefaultFilters,
-          sortIsDescending: sortIsDescending(filterSections)
+          hasDefaultFilters: hasDefaultFilters
         )
       }
       updateToolBar()
@@ -328,12 +359,5 @@ final class TransactionTabViewModel<Router: RouterHost>: ViewModel<Router, Trans
       }
     case .cancelled: break
     }
-  }
-
-  private func sortIsDescending(_ filterSections: [FilterUISection]) -> Bool {
-    guard let firstFilter = filterSections.first?.filters.first else {
-      return false
-    }
-    return firstFilter.selected
   }
 }

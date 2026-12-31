@@ -26,10 +26,6 @@ struct AddDocumentViewState: ViewState {
   let error: ContentErrorView.Config?
   let config: IssuanceFlowUiConfig
 
-  var isFlowCancellable: Bool {
-    return config.isExtraDocumentFlow
-  }
-
   var isLoading: Bool {
     guard !addDocumentCellModels.isEmpty else { return false }
     return addDocumentCellModels

@@ -14,7 +14,6 @@
  * governing permissions and limitations under the Licence.
  */
 import SwiftUI
-import AlertToast
 import Shimmer
 
 private let shimmeringGradient = Gradient(
@@ -39,12 +38,6 @@ public extension View {
     } else {
       self
     }
-  }
-}
-
-public extension View {
-  func roundedCorner(_ radius: CGFloat, corners: UIRectCorner) -> some View {
-    clipShape(RoundedCornerShape(radius: radius, corners: corners) )
   }
 }
 
@@ -90,33 +83,8 @@ public extension View {
 }
 
 public extension View {
-  func onError(show: Binding<Bool>, message: String) -> some View {
-    return self
-      .toast(
-        isPresenting: show,
-        alert: {
-          AlertToast(
-            displayMode: .alert,
-            type: .regular,
-            title: message,
-            style: .style(
-              backgroundColor: .red,
-              titleColor: .white,
-              titleFont: .body
-            )
-          )
-        }
-      )
-  }
-}
-
-public extension View {
   func hideKeyboard() {
     UIApplication.shared.hideKeyboard()
-  }
-  func onHideKeyboard() -> some View {
-    UIApplication.shared.hideKeyboard()
-    return self
   }
 }
 
@@ -151,85 +119,6 @@ public extension View {
         .zIndex(1)
       }
     }
-  }
-}
-
-public extension View {
-  func bottomFade() -> some View {
-    return self.mask(
-      LinearGradient(
-        gradient: Gradient(
-          stops: [
-            .init(color: .clear, location: 0),
-            .init(color: .black, location: 0),
-            .init(color: .black, location: 0.85),
-            .init(color: .clear, location: 1)
-          ]
-        ),
-        startPoint: .top,
-        endPoint: .bottom
-      )
-    )
-  }
-}
-
-public extension View {
-
-  func viewDidLoad(action: @escaping () -> Void) -> some View {
-    self
-      .modifier(ViewDidLoadModifier(action: action))
-  }
-
-  func viewDidLoadAsync(action: @escaping () async -> Void) -> some View {
-    self
-      .modifier(ViewDidLoadAsyncModifier(action: action))
-  }
-}
-
-struct ViewDidLoadModifier: ViewModifier {
-  @State private var viewDidLoad = false
-  let action: (() -> Void)?
-
-  func body(content: Content) -> some View {
-    content
-      .onAppear {
-        if viewDidLoad == false {
-          viewDidLoad = true
-          action?()
-        }
-      }
-  }
-}
-
-struct ViewDidLoadAsyncModifier: ViewModifier {
-  @State private var viewDidLoad = false
-  let action: (() async -> Void)?
-
-  func body(content: Content) -> some View {
-    content
-      .task {
-        if viewDidLoad == false {
-          viewDidLoad = true
-          await action?()
-        }
-      }
-  }
-}
-
-public extension View {
-  /// Creates a nearly transparent view with 0.1% opacity in order to create a tappable area
-  func nearlyTransparentView(opacity: CGFloat = 0.001) -> some View {
-    self.modifier(NearlyTransparentModifier(opacity: opacity))
-  }
-}
-
-private struct NearlyTransparentModifier: ViewModifier {
-
-  let opacity: CGFloat
-
-  func body(content: Content) -> some View {
-    content
-      .background(Color.white.opacity(opacity))
   }
 }
 

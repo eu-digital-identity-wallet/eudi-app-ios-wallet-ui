@@ -81,18 +81,3 @@ public extension DocClaim {
     }
   }
 }
-
-public extension RangeReplaceableCollection where Element == DocClaim {
-
-  func parseDates(parser: (String) -> String) -> [DocClaim] {
-    self.map {
-      $0.parseDate(parser: parser)
-    }
-  }
-
-  func parseUserPseudonyms() -> [DocClaim] {
-    self.map {
-      $0.parseUserPseudonym()
-    }
-  }
-}

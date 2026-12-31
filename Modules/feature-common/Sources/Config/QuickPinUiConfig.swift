@@ -23,14 +23,6 @@ public struct QuickPinUiConfig: UIConfigType, Equatable {
     return "flow: \(flow.rawValue)"
   }
 
-  public var isSetFlowWithActivation: Bool {
-    self.flow == .setWithActivation
-  }
-
-  public var isSetFlowWithoutActivation: Bool {
-    self.flow == .setWithoutActivation
-  }
-
   public var isSetFlow: Bool {
     self.flow == .setWithoutActivation || self.flow == .setWithActivation
   }

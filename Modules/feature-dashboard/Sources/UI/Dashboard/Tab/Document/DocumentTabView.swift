@@ -41,7 +41,6 @@ struct DocumentTabView<Router: RouterHost>: View {
           viewModel.onDeleteDeferredDocument(with: item)
         }
       },
-      onResetFilters: viewModel.resetFilters,
       onApplyFilters: viewModel.applyFilters,
       onRevertFilters: viewModel.revertFilters,
       onFiltersDismissed: viewModel.onFiltersDismissed,
@@ -72,7 +71,6 @@ private struct DocumentTabViewContainer: View {
   @Binding var isFilterModalShowing: Bool
   @Binding var isDeleteDeferredModalShowing: Bool
   let onAction: (DocumentTabUIModel) -> Void
-  let onResetFilters: () -> Void
   let onApplyFilters: () -> Void
   let onRevertFilters: () -> Void
   let onFiltersDismissed: () -> Void
@@ -83,8 +81,6 @@ private struct DocumentTabViewContainer: View {
     content()
       .sheet(isPresented: $isFilterModalShowing, onDismiss: onFiltersDismissed) {
         FiltersListView(sections: state.filterUIModel) {
-          onResetFilters()
-        } applyFiltersAction: {
           onApplyFilters()
         } revertFilters: {
           onRevertFilters()
@@ -192,6 +188,7 @@ private struct DocumentTabViewContainer: View {
 #Preview {
   let state = DocumentTabState(
     isLoading: false,
+    deletingDocumentIds: [],
     documents: [:],
     filterUIModel: [],
     lifecycle: .active,
@@ -206,7 +203,6 @@ private struct DocumentTabViewContainer: View {
     isFilterModalShowing: .constant(false),
     isDeleteDeferredModalShowing: .constant(false),
     onAction: { _ in },
-    onResetFilters: {},
     onApplyFilters: {},
     onRevertFilters: {},
     onFiltersDismissed: {},
