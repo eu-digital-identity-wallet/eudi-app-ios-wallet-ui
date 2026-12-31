@@ -187,6 +187,7 @@ When a warning shows on a request, "Share" works only after you accept the risk.
 
 3. Wait until Xcode has resolved the packages. The first time takes several minutes.
 4. Select the scheme "EUDI Wallet Dev" and a simulator, and press Run.
+5. On the first build, Xcode asks you to trust the macro of the package `SwiftCopyableMacro`. Click the error, select *Trust & Enable* and press Run again.
 
 [HOW_TO_BUILD.md](wiki/HOW_TO_BUILD.md) also describes how to run the app on a device, run the tests and use local services.
 

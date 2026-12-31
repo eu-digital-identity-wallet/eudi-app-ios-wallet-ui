@@ -29,7 +29,8 @@ first time takes several minutes. From the command line, use
 `xcodebuild -resolvePackageDependencies -project EudiReferenceWallet.xcodeproj`. If it fails, select
 *File ▸ Packages ▸ Reset Package Caches* in Xcode and try again.
 
-To run the app on the simulator, select a scheme and press Run.
+To run the app on the simulator, select a scheme and press Run. On the first build, Xcode asks you to trust the macro of the package `SwiftCopyableMacro`.
+Click the error, select *Trust & Enable* and press Run again.
 
 To run it on a device, use your own signing. The app and the extension are signed manually with the reference
 team's identities and profiles. In the Signing & Capabilities tab of both targets, set your own team, signing
